@@ -1,6 +1,6 @@
 {
-  "version": "1.5.0",
-  "url": "https://github.com/yuunal/ny/releases/download/v1.5.0/NetworkYonetimi-Setup-1.5.0.exe",
-  "sha256": "84ce4bea73acf7c1ca1dab15904edbc830fa6e67450b29d855148e15ed1b4622",
-  "notes": "Surum 1.5.0"
+  "version": "1.6.0",
+  "url": "https://github.com/yuunal/ny/releases/download/v1.6.0/NetworkYonetimi-Setup-1.6.0.exe",
+  "sha256": "0e6ce91261ec62ee2b1fb519ac381df3ee3b0e91d48b6738efb185c7738927c4",
+  "notes": "Uyarı detayı ve port kapatma, VPN (IPsec ve SSL VPN) şeması, kapsamlı port tarama listesi"
 }
