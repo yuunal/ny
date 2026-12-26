@@ -1,6 +1,6 @@
 {
-  "version": "1.6.0",
-  "url": "https://github.com/yuunal/ny/releases/download/v1.6.0/NetworkYonetimi-Setup-1.6.0.exe",
-  "sha256": "0e6ce91261ec62ee2b1fb519ac381df3ee3b0e91d48b6738efb185c7738927c4",
-  "notes": "Uyarı detayı ve port kapatma, VPN (IPsec ve SSL VPN) şeması, kapsamlı port tarama listesi"
+  "version": "1.6.1",
+  "url": "https://github.com/yuunal/ny/releases/download/v1.6.1/NetworkYonetimi-Setup-1.6.1.exe",
+  "sha256": "f2e72d015043d7e325b659f68d5547e9a6a0fdde80f6293321be42af5ed3f9d9",
+  "notes": "VPN tünelleri yapılandırma izni olmadan da bulunur"
 }
