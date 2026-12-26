@@ -1,6 +1,6 @@
 {
-  "version": "1.6.1",
-  "url": "https://github.com/yuunal/ny/releases/download/v1.6.1/NetworkYonetimi-Setup-1.6.1.exe",
-  "sha256": "f2e72d015043d7e325b659f68d5547e9a6a0fdde80f6293321be42af5ed3f9d9",
-  "notes": "VPN tünelleri yapılandırma izni olmadan da bulunur"
+  "version": "1.6.2",
+  "url": "https://github.com/yuunal/ny/releases/download/v1.6.2/NetworkYonetimi-Setup-1.6.2.exe",
+  "sha256": "3fc97a5c3dd67978a03c69eb2222887b6bdd2d19b3aabee5f5744a4738511844",
+  "notes": "Şemada aynı eşe giden IPsec tünelleri tek düğümde birleşir"
 }
