@@ -1,6 +1,6 @@
 {
-  "version": "1.6.2",
-  "url": "https://github.com/yuunal/ny/releases/download/v1.6.2/NetworkYonetimi-Setup-1.6.2.exe",
-  "sha256": "3fc97a5c3dd67978a03c69eb2222887b6bdd2d19b3aabee5f5744a4738511844",
-  "notes": "Şemada aynı eşe giden IPsec tünelleri tek düğümde birleşir"
+ "version": "1.7.0",
+ "url": "https://github.com/yuunal/ny/releases/download/v1.7.0/NetworkYonetimi-Setup-1.7.0.exe",
+ "sha256": "6ad60d083a0577b487a7f0f8f2db809610f680300c2fc7fc680ef867c3859025",
+ "notes": "Açık tarama modülü: bağımsız zafiyet taraması, önem renkleri, nasıl kapatılır ve referanslar, alarm, zamanlama."
 }
