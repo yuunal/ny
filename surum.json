@@ -1,6 +1,6 @@
 {
- "version": "1.10.0",
- "url": "https://github.com/yuunal/ny/releases/download/v1.10.0/NetworkYonetimi-Setup-1.10.0.exe",
- "sha256": "316961d0d77b096c36b35cec5f51649d1baf5db4936955988954f2db0fc0cbaf",
- "notes": "Envanter Takibi: demirbaş listesi, revizyon, zimmet/iade/hurda tutanağı, arşiv, kurtarma listesi, Excel içe aktarma"
+ "version": "1.11.0",
+ "url": "https://github.com/yuunal/ny/releases/download/v1.11.0/NetworkYonetimi-Setup-1.11.0.exe",
+ "sha256": "2667d047b208511b7d6fbf5dae317b9694607b2314f7e143cd443c8a55bc8711",
+ "notes": "Form şablonları, sayfalama, Excel şablonu, USB durumu"
 }
