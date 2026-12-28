@@ -1,0 +1,17 @@
+dist/
+*.exe
+cmd/setup/agenv.exe.gz
+agentbin/*.exe
+# çalışma verisi ve gizli dosyalar asla depoya girmesin
+secret.key
+*.key
+store.json
+traffic.json
+agents.json
+alerts.json
+vuln.json
+sessions.json
+assets.json
+config.json
+ad.json
+*.log

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNiIgZmlsbD0iIzE0MTcxYiIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEuNSA5KSBzY2FsZSguNikiPjxwYXRoIGQ9Ik0zIDI2VjJoNi4ybDkuNiAxNVYySDI1djI0aC02LjJMOS4yIDExdjE1eiIgZmlsbD0iI2ZmZiIvPjxwYXRoIGQ9Ik0yNyAyaDYuNmw1LjQgOS40TDQ0LjQgMkg1MWwtOS4yIDE1LjRWMjZoLTZWMTcuNHoiIGZpbGw9IiMzYWE3YTAiLz48L2c+PC9zdmc+">
+<script>try{var t=localStorage.getItem("ny-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<title>Network Yönetimi · Giriş</title>
+<style>
+[data-theme=light]{--bg:#eef1f4;--panel:#fff;--line:#d6dce2;--ink:#1c232b;--mut:#56626f}[data-theme=light] input{background:#fff}
+:root{--bg:#14171b;--panel:#1c2025;--line:#2b3037;--ink:#dde1e6;--mut:#8a919b;--teal:#0f6e72;--teal2:#14878c;--red:#e5675d}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:13px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;display:grid;place-items:center}
+.box{width:min(380px,92vw);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:26px 26px 22px}
+.logo{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.logo b{font-size:15px;letter-spacing:.06em;line-height:1.1;display:block}
+.logo span{color:var(--mut);font-size:12px}
+h1{font-size:15px;margin:0 0 4px}p.s{color:var(--mut);margin:0 0 16px;font-size:12px}
+label{display:block;color:var(--mut);font-size:11px;margin:12px 0 4px;text-transform:uppercase;letter-spacing:.05em}
+input{width:100%;background:#14171b;border:1px solid var(--line);color:var(--ink);border-radius:4px;padding:9px 10px;font:inherit}
+input:focus{outline:none;border-color:var(--teal2)}
+button{width:100%;margin-top:18px;background:var(--teal);color:#fff;border:0;border-radius:4px;padding:10px;font:600 13px inherit;cursor:pointer}
+button:hover{background:var(--teal2)}button:disabled{opacity:.6;cursor:default}
+.err{color:var(--red);min-height:18px;margin-top:12px;font-size:12px}
+.note{color:var(--mut);font-size:11.5px;margin-top:14px}
+</style></head><body>
+<form class="box" id="f" autocomplete="on">
+  <div class="logo"><div><svg viewBox="0 0 64 28" height="26" aria-label="NY"><path d="M3 26V2h6.2l9.6 15V2H25v24h-6.2L9.2 11v15z" fill="#fff"/><path d="M27 2h6.6l5.4 9.4L44.4 2H51l-9.2 15.4V26h-6V17.4z" fill="#3aa7a0"/></svg></div><div><div style="font-weight:600">Network Yönetimi</div><span>Cihaz envanteri ve ağ haritası</span></div></div>
+  <h1 id="t">Giriş yap</h1><p class="s" id="s">Devam etmek için hesabınızla oturum açın.</p>
+  <label for="u">Kullanıcı adı</label><input id="u" name="username" autocomplete="username" autofocus required>
+  <label for="p">Parola</label><input id="p" name="password" type="password" autocomplete="current-password" required>
+  <div id="p2w" style="display:none"><label for="p2">Parola (tekrar)</label><input id="p2" type="password" autocomplete="new-password"></div>
+  <div id="cw" style="display:none"><label for="c">Doğrulama kodu</label><input id="c" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="6 haneli kod"></div>
+  <button id="b">Giriş yap</button>
+  <div class="err" id="e"></div>
+  <div class="note" id="n" style="display:none"></div>
+</form>
+<script>
+const $=s=>document.querySelector(s);let setup=false;
+async function post(u,b){return fetch(u,{method:"POST",headers:{"Content-Type":"application/json","X-Requested-With":"ag"},body:JSON.stringify(b)})}
+fetch("/api/setup-status").then(r=>r.json()).then(s=>{
+  if(!s.needs_setup)return;setup=true;
+  $("#t").textContent="İlk kurulum";$("#s").textContent="Yönetici hesabını oluşturun. Bu adım yalnızca bir kez yapılır.";
+  $("#b").textContent="Hesabı oluştur";$("#p2w").style.display="";$("#p").autocomplete="new-password";
+  if(!s.local){$("#n").style.display="";$("#n").textContent="İlk kurulum güvenlik nedeniyle yalnızca sunucunun kendisinden (http://localhost adresinden) yapılabilir.";$("#b").disabled=true}
+});
+$("#f").onsubmit=async e=>{e.preventDefault();$("#e").textContent="";$("#b").disabled=true;
+  const u=$("#u").value.trim(),p=$("#p").value;
+  if(setup&&p!==$("#p2").value){$("#e").textContent="Parolalar aynı değil";$("#b").disabled=false;return}
+  try{const body={username:u,password:p};if($("#cw").style.display==="")body.code=$("#c").value.trim();
+    const r=await post(setup?"/api/setup":"/login",body);const j=await r.json().catch(()=>({}));
+    if(r.ok&&j.need_code){$("#cw").style.display="";$("#s").textContent="İki adımlı doğrulama: telefonunuzdaki uygulamadaki kodu girin.";$("#c").focus();$("#b").disabled=false;return}
+    if(r.ok)location.href="/";else{$("#e").textContent=j.error||"Giriş başarısız";$("#b").disabled=false}
+  }catch(x){$("#e").textContent="Sunucuya ulaşılamadı";$("#b").disabled=false}};
+</script></body></html>

@@ -1,0 +1,108 @@
+# Network Yönetimi
+
+Palo Alto güvenlik duvarı (DHCP, ARP, arayüzler, trafik günlükleri) ve yerel DNS'ten cihaz envanteri, ağ haritası ve trafik izleme.
+
+## Kurulum (Windows Server 2019 / 10 / 11)
+1. `NetworkYonetimi-Setup-1.0.0.exe` dosyasını sunucuya kopyalayın ve çalıştırın (yönetici onayı ister). Tamam > Tamam.
+2. Tarayıcı açılır; ilk ekranda yönetici hesabını oluşturun (bu adım yalnızca sunucunun kendisinden yapılır).
+3. Ayarlar > Güvenlik duvarları: ad, adres, API anahtarı girin; "Bağlantıyı dene" > Kaydet.
+4. Dashboard > "Taramayı başlat".
+
+Sessiz kurulum: `NetworkYonetimi-Setup-1.0.0.exe /S` (isteğe bağlı `/PORT=8090`). Kaldırma: Programlar ve Özellikler veya `kaldir.exe /uninstall`.
+
+## Dosyalar
+- Program: `C:\Program Files\NetworkYonetimi\NetworkYonetimi.exe` (Windows hizmeti "NetworkYonetimi")
+- Veri: `C:\ProgramData\NetworkYonetimi\` → `store.json`, `traffic.json`, `secret.key` (birlikte yedekleyin), `config.json` (dinleme adresi, https), `agenv.log`
+- Güncelleme: yeni Setup.exe'yi çalıştırın; veriler ve ayarlar korunur.
+
+## config.json
+```
+{ "listen": "0.0.0.0:8088", "https": false }
+```
+`https: true` yapınca kendinden imzalı sertifika üretilir (tarayıcı uyarı verir). Değişiklikten sonra hizmeti yeniden başlatın.
+
+## Derleme
+`./build.sh` (Go 1.26+) → `dist/NetworkYonetimi-Setup-<sürüm>.exe`. Sürüm numarası `VERSION` dosyasındadır.
+
+## Ajan (v1.1.0)
+
+Ayrı bir Windows hizmeti: `NetworkYonetimiAjan.exe` (sunucudan da indirilir: `/agent/download`).
+
+Kurulum (yönetici olarak):
+
+    NetworkYonetimiAjan.exe /S /SERVER=http://SUNUCU:8088 /KEY=KAYIT_ANAHTARI
+
+Kaldırma: `NetworkYonetimiAjan.exe /uninstall /S`. Elle deneme: `/CONSOLE` (hizmet olmadan).
+
+- Ajan her ~60 sn'de sunucuya bağlanır (dışarı doğru bağlantı; bilgisayarda gelen port açılmaz).
+- Komutlar yalnızca tanımlı türlerdir: `uninstall`, `install` (SHA-256 zorunlu, indirilen dosya özeti tutmazsa çalıştırılmaz), `scan` (en çok /22), `refresh`. Rastgele kabuk komutu yoktur.
+- Komutlar yalnızca yöneticiler tarafından verilir ve Ayarlar'daki denetim kaydına yazılır.
+- Ajan SYSTEM olarak çalışır. Kayıt anahtarını ve sunucuyu koruyun; sunucuyu https ile yayınlayın.
+- Ajan verisi: `%ProgramData%\NetworkYonetimiAjan` (agent.json, agent.log).
+
+
+## 1.12.0
+- Yazılım › Bilgisayar bazında: ağaç görünümü (bilgisayar, altında yazılımlar). Arama, yalnızca yasaklı olanlar, tümünü aç / kapat, sayfalama ve CSV.
+- Envanter Tarama: ağ taramasında görülmeyen ajanlı bilgisayarlar da listelenir; "Ajan" ve "Uç nokta" sütunları eklendi. Ajanlı satıra tıklayınca Genel / Donanım / Yazılım / Trafik / Açık / Uç nokta güvenliği sekmeleri açılır.
+- Uç nokta güvenliği sekmesi (AD bilgisayarları panelinde de): Defender, Güvenlik Merkezi'ne kayıtlı antivirüs ve bilinen EDR hizmetleri; durum, sürüm, imza güncelleme tarih-saati. Ajan 1.12.0 gerekir (saatte bir okur).
+
+## 1.11.0
+- Zimmet, iade ve hurda formları örnek forma (04-05-F-01) göre yeniden tasarlandı: logo, doküman no / yayın / revizyon tablosu, kullanıcı ve birim, seri numaralı kalem tablosu, imza alanları. Logo ve doküman bilgileri Envanter Takibi › Ayarlar'dan değiştirilir.
+- "Envanter" menüsü "Envanter Tarama" oldu.
+- Tüm tablolarda sayfalama: 25 / 50 / 100 / Tümü (varsayılan 50).
+- Excel içe aktarma şablonu indirilebilir (Ayarlar / İçe aktar).
+- Açık tarama › Harici aygıtlar: ajanlı bilgisayarlarda USB depolama durumu (açık / salt okunur / kapalı), takılı USB diskler, geçmişte takılan sayısı. Ajan 1.11.0 gerekir.
+
+## 1.10.0 – Envanter Takibi
+- Yeni menü **Envanter Takibi**: demirbaş listesi (Excel'deki sütunlar + Demirbaş no, güncelleme tarihi, revizyon), her sütunda süzme ve sıralama, çoklu seçim ve toplu işlemler.
+- Her değişiklik revizyon olarak saklanır (kim, ne zaman, eski → yeni). Kullanıcı değişince zimmet geçmişi otomatik tutulur.
+- Zimmet, iade ve hurda tutanağı (A4, yazdır / PDF). Belge no: ZT/IT/HT-YYYY-NNNN. Metinleri İK / hukuka onaylatın. Şirket, birim ve imza bilgisi Ayarlar sekmesinde.
+- Hurda ve Arşiv sekmeleri (geri alınabilir). Kalıcı silme yalnızca arşivden.
+- Envanterden aktar: ajan ve ağ cihazlarını kayda dönüştürür; eşleşen kayıtların boş alanlarını (model, işlemci, RAM, disk, OS, seri no, MAC) tamamlar. Dolu alanlar ezilmez.
+- Kurtarma listesi: öncelik 1-3, yazdırılabilir "acil durum kurtarma listesi".
+- Excel (.xlsx) içe aktarma: Liste, hurdaya ayrılan, yangında kurtarılacak sayfaları. Önce önizleme; aynı dosya tekrar yüklenince yinelenmez.
+- assets.json yedek listesinde.
+
+## 1.9.1
+
+- **Ajan kendini güncelliyor** (ajan 1.9.1 ve sonrası): sunucu daha yeni ajan sürümü önerir; ajan dosyayı indirir, SHA-256 ve MZ biçimini doğrular, çalışan dosyayı yeniden adlandırıp yenisini koyar ve yeniden başlar. Ajanlar sayfasında "Ajan güncelleme" kartı: HTTPS'de otomatik (varsayılan), HTTP'de yalnızca yönetici "HTTP'de de" derse, ya da kapalı. Başarısız deneme ajan satırında görünür ve 30 dakika sonra yeniden denenir.
+- Eski ajanlar (1.9.0 ve öncesi) bu özelliği içermez; 1.9.1 ajanı son bir kez elle (Acronis) dağıtılmalıdır.
+
+## 1.9.0
+
+- **Oturumlar** sayfası: Günlük (tarih ve bilgisayar bazında açılış, ilk logon, son logoff, kapanış, açık süre; tarih aralığı ve ilk logon / son logoff saat süzgeci; CSV), Bilgisayarlar (açık/kapalı, kaç gündür açık, çekirdek açıklığı, beklenmeyen kapanış), Olaylar (ham kayıt, CSV), Ayarlar (mesai saatleri, saklama, yeniden başlatma uyarısı).
+- Ajan (1.9.0): Windows olay günlüğünden (System 6005/6006/6008/41/1074, Security 4624/4634/4647) yalnızca yeni kayıtları, düşük öncelikli `wevtutil` ile 15 dakikada bir okur ve check-in ile gönderir. Eski ajanlar da çalışır: check-in'lerden ilk/son görülme saatleri tutulur.
+- İsteğe bağlı uyarı: çekirdek açıklığı eşiği aşan bilgisayarlar (Hızlı Başlatma "Kapat"ı yeniden başlatma saymaz).
+- Veri `sessions.json` dosyasında tutulur ve yedeğe dahildir. Logon saatleri kişisel veridir (KVKK).
+
+## 1.8.0
+
+- Yazılım sayfası üç sekme oldu: Yazılım bazında, **Bilgisayar bazında** (bilgisayar, yazılım, yayıncı, sürüm, kurulum tarihi ve politika sütunlarında süzgeç, bilgisayar seçici, yalnızca yasaklı filtresi, CSV) ve **Yazılım taraması** (tüm çevrimiçi veya seçili bilgisayarlarda envanteri yenileme komutu, ilerleme çubuğu).
+- AD bilgisayarları: satıra tıklayınca detay paneli (Genel, Donanım, Yazılım, Trafik, Açık). Açık sekmesi açık portları ve Açık tarama bulgularını gösterir, "Bu bilgisayarı tara" düğmesi vardır.
+- AD listesindeki "Envanter" durumu, cihaz kaydı olmasa da ajanı olan bilgisayarları eşleştirir.
+- Yazılım listelerinde bilgisayar sırası sabitlendi.
+
+## 1.7.1
+
+- Uyarılar ve Genel bakış listelerinin sırası her yenilemede değişiyordu. Sıralama artık sabit: durum, önem, ilk görülme, anahtar. Uyarılar tablosu varsayılan olarak önem sırasına göre açılır. Envanter ve yeni cihaz listelerinde eşitlik durumları da sabit sıralanır.
+
+## 1.7.0 notları: Açık tarama
+
+"Açık portlar" sayfası yerini **Açık tarama** modülüne bıraktı. Ağ taramasından bağımsız çalışır (Tarama sekmesi).
+
+- Kapsam: tüm envanter, seçili alt ağlar, seçili cihazlar veya elle yazılan IP/CIDR. Yalnızca özel (RFC1918) adresler, en çok 4096 adres.
+- Profiller: Hızlı (~100 port), Kapsamlı (1-1024 + yaygın), Tüm portlar, Özel liste.
+- Kontroller: Telnet/FTP/anonim FTP/vsftpd 2.3.4, VNC, SMBv1 ve SMB imzalama, RDP (NLA/eski güvenlik), SSH sürümü, TLS 1.0/1.1 ve RC4/3DES, sertifika (süre, kendinden imzalı, zayıf anahtar/imza), HTTP (Basic, dizin listeleme, EOL sürüm, güvenlik başlıkları, .git/.env/phpinfo/server-status/actuator/Tomcat), Redis, Memcached, Elasticsearch, Docker API, etcd, Kubelet, ZooKeeper, SNMP public/private, MySQL.
+- Güvenli: istismar ve parola denemesi yok; yalnızca okuma amaçlı sorgular (anonim FTP girişi dışında hiçbir kimlik bilgisi denenmez).
+- Her bulgu: önem (kritik/yüksek/orta/düşük/bilgi), kanıt, neden, etki, kapatma adımları, referanslar (NVD, CWE, OWASP, Microsoft, üretici belgeleri).
+- Bulgu yaşam döngüsü: açık, çözüldü (sonraki taramada görülmezse), risk kabul edildi.
+- Alarm: eşik ayarlanabilir (varsayılan yüksek ve üstü), Uyarılar sayfasında "Açık tarama" türünde görünür.
+- Zamanlanmış tarama, CSV dışa aktarma, ajanlı cihazlarda "Portu kapat".
+- Veriler `vuln.json` dosyasında, yedeğe dahildir.
+- Banner'a dayalı bulgular (ör. OpenSSH sürümü) dağıtım yamaları nedeniyle yanlış pozitif olabilir.
+
+## 1.6.0 notları (1.6.1: yapılandırma izni yoksa tüneller işletim komutlarından bulunur)
+
+- **Uyarılar**: satıra tıklayınca ayrıntı paneli açılır. Riskli port uyarılarında cihazda ajan varsa *Portu kapat* düğmesi Windows Güvenlik Duvarı'na gelen bağlantıyı engelleyen bir kural ekler (ajan 1.1.0 veya üzeri). *Çözüldü olarak işaretle* uyarıyı kapatır; port açık kalsa da yeniden açılmaz, port bir kez kapanıp tekrar açılırsa yeni uyarı çıkar.
+- **VPN**: IPsec tünelleri ve GlobalProtect (SSL VPN) kullanıcıları Palo Alto XML API'sinden okunur (yapılandırma + işletim komutları; API anahtarının buna izni olmalı). Ağ şemasında ve yeni VPN sayfasında gösterilir. Uzak ağlar tünelin proxy-id ve tünel arayüzüne giden rotalarından bulunur.
+- **Taranacak portlar**: `22, 80, 8000-8100` biçimi ve ön ayarlar (Hızlı, Kapsamlı ≈1240 port, İlk 1024, Tümü). Portlar her cihazda eşzamanlı taranır.

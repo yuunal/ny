@@ -1,0 +1,123 @@
+// Package proto: sunucu ile ajan arasındaki JSON sözleşmesi.
+package proto
+
+type Inventory struct {
+	Hostname     string  `json:"hostname"`
+	Domain       string  `json:"domain"`
+	OS           string  `json:"os"`
+	OSVersion    string  `json:"os_version"`
+	User         string  `json:"user"`
+	IP           string  `json:"ip"`
+	MAC          string  `json:"mac"`
+	Serial       string  `json:"serial"`
+	Model        string  `json:"model"`
+	CPU          string  `json:"cpu"`
+	Cores        int     `json:"cores"`
+	RAMGB        float64 `json:"ram_gb"`
+	DiskTotalGB  float64 `json:"disk_total_gb"`
+	DiskFreeGB   float64 `json:"disk_free_gb"`
+	AgentVersion string  `json:"agent_version"`
+	BootTime     string  `json:"boot_time"`
+}
+
+type SW struct {
+	Key         string `json:"key"` // kayıt defteri anahtar adı (MSI ürün kodu olabilir)
+	Name        string `json:"name"`
+	Version     string `json:"version"`
+	Publisher   string `json:"publisher"`
+	InstallDate string `json:"install_date"`
+	Silent      bool   `json:"silent"` // sessiz kaldırma biliniyor
+}
+
+type Command struct {
+	ID     string            `json:"id"`
+	Type   string            `json:"type"` // uninstall | install | scan | refresh
+	Params map[string]string `json:"params"`
+}
+
+type Result struct {
+	ID     string `json:"id"`
+	OK     bool   `json:"ok"`
+	Output string `json:"output"`
+}
+
+// SessEvent: Windows olay günlüğünden okunan açılış/kapanış/oturum olayı.
+// K: boot | shutdown | crash | reason | logon | logoff
+type SessEvent struct {
+	T  string `json:"t"`            // UTC, RFC3339
+	K  string `json:"k"`            // olay türü
+	U  string `json:"u,omitempty"`  // kullanıcı (ALAN\ad)
+	ID string `json:"id,omitempty"` // oturum kimliği (LogonId)
+	LT int    `json:"lt,omitempty"` // logon türü: 2 yerel, 10 RDP, 11 önbellekli
+	IP string `json:"ip,omitempty"` // RDP kaynak adresi
+	X  string `json:"x,omitempty"`  // ek bilgi (yeniden başlatma/kapatma nedeni)
+}
+
+type CheckIn struct {
+	Inv       Inventory   `json:"inv"`
+	SWHash    string      `json:"sw_hash"`
+	Software  []SW        `json:"software,omitempty"`
+	Results   []Result    `json:"results,omitempty"`
+	Sess      []SessEvent `json:"sess,omitempty"`
+	CanUpdate bool        `json:"can_update,omitempty"` // ajan kendini güncelleyebilir
+	UpdErr    string      `json:"upd_err,omitempty"`    // son güncelleme denemesinin hatası
+	USB       *USBInfo    `json:"usb,omitempty"`        // harici depolama durumu
+	Sec       *SecInfo    `json:"sec,omitempty"`        // uç nokta güvenliği (antivirüs / EDR) durumu
+}
+
+// USBInfo: bilgisayarın harici (USB) depolama durumu. State: acik | salt-okunur | kapali.
+type USBInfo struct {
+	State string   `json:"state"`
+	Src   string   `json:"src"`  // durumu belirleyen ayar (ör. "Grup ilkesi: Deny_Write")
+	Dev   []USBDev `json:"dev"`  // şu an takılı harici diskler
+	Hist  int      `json:"hist"` // geçmişte takılmış USB depolama aygıtı sayısı
+	At    string   `json:"at"`
+}
+
+type USBDev struct {
+	Name string  `json:"name"`
+	GB   float64 `json:"gb"`
+}
+
+// UpdateOffer: sunucunun ajana önerdiği sürüm. Ajan dosyayı /agent/download'dan alır ve SHA-256'yı doğrular.
+type UpdateOffer struct {
+	Version   string `json:"version"`
+	SHA256    string `json:"sha256"`
+	AllowHTTP bool   `json:"allow_http,omitempty"` // yönetici http üzerinden güncellemeye açıkça izin verdi
+}
+
+type CheckInResp struct {
+	Commands     []Command    `json:"commands"`
+	NeedSoftware bool         `json:"need_software"`
+	IntervalSec  int          `json:"interval_sec"`
+	Update       *UpdateOffer `json:"update,omitempty"`
+	SessDays     int          `json:"sess_days,omitempty"` // ilk toplamada geriye kaç gün okunsun; -1 = toplama kapalı
+}
+
+type EnrollReq struct {
+	Key      string `json:"key"`
+	Hostname string `json:"hostname"`
+}
+
+type EnrollResp struct {
+	ID    string `json:"id"`
+	Token string `json:"token"`
+}
+
+// SecInfo: bilgisayardaki uç nokta güvenliği ürünleri.
+type SecInfo struct {
+	At    string    `json:"at"`
+	Prods []SecProd `json:"prods"`
+}
+
+// SecProd: Kind = defender | av (Windows Güvenlik Merkezi'ne kayıtlı) | service (bilinen EDR/AV hizmeti).
+type SecProd struct {
+	Name  string `json:"name"`
+	Kind  string `json:"kind"`
+	On    bool   `json:"on"`     // etkin / hizmet çalışıyor
+	RT    bool   `json:"rt"`     // gerçek zamanlı koruma
+	Ver   string `json:"ver"`    // ürün sürümü
+	Sig   string `json:"sig"`    // imza / tanım sürümü
+	SigAt string `json:"sig_at"` // imza son güncelleme (UTC, RFC3339)
+	Upd   int    `json:"upd"`    // 1 güncel, 0 eski, -1 bilinmiyor
+}
