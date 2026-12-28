@@ -1,6 +1,6 @@
 {
- "version": "1.11.0",
- "url": "https://github.com/yuunal/ny/releases/download/v1.11.0/NetworkYonetimi-Setup-1.11.0.exe",
- "sha256": "2667d047b208511b7d6fbf5dae317b9694607b2314f7e143cd443c8a55bc8711",
- "notes": "Form şablonları, sayfalama, Excel şablonu, USB durumu"
+ "version": "1.12.0",
+ "url": "https://github.com/yuunal/ny/releases/download/v1.12.0/NetworkYonetimi-Setup-1.12.0.exe",
+ "sha256": "09d5684dfb778203fe8100ba5db05ac9e338204fd254bcff4236efad6a1c3f5a",
+ "notes": "Yazılım ağaç görünümü, envanterde ajanlı bilgisayarlar ve sekmeli detay, uç nokta güvenliği sekmesi"
 }
