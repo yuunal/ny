@@ -41,6 +41,17 @@ Kaldırma: `NetworkYonetimiAjan.exe /uninstall /S`. Elle deneme: `/CONSOLE` (hiz
 - Ajan verisi: `%ProgramData%\NetworkYonetimiAjan` (agent.json, agent.log).
 
 
+## 1.13.0 (Açık tarama: rapor, servisler, uyumluluk, zamanlama)
+- **Ajan 1.13.0:** Windows hizmetlerini (durum, başlangıç türü, hesap, dosya yolu) 30 dakikada bir, ~30 yerel güvenlik yapılandırma değerini (SMBv1, RDP/NLA, güvenlik duvarı, parola ilkesi, UAC, LLMNR, NetBIOS, NTLM düzeyi, WDigest, BitLocker, yama tarihi vb.) 6 saatte bir okur. Hepsi salt okunurdur; "iyi/kötü" kararı sunucudadır.
+- **Servis yönetimi:** Başlat / Durdur / Yeniden başlat / Otomatik / Elle / Devre dışı. Yalnızca tanımlı komut; hizmet adı doğrulanır, çekirdek sistem hizmetleri ve ajanın kendisi korumalıdır (ajan da reddeder); denetim kaydı tutulur; durdurma/devre dışı bırakma onay ister.
+- **Servis riskleri:** Telnet, RemoteRegistry, SNMP, Spooler (sunucuda yüksek), WebClient, PsExec kalıntısı, onaysız uzaktan erişim araçları, tırnaksız hizmet yolu, kullanıcı tarafından yazılabilen konumdan çalışan hizmet, kullanıcı hesabıyla çalışan hizmet vb.
+- **Uyumluluk:** 26 kontrol; CIS Controls v8, NIST SP 800-53, ISO/IEC 27001:2022 Ek A ve KVKK m.12 başlıklarına ve MITRE ATT&CK tekniklerine eşlenir (başlık düzeyinde eşleme, resmi benchmark sertifikasyonu değildir). İstisna tanımlanabilir (gerekçeli, denetim kaydı).
+- **Rapor sekmesi:** güvenlik puanı ve notu, günlük eğilim, önem/kategori/ATT&CK dağılımı, standart uyum yüzdeleri, en riskli cihazlar, hızlı kazanımlar, olası saldırı yolları, riskli hizmetler, son taramalar. Dışa aktarma: HTML, yazdır/PDF, JSON, CSV (bilgisayarlar, kontroller, hizmetler, geçmiş, bulgular).
+- **Geçmiş:** her tarama sonunda ve saatte bir günlük kayıt (`vuln.json`, 800 gün) tutulur.
+- **Zamanlayıcı:** gün + saat bazlı planlar (tüm envanter / alt ağlar / IP listesi, profil). Sunucu saatinden sonra 3 saat içinde açılırsa kaçırılan plan çalışır. Eski "her N saatte" ayarı korunur.
+- Bilgisayar panelinde yeni sekmeler: Servisler, Uyumluluk.
+- Eski ajanlar (<1.13.0) servis/uyumluluk verisi göndermez; ajanlar kendini günceller (1.9.1+).
+
 ## 1.12.2
 - Açık tarama › Cihazlar ve AD bilgisayarları: "Ajan" (çevrimiçi / çevrimdışı / yok) ve "Ajan sürümü" sütunları, süzülebilir.
 - AD bilgisayarları: ajan kurulu / yok / çevrimdışı / eski sürüm sayıları, devre dışı hesap, hiç oturum açmamış ve 90+ gün oturum açmamış hesaplar, işletim sistemi dağılımı.

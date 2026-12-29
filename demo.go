@@ -121,6 +121,8 @@ func seedDemo(a *App) {
 			sec.Prods = nil
 		}
 		a.ag.Agents[id].Sec = sec
+		a.ag.Agents[id].Svc, a.ag.Agents[id].SvcAt = demoSvc(i), nowISO()
+		a.ag.Agents[id].Hard = demoHard(i)
 	}
 	a.ag.mu.Unlock()
 	a.ad.mu.Lock()

@@ -35,6 +35,9 @@ type AgentRec struct {
 	USBMan     string          `json:"usb_man,omitempty"`      // elle işaretlenen durum: acik | salt-okunur | kapali
 	USBManNote string          `json:"usb_man_note,omitempty"` // elle işaretin açıklaması
 	Sec        *proto.SecInfo  `json:"sec,omitempty"`
+	Svc        []proto.Svc     `json:"svc,omitempty"`
+	SvcAt      string          `json:"svc_at,omitempty"`
+	Hard       *proto.HardInfo `json:"hard,omitempty"`
 }
 
 type CmdRec struct {
@@ -249,6 +252,12 @@ func (s *Server) agentCheckin(w http.ResponseWriter, r *http.Request) {
 	}
 	if in.Sec != nil {
 		rec.Sec = cleanSec(in.Sec)
+	}
+	if in.Svc != nil {
+		rec.Svc, rec.SvcAt = cleanSvc(in.Svc), truncate(in.SvcAt, 40)
+	}
+	if in.Hard != nil {
+		rec.Hard = cleanHard(in.Hard)
 	}
 	need, rescan := false, false
 	if in.Software != nil {
@@ -486,6 +495,21 @@ func validateCommand(typ string, p map[string]string) (string, bool) {
 		if !argsRe.MatchString(p["args"]) {
 			return "bağımsız değişkenlerde geçersiz karakter var", false
 		}
+	case "collect":
+		return "", true
+	case "svc":
+		if !svcNameRe.MatchString(p["name"]) {
+			return "geçersiz hizmet adı", false
+		}
+		switch p["act"] {
+		case "stop", "restart", "disabled", "manual":
+			if svcProtected[strings.ToLower(p["name"])] {
+				return p["name"] + " korumalı bir hizmet: durdurulamaz veya devre dışı bırakılamaz", false
+			}
+		case "start", "auto":
+		default:
+			return "geçersiz işlem", false
+		}
 	case "blockport", "unblockport":
 		n, err := strconv.Atoi(p["port"])
 		if err != nil || n < 1 || n > 65535 {
@@ -712,6 +736,45 @@ func cleanSec(s *proto.SecInfo) *proto.SecInfo {
 			u = -1
 		}
 		o.Prods = append(o.Prods, proto.SecProd{Name: truncate(p.Name, 100), Kind: k, On: p.On, RT: p.RT, Ver: truncate(p.Ver, 40), Sig: truncate(p.Sig, 40), SigAt: truncate(p.SigAt, 40), Upd: u})
+	}
+	return o
+}
+
+var svcNameRe = regexp.MustCompile(`^[A-Za-z0-9_.$@\- ]{1,80}$`)
+
+// Ajan da aynı listeyi uygular (sunucu atlatılsa bile çekirdek hizmetler durdurulamaz).
+var svcProtected = map[string]bool{
+	"networkyonetimiajan": true, "rpcss": true, "rpceptmapper": true, "dcomlaunch": true, "lsm": true, "samss": true,
+	"eventlog": true, "wininit": true, "winlogon": true, "lanmanworkstation": true, "lanmanserver": true, "netlogon": true,
+	"ntds": true, "dnscache": true, "dhcp": true, "bfe": true, "mpssvc": true, "cryptsvc": true, "profsvc": true,
+	"gpsvc": true, "schedule": true, "termservice": true, "windefend": true, "trustedinstaller": true, "wuauserv": true,
+}
+
+func cleanSvc(in []proto.Svc) []proto.Svc {
+	if len(in) > 800 {
+		in = in[:800]
+	}
+	out := make([]proto.Svc, 0, len(in))
+	for _, s := range in {
+		st, m := s.S, s.M
+		if st != "running" && st != "stopped" {
+			st = "other"
+		}
+		if m != "auto" && m != "manual" && m != "disabled" {
+			m = "other"
+		}
+		out = append(out, proto.Svc{N: truncate(s.N, 80), D: truncate(s.D, 120), S: st, M: m, A: truncate(s.A, 100), P: truncate(s.P, 300)})
+	}
+	return out
+}
+
+func cleanHard(h *proto.HardInfo) *proto.HardInfo {
+	o := &proto.HardInfo{At: truncate(h.At, 40), F: map[string]string{}}
+	for k, v := range h.F {
+		if len(o.F) >= 80 {
+			break
+		}
+		o.F[truncate(k, 40)] = truncate(v, 60)
 	}
 	return o
 }

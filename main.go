@@ -84,6 +84,7 @@ func run(ctx context.Context, dir, listen string, demo bool) error {
 	if demo {
 		seedDemo(app)
 		seedDemoVuln(app)
+		seedDemoHistory(app)
 		seedDemoSess(app)
 		seedDemoAssets(app)
 	}
@@ -103,6 +104,7 @@ func run(ctx context.Context, dir, listen string, demo bool) error {
 	go app.adLoop(ctx.Done())
 	if !demo {
 		go app.vulnLoop(ctx.Done())
+		go app.schedLoop(ctx.Done())
 		go app.sessLoop(ctx.Done())
 	}
 	log.Printf("Network Yönetimi %s dinliyor: %s (https=%v, veri=%s)", Version, cfg.Listen, cfg.HTTPS, dir)

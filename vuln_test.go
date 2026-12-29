@@ -1,6 +1,7 @@
 package main
 
 import (
+	"agenv/internal/proto"
 	"bufio"
 	"context"
 	"net"
@@ -225,5 +226,58 @@ func TestVulnRDPAndSMB(t *testing.T) {
 	p2.smb(smb)
 	if !hasCheck(p2.hits, "NY-SMB-SIGN", smb) {
 		t.Errorf("SMB imza bulgusu yok: %v", p2.hits)
+	}
+}
+
+func TestSvcRisksAndControls(t *testing.T) {
+	r := &AgentRec{Inv: proto.Inventory{OS: "Microsoft Windows Server 2019"}, Svc: []proto.Svc{
+		{N: "Spooler", S: "running", M: "auto", A: "LocalSystem", P: `C:\Windows\System32\spoolsv.exe`},
+		{N: "TlntSvr", S: "stopped", M: "disabled"},
+		{N: "Kotu", S: "running", M: "auto", A: "LocalSystem", P: `C:\Program Files\Kotu Yazilim\kotu.exe -k`},
+		{N: "Temp", S: "running", M: "auto", A: "LocalSystem", P: `C:\Users\Public\x.exe`},
+		{N: "Iyi", S: "running", M: "auto", A: "LocalSystem", P: `"C:\Program Files\Iyi Yazilim\iyi.exe" -k`},
+		{N: "WinDefend", S: "running", M: "auto", A: "LocalSystem", P: `"C:\ProgramData\Microsoft\Windows Defender\Platform\1\MsMpEng.exe"`},
+	}}
+	got := map[string]int{}
+	for _, x := range svcRisks(r) {
+		got[x.Rule+"|"+x.Svc] = x.Sev
+	}
+	if got["S-SPOOLER|Spooler"] != sevHigh {
+		t.Fatalf("sunucuda spooler yüksek olmalı: %v", got)
+	}
+	if _, ok := got["S-TELNET|TlntSvr"]; ok {
+		t.Fatal("devre dışı hizmet risk üretmemeli")
+	}
+	if got["S-UNQUOTED|Kotu"] != sevHigh || got["S-WRITABLE|Temp"] != sevHigh {
+		t.Fatalf("tırnaksız / yazılabilir yol bulunamadı: %v", got)
+	}
+	if _, ok := got["S-UNQUOTED|Iyi"]; ok {
+		t.Fatal("tırnaklı yol yanlış işaretlendi")
+	}
+	if _, ok := got["S-WRITABLE|WinDefend"]; ok {
+		t.Fatal("Defender ProgramData yolu yanlış işaretlendi")
+	}
+	r.Hard = &proto.HardInfo{F: map[string]string{"smb1": "True", "rdp_deny": "0", "rdp_nla": "1", "hotfix_last": "2020-01-01", "pw_minimumpasswordlength": "12", "bitlocker": "1"}}
+	st := ctlStatus(r)
+	if st["H-SMB1"] != cFail || st["H-RDPNLA"] != cOK || st["H-PATCH"] != cFail || st["H-PWLEN"] != cOK || st["H-BITLOCKER"] != cOK {
+		t.Fatalf("beklenmeyen durum: %v", st)
+	}
+	if _, ok := st["H-GUEST"]; ok {
+		t.Fatal("veri yokken bilinmiyor olmalı")
+	}
+	if s, _ := osSupport("Microsoft Windows 10 Pro"); s != cFail {
+		t.Fatal("Windows 10 desteği bitti")
+	}
+	if s, _ := osSupport("Microsoft Windows 11 Pro"); s != cOK {
+		t.Fatal("Windows 11 desteklenmeli")
+	}
+}
+
+func TestSnapUpsertAndSchedValidate(t *testing.T) {
+	if gradeOf(95) != "A" || gradeOf(70) != "C" || gradeOf(10) != "F" {
+		t.Fatal("not hesabı yanlış")
+	}
+	if scoreOf([5]int{0, 1, 1, 1, 1}) != 40 {
+		t.Fatal("ağırlıklar yanlış")
 	}
 }

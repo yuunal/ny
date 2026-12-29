@@ -49,6 +49,7 @@ type Agent struct {
 	res    []proto.Result
 	hc     *http.Client
 	wake   chan struct{}
+	svcNow chan struct{} // hizmet listesini hemen yenile
 	swHash string
 	slowAt time.Time
 	slow   proto.Inventory
@@ -56,15 +57,20 @@ type Agent struct {
 	sessPend []proto.SessEvent // sunucuya henüz iletilmemiş oturum olayları
 	usb      *proto.USBInfo    // son okunan harici depolama durumu
 	sec      *proto.SecInfo    // son okunan uç nokta güvenliği durumu
-	sessNext string            // bekleyenler iletilince imlece yazılacak zaman
-	updating bool              // kendini güncelleme sürüyor
-	updTry   time.Time         // son güncelleme denemesi
-	updErr   string            // son güncelleme hatası (check-in ile bildirilir)
-	sessDays int               // sunucudan: ilk okumada geriye kaç gün (0 bilinmiyor, <0 kapalı)
+	svc      []proto.Svc       // son okunan hizmet listesi
+	svcAt    string
+	svcSend  bool // hizmet listesi sunucuya henüz iletilmedi
+	hard     *proto.HardInfo
+	hardSend bool
+	sessNext string    // bekleyenler iletilince imlece yazılacak zaman
+	updating bool      // kendini güncelleme sürüyor
+	updTry   time.Time // son güncelleme denemesi
+	updErr   string    // son güncelleme hatası (check-in ile bildirilir)
+	sessDays int       // sunucudan: ilk okumada geriye kaç gün (0 bilinmiyor, <0 kapalı)
 }
 
 func NewAgent(dir string, cfg Config) *Agent {
-	a := &Agent{dir: dir, cfg: cfg, busy: map[string]bool{}, wake: make(chan struct{}, 1)}
+	a := &Agent{dir: dir, cfg: cfg, busy: map[string]bool{}, wake: make(chan struct{}, 1), svcNow: make(chan struct{}, 1)}
 	if b, err := os.ReadFile(filepath.Join(dir, "state.json")); err == nil {
 		json.Unmarshal(b, &a.state)
 	}
@@ -224,6 +230,13 @@ func (a *Agent) checkin(withSW bool) (*proto.CheckInResp, error) {
 	in.UpdErr = a.updErr
 	in.USB = a.usb
 	in.Sec = a.sec
+	svcSent, hardSent := a.svcSend, a.hardSend
+	if svcSent {
+		in.Svc, in.SvcAt = a.svc, a.svcAt
+	}
+	if hardSent {
+		in.Hard = a.hard
+	}
 	nSess := len(a.sessPend)
 	if nSess > 3000 {
 		nSess = 3000
@@ -251,6 +264,12 @@ func (a *Agent) checkin(withSW bool) (*proto.CheckInResp, error) {
 		return nil, err
 	}
 	a.mu.Lock()
+	if svcSent {
+		a.svcSend = false
+	}
+	if hardSent {
+		a.hardSend = false
+	}
 	a.sessDays = out.SessDays
 	if nSess > 0 {
 		a.sessPend = a.sessPend[nSess:]
@@ -326,6 +345,42 @@ func (a *Agent) secLoop(ctx context.Context) {
 	}
 }
 
+// svcLoop: hizmet listesini 30 dakikada bir, sertleştirme verisini 6 saatte bir okur (açılıştan 3 dk sonra ilk okuma).
+func (a *Agent) svcLoop(ctx context.Context) {
+	select {
+	case <-ctx.Done():
+		return
+	case <-time.After(3 * time.Minute):
+	}
+	var lastHard time.Time
+	for ctx.Err() == nil {
+		a.refreshSvc(ctx)
+		if time.Since(lastHard) > 6*time.Hour {
+			if h := collectHard(ctx); h != nil {
+				a.mu.Lock()
+				a.hard, a.hardSend = h, true
+				a.mu.Unlock()
+				lastHard = time.Now()
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-a.svcNow:
+			time.Sleep(2 * time.Second)
+		case <-time.After(30*time.Minute + time.Duration(rand.Intn(180))*time.Second):
+		}
+	}
+}
+
+func (a *Agent) refreshSvc(ctx context.Context) {
+	if l := collectSvc(ctx); l != nil {
+		a.mu.Lock()
+		a.svc, a.svcAt, a.svcSend = l, time.Now().UTC().Format(time.RFC3339), true
+		a.mu.Unlock()
+	}
+}
+
 func (a *Agent) collectSessOnce(ctx context.Context) {
 	a.mu.Lock()
 	days, next, cur, pend := a.sessDays, a.sessNext, a.state.SessCursor, len(a.sessPend)
@@ -368,6 +423,7 @@ func (a *Agent) Run(ctx context.Context) {
 	go a.sessLoop(ctx)
 	go a.usbLoop(ctx)
 	go a.secLoop(ctx)
+	go a.svcLoop(ctx)
 	needSW := false
 	fails := 0
 	for ctx.Err() == nil {
@@ -472,6 +528,27 @@ func (a *Agent) exec(ctx context.Context, c proto.Command) (string, error) {
 		return a.install(ctx, c.Params)
 	case "scan":
 		return tcpScan(ctx, c.Params["cidr"], c.Params["ports"])
+	case "svc":
+		out, err := controlSvc(ctx, c.Params["name"], c.Params["act"])
+		select { // işlemden sonra listeyi hemen yenile
+		case a.svcNow <- struct{}{}:
+		default:
+		}
+		return out, err
+	case "collect":
+		select {
+		case a.svcNow <- struct{}{}:
+		default:
+		}
+		a.mu.Lock()
+		a.hard = nil
+		a.mu.Unlock()
+		if h := collectHard(ctx); h != nil {
+			a.mu.Lock()
+			a.hard, a.hardSend = h, true
+			a.mu.Unlock()
+		}
+		return "hizmetler ve güvenlik yapılandırması yeniden okunuyor", nil
 	case "blockport", "unblockport":
 		n, err := strconv.Atoi(c.Params["port"])
 		if err != nil {

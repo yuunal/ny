@@ -84,6 +84,9 @@ type VulnStore struct {
 	path     string
 	Findings map[string]*VFinding `json:"findings"`
 	Scans    []VScanRec           `json:"scans"`
+	Snaps    []VSnap              `json:"snaps"`  // gün bazlı kayıt (geçmiş)
+	Sched    []VSched             `json:"sched"`  // zamanlanmış taramalar
+	Exempt   map[string]string    `json:"exempt"` // istisnalar (kontrol / hizmet kuralı)
 	Cfg      VCfg                 `json:"cfg"`
 	dirty    bool
 	state    VState
@@ -928,8 +931,8 @@ func (a *App) runVuln(ctx context.Context, targets []vtarget, ports []int, o VOp
 		rec.Stopped = ctx.Err() != nil
 		rec.Error = v.state.Error
 		v.Scans = append(v.Scans, rec)
-		if len(v.Scans) > 30 {
-			v.Scans = v.Scans[len(v.Scans)-30:]
+		if len(v.Scans) > 200 {
+			v.Scans = v.Scans[len(v.Scans)-200:]
 		}
 		v.state.Running, v.state.Phase = false, "Tamamlandı"
 		if rec.Stopped {
@@ -940,6 +943,7 @@ func (a *App) runVuln(ctx context.Context, targets []vtarget, ports []int, o VOp
 		v.mu.Unlock()
 		a.evalAlerts()
 		v.persist()
+		a.takeSnap(rec.ID)
 	}()
 	rec = VScanRec{ID: randHex(6), Started: started, By: by, Target: label, Profile: pname}
 	cfg := a.settings()

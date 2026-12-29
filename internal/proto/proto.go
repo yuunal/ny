@@ -63,6 +63,9 @@ type CheckIn struct {
 	UpdErr    string      `json:"upd_err,omitempty"`    // son güncelleme denemesinin hatası
 	USB       *USBInfo    `json:"usb,omitempty"`        // harici depolama durumu
 	Sec       *SecInfo    `json:"sec,omitempty"`        // uç nokta güvenliği (antivirüs / EDR) durumu
+	Svc       []Svc       `json:"svc,omitempty"`        // Windows hizmetleri (yalnızca değişince / istenince gönderilir)
+	SvcAt     string      `json:"svc_at,omitempty"`
+	Hard      *HardInfo   `json:"hard,omitempty"` // yerel sertleştirme (güvenlik yapılandırması) ham verileri
 }
 
 // USBInfo: bilgisayarın harici (USB) depolama durumu. State: acik | salt-okunur | kapali.
@@ -120,4 +123,20 @@ type SecProd struct {
 	Sig   string `json:"sig"`    // imza / tanım sürümü
 	SigAt string `json:"sig_at"` // imza son güncelleme (UTC, RFC3339)
 	Upd   int    `json:"upd"`    // 1 güncel, 0 eski, -1 bilinmiyor
+}
+
+// Svc: bir Windows hizmeti. S: running | stopped | other. M: auto | manual | disabled | other.
+type Svc struct {
+	N string `json:"n"` // hizmet adı
+	D string `json:"d"` // görünen ad
+	S string `json:"s"`
+	M string `json:"m"`
+	A string `json:"a"` // çalıştığı hesap
+	P string `json:"p"` // çalıştırılan dosya yolu
+}
+
+// HardInfo: yerel sertleştirme kontrolleri için ham değerler (karar sunucuda verilir, böylece kurallar ajan güncellemeden değişebilir).
+type HardInfo struct {
+	At string            `json:"at"`
+	F  map[string]string `json:"f"`
 }
