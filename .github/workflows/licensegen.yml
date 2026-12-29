@@ -1,0 +1,71 @@
+name: Lisans üret
+
+# Elle tetiklenir (Actions sekmesi > "Lisans üret" > "Run workflow"): müşteri adı, bilgisayar
+# sınırı ve bitiş tarihini girince cmd/licensegen ile imzalı bir license.lic üretir ve bu
+# çalıştırmanın özetine ek (artifact) olarak koyar; oradan indirip Ayarlar › Lisans'tan
+# yüklersiniz. Özel imzalama anahtarı yalnızca bu depodaki LICENSE_SIGNING_KEY gizli anahtarında
+# durur (Settings > Secrets and variables > Actions); kod olarak hiçbir zaman depoya girmez ve
+# GitHub günlüklerde otomatik olarak maskelenir.
+
+on:
+  workflow_dispatch:
+    inputs:
+      customer:
+        description: "Müşteri/firma adı"
+        required: true
+        type: string
+      computers:
+        description: "Bilgisayar/ajan sınırı (0 = sınırsız)"
+        required: false
+        default: "0"
+        type: string
+      expires:
+        description: "Bitiş tarihi YYYY-MM-DD (boş = süresiz)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu al
+        uses: actions/checkout@v4
+
+      - name: Go kur
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Özel anahtarı geçici dosyaya yaz
+        env:
+          LICENSE_KEY: ${{ secrets.LICENSE_SIGNING_KEY }}
+        run: |
+          if [ -z "$LICENSE_KEY" ]; then
+            echo "LICENSE_SIGNING_KEY gizli anahtarı tanımlı değil. Repo Settings > Secrets and variables > Actions bölümünden ekleyin (licensegen-key.txt dosyasının içeriği)." >&2
+            exit 1
+          fi
+          printf '%s' "$LICENSE_KEY" > "$RUNNER_TEMP/licensegen-key.txt"
+
+      - name: Lisans üret
+        run: |
+          set -e
+          ARGS=(-key "$RUNNER_TEMP/licensegen-key.txt" -customer "${{ inputs.customer }}" -computers "${{ inputs.computers }}" -out license.lic)
+          if [ -n "${{ inputs.expires }}" ]; then
+            ARGS+=(-expires "${{ inputs.expires }}")
+          fi
+          go run ./cmd/licensegen "${ARGS[@]}"
+
+      - name: Geçici anahtarı sil
+        if: always()
+        run: rm -f "$RUNNER_TEMP/licensegen-key.txt"
+
+      - name: license.lic dosyasını yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: license-${{ github.run_number }}
+          path: license.lic
+          retention-days: 7
