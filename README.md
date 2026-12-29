@@ -41,6 +41,11 @@ Kaldırma: `NetworkYonetimiAjan.exe /uninstall /S`. Elle deneme: `/CONSOLE` (hiz
 - Ajan verisi: `%ProgramData%\NetworkYonetimiAjan` (agent.json, agent.log).
 
 
+## 1.18.2 (Yazılım/Envanter Tarama'da kutularla süzme, kullanıcılar ve roller tasarımı)
+- **Yazılım:** üstteki arama kutusu kaldırıldı; Açık tarama'daki gibi tıklanarak süzen özet kutuları eklendi (Toplam yazılım, Yasaklı, Birden fazla sürüm, Tek bilgisayarda kurulu).
+- **Envanter Tarama:** AD bilgisayarları ekranındaki gibi üst özet kutuları eklendi (Toplam cihaz, Çevrimiçi, Çevrimdışı, Ajanlı, Ajansız); kutulara tıklayarak tablo süzülüyor.
+- **Ayarlar › Kullanıcılar ve roller:** liste artık bir tablo olarak gösteriliyor (kullanıcı, rol, giriş türü, MFA rozetleri); düzenleme alanları satıra tıklayınca açılıyor.
+
 ## 1.18.1 (Menü düzeni, kategorili Wiki, her ekrana yardım, yama sürüm sütunu ve süzme)
 - **Menü düzeni:** "Yama Yönetimi", "Envanter Tarama" ve "Yazılım" artık "Taramalar" altında; "Yapılandırma" grubu kaldırıldı, içindekiler (Alt ağlar, Ajanlar, AD bilgisayarları) ve Wiki "Yönetim" altına taşındı.
 - **Wiki'de kategoriler:** sayfalara kenar çubuğunda gruplama için bir kategori verilebiliyor (kategorisiz sayfalar en üstte listelenir). İçerikte `[[ekran-anahtarı|Buton metni]]` yazımıyla doğrudan ilgili ekrana giden buton eklenebiliyor (örn. başlangıç rehberindeki adım adım "… sayfasına git" butonları).

@@ -372,6 +372,7 @@ const CF={};
 const VAL={online:d=>d.online?"çevrimiçi":"çevrimdışı",ip:d=>d.ip,dns_name:d=>(d.dns_name||d.hostname||""),mac:d=>d.mac||"",vendor:d=>d.vendor||"",dtype:d=>d.dtype||"",agent:d=>d.agent?"kurulu":"yok",epp:d=>epSum(d.agent).t,
   traffic:d=>{const t=trafOf(d.ip);return t.in+t.out?"var":"yok"},site:d=>d.site||"",subnet:d=>d.subnet||"",owner:d=>d.owner||"",last_seen:d=>fmtT(d.last_seen)};
 const SELCOLS=["online","dtype","agent","epp","traffic","site","subnet"];
+let LQF=null;
 function colFilterCell(x){
   const v=CF[x]||"";
   if(!SELCOLS.includes(x))return `<td><input data-f="${x}" value="${esc(v)}" placeholder="süz…"></td>`;
@@ -381,22 +382,27 @@ function colFilterCell(x){
   else opts=[...new Set(LDEV().map(VAL[x]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"tr")).map(o=>[o,o]);
   return `<td><select data-f="${x}"><option value="">Tümü</option>${opts.map(([k,t])=>`<option value="${esc(k)}"${k===v?" selected":""}>${esc(t)}</option>`).join("")}</select></td>`;
 }
-function listRows(){
+function listRows(skipQF){
   let list=filtered(true);
   for(const [x,v] of Object.entries(CF)){if(!v)continue;const q=v.toLowerCase();
     list=list.filter(d=>SELCOLS.includes(x)?VAL[x](d).toLowerCase()===q:VAL[x](d).toLowerCase().includes(q))}
+  if(!skipQF&&LQF)list=list.filter(d=>LQF==="online"?d.online:LQF==="offline"?!d.online:LQF==="agent"?!!d.agent:!d.agent);
   const k=sort.k,key=SK[k]||(d=>(VAL[k]?VAL[k](d):d[k])??"");
   return [...list].sort((a,b)=>{const x=key(a),y=key(b);const r=typeof x==="string"?x.localeCompare(y,"tr",{numeric:true}):(x>y?1:x<y?-1:0);return r*sort.d});
 }
 function drawList(c){
   const cols=COLS.filter(([x])=>x!=="site"||META.firewalls.length>1);
   if(!c.querySelector("#lt")){
-    c.innerHTML=head("Envanter Tarama","tüm cihazlar",scanBtn()+helpBtn("list"))+toolsHtml('<button class="btn" id="cfc" style="display:none">Sütun süzgeçlerini temizle</button><button class="btn" id="lcsv">CSV indir (süzülen)</button>')+`<div id="bulk" class="card tools" style="display:none;padding:10px 14px;margin-bottom:10px"></div><div id="lt"><div class="cnt" id="lc" style="margin-bottom:6px"></div><table><thead><tr id="lh"></tr><tr class="fr" id="lf"></tr></thead><tbody id="lb"></tbody></table><div id="le"></div></div>`;
+    c.innerHTML=head("Envanter Tarama","tüm cihazlar",scanBtn()+helpBtn("list"))+toolsHtml('<button class="btn" id="cfc" style="display:none">Sütun süzgeçlerini temizle</button><button class="btn" id="lcsv">CSV indir (süzülen)</button>')+`<div class="svc" id="lq"></div><div id="bulk" class="card tools" style="display:none;padding:10px 14px;margin-bottom:10px"></div><div id="lt"><div class="cnt" id="lc" style="margin-bottom:6px"></div><table><thead><tr id="lh"></tr><tr class="fr" id="lf"></tr></thead><tbody id="lb"></tbody></table><div id="le"></div></div>`;
   }
   bindTools(()=>drawList($("#content")));bindScan();
   const head_=()=>{$("#lh").innerHTML=(admin()?'<th style="width:28px"><input type="checkbox" id="lall" title="Süzülenlerin hepsini seç"></th>':"")+cols.map(([x,t])=>`<th data-k="${x}" data-dir="${sort.k===x?(sort.d>0?"↑":"↓"):"↕"}" class="${sort.k===x?"srt":""}">${t}</th>`).join("");
     $$("#lh th[data-k]").forEach(th=>th.onclick=()=>{sort={k:th.dataset.k,d:sort.k===th.dataset.k?-sort.d:1};head_();body()})};
   const body=()=>{
+    const base=listRows(true),on0=base.filter(d=>d.online).length,ag0=base.filter(d=>d.agent).length;
+    $("#lq").innerHTML=[["","Toplam cihaz",base.length,""],["online","Çevrimiçi",on0,"s1"],["offline","Çevrimdışı",base.length-on0,"s3"],["agent","Ajanlı",ag0,"s1"],["noagent","Ajansız",base.length-ag0,"s2"]]
+      .map(([k,t,n,cls])=>`<div class="c ${cls}${LQF===k?" on":""}" data-q="${k}"><b>${n}</b><small>${t}</small></div>`).join("");
+    $$("#lq .c").forEach(el=>el.onclick=()=>{LQF=LQF===el.dataset.q?null:el.dataset.q;body()});
     const list=listRows(),on=list.filter(d=>d.online).length,act=Object.values(CF).some(Boolean);
     $("#lc").textContent=`${list.length} cihaz (${list.filter(d=>d.agent).length} ajanlı) · ${on} çevrimiçi · ${list.length-on} çevrimdışı${META.last_scan?" · son tarama "+fmtT(META.last_scan):""}`;
     $("#cfc").style.display=act?"":"none";
@@ -409,7 +415,7 @@ function drawList(c){
   };
   $("#lf").innerHTML=(admin()?"<td></td>":"")+cols.map(([x])=>colFilterCell(x)).join("");$("#lcsv").onclick=exportFiltered;
   $$("#lf [data-f]").forEach(el=>{el[el.tagName==="SELECT"?"onchange":"oninput"]=()=>{CF[el.dataset.f]=el.value.trim();body()}});
-  $("#cfc").onclick=()=>{Object.keys(CF).forEach(k=>delete CF[k]);drawList($("#content"))};
+  $("#cfc").onclick=()=>{Object.keys(CF).forEach(k=>delete CF[k]);LQF=null;drawList($("#content"))};
   head_();body();
 }
 
@@ -1373,7 +1379,7 @@ function portPanel(r){
 }
 
 /* ---------- ajanlar ve yazılım ---------- */
-let AGS=[],SWL=[],AQ="",SQ="",ASEL=new Set();
+let AGS=[],SWL=[],AQ="",ASEL=new Set();
 const agName=a=>a.inv.hostname||a.id;
 const stTxt={pending:"bekliyor",sent:"gönderildi",done:"tamam",failed:"başarısız",timeout:"zaman aşımı"};
 const stCls={pending:"wn",sent:"wn",done:"ok",failed:"er",timeout:"er"};
@@ -1402,16 +1408,22 @@ async function swRemoved(){
 }
 const stamp=()=>new Date().toISOString().slice(0,10);
 const today=()=>new Date().toISOString().slice(0,10);
+let SWQF=null;
 function swApp(h){
-  h.innerHTML=`<div style="margin-bottom:8px"><input id="sq" placeholder="Yazılım ara…" value="${esc(SQ)}" style="width:240px"></div><div class="card" style="padding:12px"><div id="swt"></div></div><div id="swp" style="margin-top:14px"></div>`;
-  const draw=()=>{const q=SQ.toLowerCase();
+  h.innerHTML=`<div class="svc" id="swq" style="grid-template-columns:repeat(4,1fr)"></div><div class="card" style="padding:12px"><div id="swt"></div></div><div id="swp" style="margin-top:14px"></div>`;
+  const draw=()=>{
+    const banned=SWL.filter(x=>x.banned).length,multi=SWL.filter(x=>(x.vers||[]).length>1).length,single=SWL.filter(x=>x.count===1).length;
+    $("#swq").innerHTML=[["","Toplam yazılım",SWL.length,""],["banned","Yasaklı",banned,"s3"],["multi","Birden fazla sürüm",multi,"s2"],["single","Tek bilgisayarda kurulu",single,"s1"]]
+      .map(([k,t,n,cls])=>`<div class="c ${cls}${SWQF===k?" on":""}" data-q="${k}"><b>${n}</b><small>${t}</small></div>`).join("");
+    $$("#swq .c").forEach(el=>el.onclick=()=>{SWQF=SWQF===el.dataset.q?null:el.dataset.q;draw()});
+    const rows=SWL.filter(x=>SWQF==="banned"?x.banned:SWQF==="multi"?(x.vers||[]).length>1:SWQF==="single"?x.count===1:true);
     gridTable($("#swt"),"sw",[
       {k:"name",t:"Yazılım",val:x=>x.name},{k:"pub",t:"Yayıncı",val:x=>x.publisher||"",cell:x=>esc(x.publisher||"—")},
       {k:"ver",t:"Sürümler (bilgisayar)",val:x=>(x.vers||[]).map(v=>v.v+" ("+v.n+")").join(", "),cell:x=>(x.vers||[]).map(v=>esc(v.v||"?")+` <small style="color:var(--mut)">×${v.n}</small>`).join(" · ")},{k:"vn",t:"Sürüm sayısı",type:"num",val:x=>(x.vers||[]).length},{k:"cnt",t:"Bilgisayar",type:"num",val:x=>x.count},
       {k:"bn",t:"Politika",type:"sel",val:x=>x.banned?"yasaklı":"—",cell:x=>x.banned?`<span class="tag r" title="Eşleşen kural: ${esc(x.banned)}">yasaklı</span>`:""}
-    ],SWL.filter(x=>!q||(x.name+" "+x.publisher).toLowerCase().includes(q)),{empty:"Kayıt yok. Bilgisayarlara ajan kurulunca liste dolar.",count:L=>L.length+" yazılım",onRow:x=>swPanel(x)})};
+    ],rows,{empty:"Kayıt yok. Bilgisayarlara ajan kurulunca liste dolar.",count:L=>L.length+" yazılım",onRow:x=>swPanel(x)})};
   $("#swcsv").onclick=()=>dlCSV("yazilim-"+stamp()+".csv",["Yazılım","Yayıncı","Sürüm","Bilgisayar sayısı","Bilgisayarlar","Yasaklı kural"],SWL.map(x=>[x.name,x.publisher,(x.vers||[]).map(v=>v.v+" ("+v.n+")").join(", "),x.count,x.pcs.map(p=>p.host).join(", "),x.banned||""]));swPolicy();
-  $("#sq").oninput=e=>{SQ=e.target.value;draw()};draw();
+  draw();
 }
 let SWBN=false,SWQ2="",SWX=new Set(),SWPS=50,SWPG=0;
 function swPc(h){
@@ -1660,13 +1672,26 @@ async function drawSettings(c){
   $$(".tabs a").forEach(a=>a.onclick=()=>{collect();STAB=a.dataset.t;drawSettings($("#content"))});
   const T=$("#stab"),save=`<div class="sticky"><button class="btn pri" id="sv">Kaydet</button><span class="msg" id="sm"></span></div>`;
   if(STAB==="users"){
-    T.innerHTML=`<div class="card"><h3>Kullanıcılar ve roller</h3>${USERS.map(u=>`<div class="tools" style="margin:6px 0">${avatarImg(u.name,u.avatar,26)}<b style="min-width:90px">${esc(u.display_name||u.name)}${u.display_name?` <small style="color:var(--mut)">(${esc(u.name)})</small>`:""}</b><select data-u="${esc(u.name)}" class="ur"><option${u.role==="admin"?" selected":""} value="admin">admin</option><option${u.role==="viewer"?" selected":""} value="viewer">izleyici</option></select><input type="password" placeholder="Yeni parola (isteğe bağlı)" data-p="${esc(u.name)}" autocomplete="new-password"><button class="btn pri ug" data-n="${esc(u.name)}">Güncelle</button><button class="btn ud" data-n="${esc(u.name)}">Sil</button>${u.source==="ad"?`<span class="tag b">AD</span>`:""}${u.totp?`<span class="tag g">2FA</span><button class="btn t2" data-n="${esc(u.name)}">2FA sıfırla</button>`:""}</div>`).join("")}
-    <h3 style="margin-top:18px">Yeni kullanıcı</h3><div class="tools"><input id="nu" placeholder="Kullanıcı adı" autocomplete="off"><input id="np" type="password" placeholder="Parola (en az 8)" autocomplete="new-password"><select id="nr"><option value="viewer">izleyici</option><option value="admin">admin</option></select><button class="btn pri" id="na">Ekle</button></div><span class="msg" id="sm"></span></div>
-    <div class="hint" style="color:var(--mut)">İzleyici: yalnızca görüntüler. Admin: ayarları değiştirir, tarama başlatır, cihaz düzenler.</div>`;
+    const giris=u=>u.source==="ad"?"Active Directory":"Yerel parola";
+    T.innerHTML=`<div class="card" style="padding:0"><h3 style="margin:0;padding:14px 16px 0">Kullanıcılar ve roller</h3>
+    <table><thead><tr><th>Kullanıcı</th><th>Rol</th><th>Giriş türü</th><th>MFA</th><th></th></tr></thead><tbody>${USERS.map(u=>`
+    <tr class="urow" data-n="${esc(u.name)}" style="cursor:pointer"><td style="display:flex;align-items:center;gap:10px">${avatarImg(u.name,u.avatar,32)}<div><b>${esc(u.display_name||u.name)}${u.name===ME.user?' <small style="color:var(--mut)">(siz)</small>':""}</b><br><small style="color:var(--mut)">${esc(u.name)}</small></div></td>
+    <td><span class="tag ${u.role==="admin"?"g":"b"}">${u.role==="admin"?"Yönetici":"İzleyici"}</span></td>
+    <td>${esc(giris(u))}</td>
+    <td><span class="tag${u.totp?" g":""}" style="${u.totp?"":"background:var(--panel2);color:var(--mut)"}">${u.totp?"Açık":"Kapalı"}</span></td>
+    <td style="text-align:right"><button class="btn urx" data-n="${esc(u.name)}" style="padding:1px 10px">›</button></td></tr>
+    <tr class="uedit" data-n="${esc(u.name)}" style="display:none"><td colspan="5"><div class="tools" style="margin:6px 0">
+    <select data-u="${esc(u.name)}" class="ur"><option${u.role==="admin"?" selected":""} value="admin">admin</option><option${u.role==="viewer"?" selected":""} value="viewer">izleyici</option></select>
+    <input type="password" placeholder="Yeni parola (isteğe bağlı)" data-p="${esc(u.name)}" autocomplete="new-password">
+    <button class="btn pri ug" data-n="${esc(u.name)}">Güncelle</button><button class="btn ud" data-n="${esc(u.name)}">Sil</button>
+    ${u.totp?`<button class="btn t2" data-n="${esc(u.name)}">2FA sıfırla</button>`:""}</div></td></tr>`).join("")}</tbody></table>
+    <div style="padding:14px 16px"><h3 style="margin:0 0 8px">Yeni kullanıcı</h3><div class="tools"><input id="nu" placeholder="Kullanıcı adı" autocomplete="off"><input id="np" type="password" placeholder="Parola (en az 8)" autocomplete="new-password"><select id="nr"><option value="viewer">izleyici</option><option value="admin">admin</option></select><button class="btn pri" id="na">Ekle</button></div><span class="msg" id="sm"></span>
+    <div class="hint" style="color:var(--mut);margin-top:8px">İzleyici: yalnızca görüntüler. Admin: ayarları değiştirir, tarama başlatır, cihaz düzenler.</div></div></div>`;
     const say=(t,ok)=>{$("#sm").textContent=t;$("#sm").className="msg "+(ok?"ok":"er")};
-    $$(".ug").forEach(b=>b.onclick=async()=>{const n=b.dataset.n,r=await(await J("PUT","/api/users?name="+encodeURIComponent(n),{role:$(`.ur[data-u="${n}"]`).value,password:$(`[data-p="${n}"]`).value})).json();say(r.ok?"Güncellendi":r.error,r.ok);if(r.ok)drawSettings($("#content"))});
-    $$(".ud").forEach(b=>b.onclick=async()=>{if(!confirm(b.dataset.n+" silinsin mi?"))return;const r=await(await J("DELETE","/api/users?name="+encodeURIComponent(b.dataset.n))).json();if(r.ok)drawSettings($("#content"));else say(r.error,0)});
-    $$(".t2").forEach(b=>b.onclick=async()=>{if(!confirm(b.dataset.n+" için iki adımlı doğrulama sıfırlansın mı?"))return;const r=await(await J("DELETE","/api/users/2fa?name="+encodeURIComponent(b.dataset.n))).json();if(r.ok)drawSettings($("#content"));else say(r.error,0)});
+    $$(".urow").forEach(tr=>tr.onclick=()=>{const e=$(`.uedit[data-n="${CSS.escape(tr.dataset.n)}"]`),open=e.style.display!=="none";$$(".uedit").forEach(x=>x.style.display="none");$$(".urx").forEach(x=>x.textContent="›");if(!open){e.style.display="";tr.querySelector(".urx").textContent="⌄"}});
+    $$(".ug").forEach(b=>b.onclick=async e=>{e.stopPropagation();const n=b.dataset.n,r=await(await J("PUT","/api/users?name="+encodeURIComponent(n),{role:$(`.ur[data-u="${n}"]`).value,password:$(`[data-p="${n}"]`).value})).json();say(r.ok?"Güncellendi":r.error,r.ok);if(r.ok)drawSettings($("#content"))});
+    $$(".ud").forEach(b=>b.onclick=async e=>{e.stopPropagation();if(!confirm(b.dataset.n+" silinsin mi?"))return;const r=await(await J("DELETE","/api/users?name="+encodeURIComponent(b.dataset.n))).json();if(r.ok)drawSettings($("#content"));else say(r.error,0)});
+    $$(".t2").forEach(b=>b.onclick=async e=>{e.stopPropagation();if(!confirm(b.dataset.n+" için iki adımlı doğrulama sıfırlansın mı?"))return;const r=await(await J("DELETE","/api/users/2fa?name="+encodeURIComponent(b.dataset.n))).json();if(r.ok)drawSettings($("#content"));else say(r.error,0)});
     $("#na").onclick=async()=>{const r=await(await J("POST","/api/users",{name:$("#nu").value.trim(),password:$("#np").value,role:$("#nr").value})).json();if(r.ok)drawSettings($("#content"));else say(r.error,0)};
     return;
   }
