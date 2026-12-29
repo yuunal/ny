@@ -1,6 +1,6 @@
 {
-  "version": "1.18.4",
-  "url": "https://github.com/yuunal/ny/releases/download/v1.18.4/NetworkYonetimi-Setup-1.18.4.exe",
-  "sha256": "d290ee6225ddb6af76822613006c17a6251cdea75f68ba21bc01d77c08d906f6",
-  "notes": "- **Alt ağlar:** sol menüden kaldırıldı; Ayarlar › \"DNS ve ağlar\" sekmesinin yanına yeni bir \"Alt ağlar\" sekmesi olarak taşındı.\n- **Ajanlar:** üstte AD bilgisayarlarındaki gibi tıklanarak süzen özet kutuları eklendi (toplam, çevrimiçi, çevrimdışı, eski sürüm).\n- **Uyarılar:** üstte önem derecesine göre tıklanarak süzen özet kutuları eklendi (toplam, yüksek, orta, bilgi).\n- **Trafik (Cihazlar sekmesi):** üstte tıklanarak süzen özet kutuları eklendi (toplam cihaz, indirme ağırlıklı, yükleme ağırlıklı).\n- **Yazılım:** menüde ve başlıkta \"Yazılım Yönetimi\" olarak yeniden adlandırıldı."
+  "version": "1.18.5",
+  "url": "https://github.com/yuunal/ny/releases/download/v1.18.5/NetworkYonetimi-Setup-1.18.5.exe",
+  "sha256": "f86ad93039c0ce8fdc6649f97455d9bd7c714deb906f37a5c59af40f0af9706a",
+  "notes": "- Uygulama genelindeki tüm sekmeler (Ayarlar, Yazılım Yönetimi, Yama Yönetimi, Trafik, Envanter Takibi, Oturumlar, Açık tarama, VPN, AD bilgisayarı paneli vb.) yeniden tasarlandı: etkin sekme artık teal renkli bir çerçeve/kutu ile vurgulanıyor, pasif sekmeler düz metin olarak görünüyor."
 }
