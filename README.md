@@ -41,6 +41,14 @@ Kaldırma: `NetworkYonetimiAjan.exe /uninstall /S`. Elle deneme: `/CONSOLE` (hiz
 - Ajan verisi: `%ProgramData%\NetworkYonetimiAjan` (agent.json, agent.log).
 
 
+## 1.18.6 (Wiki yeniden tasarımı ve içerik güncellemesi)
+- **Kenar çubuğu:** her sayfanın yanında küçük bir simge, etkin sayfa sol kenarda teal çizgiyle vurgulanıyor; kategoriler küçük başlıklarla ayrılıyor.
+- **İçerikteki "sayfasına git" butonları** artık kendi satırında, düzenli bir düğme olarak görünüyor — hem ana Wiki sayfasında hem ekranların sağ üstündeki "?" popup'ında.
+- **İki yeni sayfa:** "Sözlük" (Ajan, Alt ağ, Zone, CVE gibi terimler) ve "Sık sorulanlar".
+- **İçerik düzeltmeleri:** Yazılım Yönetimi ve Alt Ağlar sayfalarındaki hatalı yönlendirmeler düzeltildi; Açık Tarama sayfası artık ekrandaki 14 alt sekmenin tamamını doğru anlatıyor.
+- **Çapraz bağlantılar:** wiki sayfaları artık birbirine ve Ayarlar'ın ilgili alt sekmesine (ör. "Ayarlar › Alt ağlar") doğrudan bağlantı veriyor.
+- Not: içerik düzeltmeleri yalnızca **yeni kurulan** sunucularda tam olarak görünür; mevcut kurulumlar bir sonraki başlatmada yalnızca eksik olan yeni sayfaları (Sözlük, Sık sorulanlar) otomatik alır, zaten var olan sayfaların metni elle düzenlenmedikçe değişmez.
+
 ## 1.18.5 (Sekme tasarımı: etkin sekme kutu/çerçeve ile vurgulanıyor)
 - Uygulama genelindeki tüm sekmeler (Ayarlar, Yazılım Yönetimi, Yama Yönetimi, Trafik, Envanter Takibi, Oturumlar, Açık tarama, VPN, AD bilgisayarı paneli vb.) yeniden tasarlandı: etkin sekme artık teal renkli bir çerçeve/kutu ile vurgulanıyor, pasif sekmeler düz metin olarak görünüyor.
 

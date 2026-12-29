@@ -39,6 +39,8 @@ func NewWikiStore(dir string) *WikiStore {
 	if len(w.Pages) == 0 {
 		seedWikiDefaults(w)
 		w.persist()
+	} else if fillMissingWikiDefaults(w) {
+		w.persist()
 	}
 	return w
 }
@@ -50,55 +52,115 @@ func seedWikiDefaults(w *WikiStore) {
 	add := func(slug, title, category, body string) {
 		w.Pages[slug] = &WikiPage{Slug: slug, Title: title, Category: category, Body: body, UpdatedAt: now, UpdatedBy: "sistem"}
 	}
-	add("baslarken", "Başlarken", "", `Network Yönetimi'ne hoş geldiniz. İlk kurulumdan sonra sırayla yapılacaklar:
+	add("baslarken", "Başlarken", "", `Network Yönetimi'ne hoş geldiniz. İlk kurulumdan ilk uyarıya kadar sırayla yapılacaklar:
 
-1. **Güvenlik duvarınızı ekleyin.** Ad, adres ve API anahtarını girip bağlantıyı test edin. [[settings|Ayarlar sayfasına git]]
-2. **Ajan kurun.** En az birkaç bilgisayara ajan kurarak yazılım, oturum ve yama bilgisi toplamaya başlayın. [[agents|Ajanlar sayfasına git]]
+1. **Güvenlik duvarınızı ekleyin.** Ad, adres ve API anahtarını girip "Bağlantıyı dene" ile doğrulayın. [[settings|Ayarlar sayfasına git]]
+2. **Ajan kurun.** En az birkaç bilgisayara ajan kurarak yazılım, oturum ve yama bilgisi toplamaya başlayın; "Kurulum bilgisi" kurulum komutunu verir. [[agents|Ajanlar sayfasına git]]
 3. **İlk taramayı başlatın.** Üst çubuktaki "Taramayı başlat" ile ağ envanterini çıkarın. [[dash|Genel bakış sayfasına git]]
-4. **Açık tarama ve yama durumuna bakın.** Bilinen güvenlik açıkları ve eksik Windows güncellemeleri burada listelenir. [[ports|Açık Tarama sayfasına git]] · [[patches|Yama Yönetimi sayfasına git]]
-5. **Uyarıları gözden geçirin.** Yeni/riskli cihaz, yasaklı yazılım ve ajan uyarıları burada toplanır. [[alerts|Uyarılar sayfasına git]]
+4. **Açık tarama ve yama durumuna bakın.** Bilinen güvenlik açıkları ve eksik Windows güncellemeleri burada listelenir. [[ports|Açık Tarama sayfasına git]] [[patches|Yama Yönetimi sayfasına git]]
+5. **Uyarıları gözden geçirin.** Yeni/riskli cihaz, yasaklı yazılım, kapanan ajan ve açık güvenlik açığı uyarıları burada toplanır; e-posta/webhook bildirimini de buradan açarsınız. [[alerts|Uyarılar sayfasına git]]
 
-Her ekranın sağ üstündeki **"?"** simgesi, o ekranla ilgili wiki sayfasını burada açar.`)
+Her ekranın sağ üstündeki **"?"** simgesi, o ekranla ilgili wiki sayfasını burada açar.
+
+Takıldığınız bir konu olursa: [[sss|Sık sorulanlar sayfasına git]]
+
+Tanımadığınız bir terim varsa: [[sozluk|Sözlük sayfasına git]]`)
+	add("sozluk", "Sözlük", "", `Uygulamada geçen bazı terimlerin kısa açıklaması.
+
+- **Ajan:** bilgisayara kurulan, SYSTEM yetkisiyle çalışan küçük bir Windows hizmeti ("NetworkYonetimiAjan"); yazılım/donanım/oturum/yama bilgisini toplar ve sunucudan gelen tanımlı komutları (kurulum, tarama, port kapatma vb.) uygular.
+- **Alt ağ (subnet):** bir IP bloğu (ör. 192.168.30.0/24); güvenlik duvarı arayüzlerinden otomatik öğrenilir veya Ayarlar'da elle eklenir.
+- **Zone:** güvenlik duvarındaki arayüz grubu (ör. LAN, DMZ, untrust); bazı zone'lar (untrust/wan/internet gibi) tarama dışında tutulabilir.
+- **Lokasyon / Site:** bir alt ağın bağlı olduğu fiziksel yer; o alt ağı öğrenen güvenlik duvarının adından gelir.
+- **IPsec tüneli:** iki konum arasındaki şifreli site-to-site VPN bağlantısı.
+- **GlobalProtect:** Palo Alto'nun kullanıcı tabanlı SSL VPN çözümü; uzaktaki kullanıcıların ağa bağlanmasını sağlar.
+- **CVE:** bilinen bir güvenlik açığına verilen standart kimlik numarası; Açık Tarama'daki bulgularda referans olarak görülür.
+- **Zimmet:** bir donanımın belirli bir çalışana teslim edildiğinin kaydı (Envanter Takibi).
+- **KVKK:** Kişisel Verilerin Korunması Kanunu; oturum, zimmet ve kullanıcı bazlı raporlar kişisel veri sayılır.
+- **MFA / 2FA:** iki adımlı doğrulama; kullanıcı hesaplarına ek bir giriş adımı ekler.
+- **Yasaklı yazılım kuralı:** yazılım adında geçen bir ifadeye göre otomatik "yasaklı" uyarısı üreten basit metin eşleşmesi.`)
+	add("sss", "Sık sorulanlar", "", `**Bir bilgisayar hiç görünmüyor.** Ajan kurulumu genelde Acronis gibi bir dağıtım aracıyla yapılır; kurulumdan sonra ilk check-in'in gelmesi birkaç dakika sürebilir. [[agents|Ajanlar sayfasına git]]
+
+**Ajan "çevrimdışı" görünüyor ama bilgisayar açık.** Ajan 3 dakikadan uzun süredir sunucuya check-in yapmamış demektir; ağ erişimini, hizmetin çalışıp çalışmadığını ve sunucu adresinin doğru olduğunu kontrol edin.
+
+**Güvenlik duvarı bağlantısı kurulamıyor.** Ayarlar'da girdiğiniz API anahtarının "Operational Requests", günlük (Log) ve XML API okuma iznine sahip, salt okunur bir yönetici hesabına ait olduğundan emin olun; "Bağlantıyı dene" düğmesi hata mesajını gösterir. [[settings:fw|Ayarlar › Güvenlik duvarları sayfasına git]]
+
+**Sunucu HTTP ile mi çalışıyor, HTTPS'e nasıl geçerim?** Dinleme adresi ve HTTPS sertifikası sunucudaki `+"`config.json`"+` dosyasından ayarlanır; ayrıntı Ayarlar › Hakkında'da görülür.
+
+**Bir uyarı yanlış/gereksiz tekrar ediyor.** Uyarıyı "Çözüldü" olarak işaretleyebilir, kök nedeni giderip (yazılımı kaldırma, portu kapatma vb.) tekrar oluşmasını engelleyebilirsiniz. [[alerts|Uyarılar sayfasına git]]
+
+**Ajan veya sunucu güncellemesi nasıl yapılır?** 1.9.1 ve sonrası ajanlar kendini otomatik günceller (Ayarlar'daki moda göre); sunucu güncellemesi ise yeni kurulum dosyasını elle çalıştırmakla yapılır. [[settings:upd|Ayarlar › Güncelleme sayfasına git]]
+
+**Lisans deneme süresi doldu, ne olur?** Sistem salt okunur moda geçer: mevcut veriler görüntülenmeye devam eder ama yazma/işlem uç noktaları kapanır. Lisans anahtarınızı Ayarlar › Lisans'tan yükleyin. [[settings:lic|Ayarlar › Lisans sayfasına git]]
+
+**Palo Alto üzerinde bir değişiklik yapabilir miyim?** Hayır — API erişimi her zaman salt okunurdur (Commit kapalı); bu sunucudan güvenlik duvarı yapılandırması değiştirilemez.
+
+**Oltalama simülasyonunda şifreler kaydediliyor mu?** Hayır, hiçbir zaman — sahte açılış sayfasına girilen parola alanı okunmaz, loglanmaz veya sunucuya gönderilmez; yalnızca kullanıcı adı/e-posta alanı ve tıklama zamanı tutulur. [[phish|Oltalama Simülasyonu sayfasına git]]`)
 	add("agents", "Ajanlar", "Yönetim", `Bu ekran, Network Yönetimi ajanı kurulu bilgisayarları listeler.
 
+## Üstteki özet kutuları
+Toplam ajan, çevrimiçi, çevrimdışı ve eski sürüm sayıları; bir kutuya tıklayınca tablo o duruma göre süzülür.
+
 ## Ne görürsünüz
-- Bilgisayar adı, IP, işletim sistemi, son görülme zamanı, ajan sürümü.
+- Bilgisayar adı, IP, işletim sistemi, son görülme zamanı, kurulu yazılım sayısı, ajan sürümü.
 - Çevrimiçi/çevrimdışı durumu (3 dakikadan uzun süredir check-in yapmayan ajan çevrimdışı sayılır).
 
 ## Yapabilecekleriniz
-- Bir veya birden çok bilgisayar seçip yazılım kurma/kaldırma, hizmet kontrolü, port engelleme gibi komutlar gönderebilirsiniz.
+- Bir veya birden çok bilgisayar seçip yazılım kurma, ağ taraması (ajan üzerinden) veya envanter yenileme gibi komutlar gönderebilirsiniz.
 - Bilgisayar satırına tıklayarak donanım, yazılım, hizmetler, kablosuz ağ ve yama durumu gibi ayrıntıları görebilirsiniz.
+- "Kurulum bilgisi" ile yeni bir bilgisayara kurulum için gereken komutu (sunucu adresi + kayıt anahtarı) alırsınız.
+
+## İlgili ekranlar
+[[sw|Yazılım Yönetimi sayfasına git]] [[patches|Yama Yönetimi sayfasına git]] [[sess|Oturumlar sayfasına git]]
 
 ## Sık sorulan
-**Bir bilgisayar hiç görünmüyor:** Ajan kurulumu Acronis ile yapılır; kurulumdan sonra ilk check-in'in gelmesi birkaç dakika sürebilir.`)
+**Bir bilgisayar hiç görünmüyor:** Ajan kurulumu genelde Acronis gibi bir dağıtım aracıyla yapılır; kurulumdan sonra ilk check-in'in gelmesi birkaç dakika sürebilir.`)
 
 	add("sw", "Yazılım Yönetimi", "Taramalar", `Ağdaki tüm bilgisayarlarda kurulu yazılımların envanterini gösterir.
 
+## Üstteki özet kutuları
+Toplam yazılım, yasaklı, birden fazla sürüm ve tek bilgisayarda kurulu sayıları; bir kutuya tıklayınca tablo süzülür.
+
 ## Ne görürsünüz
-- Yazılım adı, sürüm, yayıncı, kurulu olduğu bilgisayar sayısı.
-- Yasaklı yazılım listesi ile eşleşen kurulumlar vurgulanır.
+- Yazılım adı, yayıncı, sürüm(ler) ve kurulu olduğu bilgisayar sayısı.
+- Yasaklı yazılım listesiyle eşleşen kurulumlar "yasaklı" etiketiyle vurgulanır.
+- **Bilgisayar bazında** sekmesinde her bilgisayarın kendi yazılım listesi, **Yazılım taraması** sekmesinde ise son taramalarda kaldırıldığı tespit edilen yazılımların geçmişi vardır.
 
 ## Yapabilecekleriniz
-- Belirli bir yazılımı seçili bilgisayarlardan uzaktan kaldırabilirsiniz (ajan üzerinden, sessiz kaldırma destekleniyorsa).
-- Yasaklı yazılım listesini Ayarlar'dan düzenleyebilirsiniz.`)
+- Bu sayfadaki **"Yasaklı yazılım listesi"** kutusundan yasaklı ifadeleri (satır başına bir ifade, yazılım adında geçtiğinde eşleşir) doğrudan buradan düzenleyip kaydedebilirsiniz.
+- Tabloyu CSV olarak indirebilirsiniz.`)
 
-	add("ports", "Açık Tarama", "Taramalar", `Ağdaki bilgisayar ve cihazlarda açık portları, bilinen güvenlik açıklarını, hizmet risklerini ve uyumluluk durumunu tarar.
+	add("ports", "Açık Tarama", "Taramalar", `Ağdaki bilgisayar ve cihazlarda açık portları, bilinen güvenlik açıklarını, hizmet risklerini, uyumluluk durumunu ve isteğe bağlı pentest sonuçlarını tek ekranda toplar. Bu, en çok alt sekmesi olan ekrandır — her biri farklı bir riski gösterir.
 
-## Alt sekmeler
-- **Bulgular:** tespit edilen açık port/servis bulguları, önem derecesine göre.
-- **Cihazlar:** taranan her cihazın özet durumu.
-- **Servisler:** Windows hizmetlerinin risk değerlendirmesi (gereksiz/riskli çalışan hizmetler).
+## Genel durum sekmeleri
+- **Özet:** tüm alt başlıkların (bulgu, hizmet riski, uyumluluk, pentest) tek bakışta özeti.
+- **Bulgular:** tespit edilen açık port/servis/CVE bulguları, önem derecesine (kritik/yüksek/orta/düşük) göre süzülebilir liste; bir bulguya tıklayınca neden-çözüm-referans ayrıntısı açılır.
+- **Cihazlar:** taranan her cihazın özet durumu (kaç açık port, en yüksek önem derecesi).
+- **Açık portlar:** ham port/servis listesi, cihaz ve port bazında.
+
+## Risk ve uyumluluk
+- **Servisler:** Windows bilgisayarlardaki çalışan hizmetlerin risk değerlendirmesi (gereksiz/riskli çalışan hizmetler); admin burada hizmeti durdurabilir/başlatabilir, otomatik/elle moduna alabilir.
 - **Uyumluluk:** bilinen güvenlik standartlarına (CIS benzeri) göre kontrol sonuçları.
-- **Web/Güvenlik duvarı/Wifi/SQL DB pentest:** daha kapsamlı, özel taramalar.
+- **Kablosuz:** ajanlı bilgisayarların gördüğü kablosuz ağların (SSID, şifreleme türü) listesi.
+- **Harici aygıtlar:** ajanlı bilgisayarlara takılan USB/harici depolama aygıtlarının kaydı.
+
+## Pentest sekmeleri
+**Web pentest**, **Güvenlik duvarı pentest**, **Wifi Ağı pentest** ve **SQL DB pentest**: seçtiğiniz hedefe karşı daha kapsamlı, özel bir tarama başlatmanızı sağlayan ayrı modüllerdir; sonuçları kendi alt sekmelerinde listelenir.
+
+## Diğer
+- **Tarama:** port/servis taramasını elle başlatma ve tarama kapsamını (IP aralığı, port listesi) görüntüleme.
+- **Rapor:** zaman içindeki eğilim (kaç kritik/yüksek bulgu, geçmiş), CSV indirme.
 
 ## Dikkat
-Tarama yalnızca özel (private) IP aralıklarında ve sömürü/kaba kuvvet denemesi yapmadan çalışır; tek seferde en çok 4096 adres taranır.`)
+Tüm taramalar yalnızca özel (private) IP aralıklarında ve sömürü/kaba kuvvet denemesi yapmadan çalışır; tek seferde en çok 4096 adres taranır.
+
+## İlgili ekranlar
+[[patches|Yama Yönetimi sayfasına git]] (eksik Windows güncellemeleri ayrı bir ekrandır)`)
 
 	add("phish", "Oltalama Simülasyonu", "Taramalar", `Çalışanların oltalama (phishing) farkındalığını ölçmek için kontrollü, sahte e-posta kampanyaları oluşturmanızı sağlar.
 
 ## Nasıl çalışır
 1. Bir şablon seçin veya kendi şablonunuzu yazın.
-2. Hedef kullanıcıları AD'den veya elle seçin.
+2. Hedef kullanıcıları AD'den veya elle seçin. [[ad|AD Bilgisayarları sayfasına git]]
 3. Kampanyayı başlatın; kimlerin sahte bağlantıya tıkladığı ve bilgi girişi yaptığı (yalnızca kullanıcı adı/e-posta alanı) izlenir.
 
 ## Önemli güvenlik notu
@@ -117,13 +179,16 @@ Belirli kişilere, kampanyadan bağımsız olarak doğrudan farkındalık eğiti
 ## KVKK notu
 Oturum verisi kişisel veridir. Bu veriye dayalı tutanak/rapor metinleri paylaşılmadan önce İK/hukuk onayından geçirilmelidir.`)
 
-	add("assets", "Envanter Takibi", "İzleme", `Donanım envanterinin zimmet/iade/hurda süreçlerini ve kurtarma listesini yönetir.
+	add("assets", "Envanter Takibi", "İzleme", `Donanım envanterinin zimmet/iade/hurda süreçlerini ve kurtarma listesini yönetir. Ağda otomatik tespit edilen cihazlardan ayrı, elle tutulan bir demirbaş kaydıdır.
 
 ## Yapabilecekleriniz
 - Yeni cihaz ekleyebilir, Excel'den toplu içe aktarabilirsiniz.
 - Bir cihazı bir çalışana zimmetleyebilir, iade alabilir veya hurdaya ayırabilirsiniz.
 - Zimmet/iade tutanak metinleri burada oluşturulur — kişisel veri içerdiğinden İK/hukuk onayı gerekir.
-- Kurtarma listesi: arızalı/kayıp cihazların takibi için ayrı bir liste.`)
+- Kurtarma listesi: arızalı/kayıp cihazların takibi için ayrı bir liste.
+
+## İlgili ekranlar
+Ağda otomatik keşfedilen cihazların tam listesi için: [[list|Envanter Tarama sayfasına git]]`)
 
 	add("patches", "Yama Yönetimi", "Taramalar", `Windows bilgisayarlardaki eksik güvenlik güncellemelerini (Windows Update) tarar ve seçtiğiniz güncellemeleri uzaktan, sizin onayınızla kurar.
 
@@ -140,7 +205,10 @@ Bir güncelleme yeniden başlatma gerektiriyorsa, **otomatik yeniden başlatma y
 Palo Alto gibi ajan çalışmayan ağ cihazlarının mevcut yazılım/firmware sürümü burada **yalnızca bilgi amaçlı** gösterilir; bu cihazlara uzaktan güncelleme kurulumu yapılmaz.
 
 ## Kapsam
-Yalnızca Windows güvenlik güncellemeleri (MsrcSeverity bilgisi olan Microsoft güncellemeleri) taranır; sürücü ve isteğe bağlı özellik güncellemeleri dahil edilmez.`)
+Yalnızca Windows güvenlik güncellemeleri (MsrcSeverity bilgisi olan Microsoft güncellemeleri) taranır; sürücü ve isteğe bağlı özellik güncellemeleri dahil edilmez.
+
+## İlgili ekranlar
+[[agents|Ajanlar sayfasına git]] [[ports|Açık Tarama sayfasına git]]`)
 
 	add("settings", "Ayarlar", "Yönetim", `Sunucunun yapılandırıldığı yer: kullanıcılar ve roller, Palo Alto güvenlik duvarları, ağ/DNS ayarları, tarama zamanlaması, güncelleme ve lisans bilgisi.
 
@@ -151,7 +219,10 @@ Yalnızca Windows güvenlik güncellemeleri (MsrcSeverity bilgisi olan Microsoft
 - **Lisans:** deneme süresi durumu, lisans anahtarı yükleme.
 
 ## Güvenlik notu
-Palo Alto API erişimi her zaman salt okunur tutulur — bu sunucu üzerinden güvenlik duvarı yapılandırması değiştirilemez (Commit işlemi kapalıdır).`)
+Palo Alto API erişimi her zaman salt okunur tutulur — bu sunucu üzerinden güvenlik duvarı yapılandırması değiştirilemez (Commit işlemi kapalıdır).
+
+## Sekmeler
+Kullanıcılar · Güvenlik duvarları · DNS ve ağlar · Alt ağlar · Tarama · Trafik · Uyarılar · Active Directory · Erişim ve yedek · Denetim kaydı · Güncelleme · Lisans · Hakkında.`)
 
 	add("dash", "Genel Bakış", "İzleme", `Giriş yapınca açılan ana sayfa; sunucunun, ağın ve cihazların özetini tek bakışta gösterir.
 
@@ -164,7 +235,10 @@ Palo Alto API erişimi her zaman salt okunur tutulur — bu sunucu üzerinden g�
 
 ## Yapabilecekleriniz
 - **Taramayı başlat:** tüm yapılandırılmış güvenlik duvarlarından anlık bir envanter taraması tetikler.
-- **Yenile:** sayfadaki özet verileri yeniden çeker.`)
+- **Yenile:** sayfadaki özet verileri yeniden çeker.
+
+## İlgili ekranlar
+[[list|Envanter Tarama sayfasına git]] [[ports|Açık Tarama sayfasına git]] [[patches|Yama Yönetimi sayfasına git]] [[alerts|Uyarılar sayfasına git]]`)
 
 	add("list", "Envanter Tarama", "Taramalar", `Ağda tespit edilen tüm cihazların tam listesini ve süzülebilir envanter tablosunu gösterir.
 
@@ -176,16 +250,23 @@ Palo Alto API erişimi her zaman salt okunur tutulur — bu sunucu üzerinden g�
 - Sütun başlıklarına tıklayarak sıralayabilir, her sütunun altındaki kutulardan süzebilirsiniz.
 - Birden çok cihazı seçip toplu onaylama/etiketleme gibi işlemler yapabilirsiniz.
 - Süzülmüş tabloyu CSV olarak indirebilirsiniz.
-- Bir cihaza tıklayınca sağda ayrıntı paneli (trafik, açık portlar, sahiplik vb.) açılır.`)
+- Bir cihaza tıklayınca sağda ayrıntı paneli (trafik, açık portlar, sahiplik vb.) açılır.
 
-	add("nets", "Alt Ağlar", "Yönetim", `Güvenlik duvarı arayüzlerinden öğrenilen ve elle eklenen alt ağların listesidir.
+## İlgili ekranlar
+[[assets|Envanter Takibi sayfasına git]] (elle tutulan zimmet kaydı) [[agents|Ajanlar sayfasına git]]`)
+
+	add("nets", "Alt Ağlar", "Yönetim", `Güvenlik duvarı arayüzlerinden öğrenilen ve elle eklenen alt ağların listesidir. Artık **Ayarlar › Alt ağlar** sekmesinde, "DNS ve ağlar" sekmesinin yanında yer alır.
 
 ## Ne görürsünüz
 - Her alt ağın adresi, ilişkili arayüz/zone, lokasyon adı, toplam ve çevrimiçi cihaz sayısı.
 
 ## Yapabilecekleriniz
 - Bir alt ağa tıklayınca Envanter Tarama ekranında o ağın cihazları süzülmüş olarak açılır.
-- Lokasyon adlarını buradan düzenleyebilir, yeni alt ağ ekleyebilirsiniz.`)
+- Lokasyon (site) adı, o alt ağı öğrenen güvenlik duvarının adından gelir; değiştirmek için güvenlik duvarını yeniden adlandırın — bağlı tüm alt ağ ve cihazlara otomatik yansır.
+- Güvenlik duvarı arayüzü dışında ek bir ağı taramaya dahil etmek isterseniz "DNS ve ağlar" sekmesindeki **Ek IP blokları** alanına ekleyin; sonraki taramadan itibaren burada listelenir.
+
+## İlgili ekranlar
+[[settings:nets|Ayarlar › Alt ağlar sayfasına git]] [[settings:fw|Ayarlar › Güvenlik duvarları sayfasına git]] [[settings:net|Ayarlar › DNS ve ağlar sayfasına git]]`)
 
 	add("schema", "Ağ Şeması", "İzleme", `Güvenlik duvarlarını, alt ağları ve VPN bağlantılarını görsel bir şema üzerinde gösterir.
 
@@ -196,7 +277,10 @@ Palo Alto API erişimi her zaman salt okunur tutulur — bu sunucu üzerinden g�
 ## Yapabilecekleriniz
 - Yakınlaştır/uzaklaştır, ekrana sığdır veya gerçek boyutta görüntüleyin.
 - "Tüm cihazları göster" ile alt ağ kutuları yerine tek tek cihazları görebilirsiniz; bir cihaza tıklayınca ayrıntı paneli açılır.
-- Bir alt ağa tıklayınca Envanter Tarama'da o ağ süzülür.`)
+- Bir alt ağa tıklayınca Envanter Tarama'da o ağ süzülür.
+
+## İlgili ekranlar
+[[settings:nets|Ayarlar › Alt ağlar sayfasına git]] [[vpn|VPN sayfasına git]]`)
 
 	add("vpn", "VPN", "İzleme", `Güvenlik duvarlarındaki IPsec site-to-site tünelleri ve GlobalProtect (SSL VPN) kullanıcı bağlantılarını listeler.
 
@@ -209,6 +293,9 @@ Bu bilgiler güvenlik duvarının API'sinden yalnızca okunur; buradan tünel/ku
 
 	add("alerts", "Uyarılar", "İzleme", `Yeni/riskli cihaz, yasaklı yazılım, kapanan ajan, açık güvenlik açığı gibi otomatik tespit edilen durumların bildirildiği yerdir.
 
+## Üstteki özet kutuları
+Toplam, yüksek, orta ve bilgi sayıları; bir kutuya tıklayınca tablo önem derecesine göre süzülür.
+
 ## Ne görürsünüz
 - Her uyarının türü, önem derecesi, ilgili cihaz/bilgisayar ve zamanı.
 - Üstteki açılır menüden "Çözülenler dahil" seçilerek geçmiş/çözülmüş uyarılar da görülebilir.
@@ -216,15 +303,22 @@ Bu bilgiler güvenlik duvarının API'sinden yalnızca okunur; buradan tünel/ku
 ## Yapabilecekleriniz
 - Bir uyarıya tıklayınca ayrıntıları (ve varsa "portu kapat" gibi hızlı işlemler) görünür.
 - Bir uyarıyı çözüldü olarak işaretleyebilir veya tümünü okundu yapabilirsiniz.
-- Uyarı kurallarını ve e-posta/webhook bildirimini Ayarlar › Uyarılar'dan yapılandırabilirsiniz.`)
+- Uyarı eşiklerini, e-posta (SMTP) ve webhook bildirimini buradan yapılandırabilirsiniz.
+[[settings:alerts|Ayarlar › Uyarılar sayfasına git]]`)
 
 	add("traffic", "Trafik", "İzleme", `Güvenlik duvarı günlüklerinden toplanan ağ trafiğini cihaz, uygulama, alt ağ/lokasyon ve engellenen bağlantılar kırılımında gösterir.
+
+## Üstteki özet kutuları (Cihazlar sekmesi)
+Toplam cihaz, indirme ağırlıklı ve yükleme ağırlıklı sayıları; bir kutuya tıklayınca tablo süzülür.
 
 ## Alt sekmeler
 - **Cihazlar:** hangi cihaz ne kadar veri gönderip aldı.
 - **Uygulamalar:** trafiğin uygulama/protokol bazında dağılımı.
 - **Alt ağ / Lokasyon:** toplam trafiğin alt ağ veya lokasyon bazında kırılımı.
-- **Engellenenler:** güvenlik duvarının reddettiği bağlantı denemeleri.`)
+- **Engellenenler:** güvenlik duvarının reddettiği bağlantı denemeleri.
+
+## İlgili ekranlar
+Trafik izlemeyi açma/kapama ve saklama süresi için: [[settings:traf|Ayarlar › Trafik sayfasına git]]`)
 
 	add("ad", "AD Bilgisayarları", "Yönetim", `Active Directory'den senkronize edilen bilgisayar hesaplarının listesidir.
 
@@ -233,7 +327,10 @@ Bu bilgiler güvenlik duvarının API'sinden yalnızca okunur; buradan tünel/ku
 - Ajanı kurulu olup olmadığı (eşleştirme varsa) burada da görülebilir.
 
 ## Kullanım
-Oltalama Simülasyonu'nda hedef kullanıcı seçerken ve raporlarda bilgisayar/kullanıcı eşleştirmesi için kullanılır.`)
+Oltalama Simülasyonu'nda hedef kullanıcı seçerken ve raporlarda bilgisayar/kullanıcı eşleştirmesi için kullanılır.
+
+## İlgili ekranlar
+AD senkronizasyon ayarları (sunucu adresi, senkronizasyon aralığı) için: [[settings:ad|Ayarlar › Active Directory sayfasına git]]`)
 
 	add("map", "Harita", "İzleme", `Ağ cihazlarını coğrafi/konumsal değil, topolojik bir haritada gösterir: güvenlik duvarları, sunucular, yazıcılar, kameralar ve diğer cihazlar.
 
@@ -252,7 +349,24 @@ Her ekranın sağ üstündeki **"?"** simgesine basıldığında, o ekranla ilgi
 ## Yöneticiler için
 - Sol taraftaki **"+ Yeni sayfa"** ile yeni bir sayfa oluşturabilir, mevcut bir sayfayı **"Düzenle"** ile güncelleyebilirsiniz.
 - Sayfaya bir **kategori** vererek kenar çubuğunda ilgili başlık altında gruplanmasını sağlayabilirsiniz; kategori boş bırakılırsa sayfa en üstte, kategorisiz görünür.
-- İçerik basit Markdown ile yazılır: `+"`#`"+`, `+"`##`"+` başlık, `+"`**kalın**`"+`, `+"`- madde`"+`, `+"`[bağlantı](https://…)`"+` dış bağlantı. Başka bir wiki sayfasına buton gibi görünen bir bağlantı eklemek için `+"`[[sayfa-slug|Buton metni]]`"+` yazımını kullanabilirsiniz.`)
+- İçerik basit Markdown ile yazılır: `+"`#`"+`, `+"`##`"+` başlık, `+"`**kalın**`"+`, `+"`- madde`"+`, `+"`[bağlantı](https://…)`"+` dış bağlantı. Başka bir wiki sayfasına buton gibi görünen bir bağlantı eklemek için `+"`[[sayfa-slug|Buton metni]]`"+` yazımını kullanabilirsiniz; bir ekranın belirli bir sekmesini açmak için `+"`[[settings:fw|Buton metni]]`"+` gibi sekme anahtarını iki nokta üst üsteyle ekleyin (örn. Ayarlar sekmeleri: users, fw, net, nets, scan, traf, alerts, ad, acc, audit, upd, lic, about).`)
+}
+
+// fillMissingWikiDefaults: zaten var olan (boş olmayan) bir wiki deposuna, henüz mevcut
+// olmayan varsayılan sayfaları ekler — var olan sayfalara (admin düzenlemiş olabilir)
+// dokunmaz. Yeni sürümlerde eklenen sayfaların (ör. sözlük, sık sorulanlar) eski
+// kurulumlara da ulaşmasını sağlar. Değişiklik yapıldıysa true döner.
+func fillMissingWikiDefaults(w *WikiStore) bool {
+	tmp := &WikiStore{Pages: map[string]*WikiPage{}}
+	seedWikiDefaults(tmp)
+	changed := false
+	for slug, p := range tmp.Pages {
+		if _, exists := w.Pages[slug]; !exists {
+			w.Pages[slug] = p
+			changed = true
+		}
+	}
+	return changed
 }
 
 func (w *WikiStore) persist() {
