@@ -1,6 +1,6 @@
 {
-  "version": "v1.18.3",
-  "url": "https://github.com/yuunal/ny/releases/download/vv1.18.3/NetworkYonetimi-Setup-v1.18.3.exe",
-  "sha256": "bc36762be48ed674eb01765c9dae8879a88f7a7328b40b65a4348f5d8d42c6da",
-  "notes": "Sürüm v1.18.3 yayınlandı. Ayrıntılar için README.md dosyasına bakın."
+  "version": "1.18.4",
+  "url": "https://github.com/yuunal/ny/releases/download/v1.18.4/NetworkYonetimi-Setup-1.18.4.exe",
+  "sha256": "d290ee6225ddb6af76822613006c17a6251cdea75f68ba21bc01d77c08d906f6",
+  "notes": "- **Alt ağlar:** sol menüden kaldırıldı; Ayarlar › \"DNS ve ağlar\" sekmesinin yanına yeni bir \"Alt ağlar\" sekmesi olarak taşındı.\n- **Ajanlar:** üstte AD bilgisayarlarındaki gibi tıklanarak süzen özet kutuları eklendi (toplam, çevrimiçi, çevrimdışı, eski sürüm).\n- **Uyarılar:** üstte önem derecesine göre tıklanarak süzen özet kutuları eklendi (toplam, yüksek, orta, bilgi).\n- **Trafik (Cihazlar sekmesi):** üstte tıklanarak süzen özet kutuları eklendi (toplam cihaz, indirme ağırlıklı, yükleme ağırlıklı).\n- **Yazılım:** menüde ve başlıkta \"Yazılım Yönetimi\" olarak yeniden adlandırıldı."
 }
