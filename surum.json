@@ -1,6 +1,6 @@
 {
- "version": "1.12.2",
- "url": "https://github.com/yuunal/ny/releases/download/v1.12.2/NetworkYonetimi-Setup-1.12.2.exe",
- "sha256": "e12be70e61d2b1b2bffcabf0f29f731b264300990ca5df30ae53fc5a7381cab3",
- "notes": "Ajan durumu sütunları ve AD istatistikleri"
+ "version": "1.13.0",
+ "url": "https://github.com/yuunal/ny/releases/download/v1.13.0/NetworkYonetimi-Setup-1.13.0.exe",
+ "sha256": "7a5e3d7924a3fb83696c5e09ae481a4e7b564d61dbc2ec7f87117a8f314e620c",
+ "notes": "Açık tarama: rapor, servisler, uyumluluk, zamanlama, geçmiş"
 }
