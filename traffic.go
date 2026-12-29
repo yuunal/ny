@@ -432,6 +432,26 @@ func (t *Traffic) totalSeries(minutes, step int) []map[string]any {
 	return pts
 }
 
+// inOutSeries: toplam giren/çıkan baytı ayrı ayrı, dakika bazında (son `minutes` dakika).
+// Sunucu detay panelindeki "Ağ trafiği" grafiği için kullanılır.
+func (t *Traffic) inOutSeries(minutes int) (in, out []int64) {
+	start := time.Now().Truncate(time.Minute).Add(-time.Duration(minutes-1) * time.Minute)
+	idx := map[string]int{}
+	for i := 0; i < minutes; i++ {
+		idx[bucketStr(start.Add(time.Duration(i)*time.Minute))] = i
+	}
+	in, out = make([]int64, minutes), make([]int64, minutes)
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	for k, b := range t.B {
+		if i, ok := idx[k[:16]]; ok {
+			in[i] += b.In
+			out[i] += b.Out
+		}
+	}
+	return in, out
+}
+
 // match(ip) doğruysa o IP'lerin dakikalık toplam baytı (giren+çıkan).
 func (t *Traffic) rateSeries(match func(ip string) bool, minutes int) []int64 {
 	start := time.Now().Truncate(time.Minute).Add(-time.Duration(minutes-1) * time.Minute)

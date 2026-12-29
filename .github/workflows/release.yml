@@ -1,0 +1,99 @@
+name: Sürüm yayınla
+
+# Bir sürüm etiketi (ör. v1.17.0) push edildiğinde: Windows kurulum paketini ve ajanı derler,
+# bir GitHub Release oluşturup exe'leri yükler, sonra surum.json'u yeni sürüm/url/sha256 ile
+# güncelleyip main'e commit'ler. Böylece sunucudaki "Şimdi denetle" otomatik olarak yeni
+# sürümü görür. CLAUDE.md'deki kural gereği: sunucu güncellemesi yalnızca https ve
+# doğrulanmış SHA-256 ile uygulanır; bu iş akışı o SHA-256'yı burada üretir.
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu al
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Sürümü etiketten al
+        id: ver
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          VER="${TAG#v}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "ver=$VER" >> "$GITHUB_OUTPUT"
+          echo "$VER" > VERSION
+
+      - name: Go kur
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Derle (build.sh)
+        run: |
+          chmod +x build.sh
+          ./build.sh
+
+      - name: SHA-256 hesapla
+        id: sha
+        run: |
+          cd dist
+          SHA=$(sha256sum "NetworkYonetimi-Setup-${{ steps.ver.outputs.ver }}.exe" | cut -d' ' -f1)
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+
+      - name: Sürüm notlarını README'den çıkar
+        id: notes
+        run: |
+          VER="${{ steps.ver.outputs.ver }}"
+          awk -v ver="## $VER" 'BEGIN{f=0} $0 ~ "^"ver"( |$)"{f=1;next} f && /^## /{f=0} f{print}' README.md > /tmp/notes.md
+          if [ ! -s /tmp/notes.md ]; then
+            echo "Sürüm $VER yayınlandı. Ayrıntılar için README.md dosyasına bakın." > /tmp/notes.md
+          fi
+
+      - name: GitHub Release oluştur
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ steps.ver.outputs.tag }}" \
+            "dist/NetworkYonetimi-Setup-${{ steps.ver.outputs.ver }}.exe" \
+            "dist/NetworkYonetimiAjan.exe#NetworkYonetimiAjan-${{ steps.ver.outputs.ver }}.exe" \
+            --title "Network Yönetimi ${{ steps.ver.outputs.ver }}" \
+            --notes-file /tmp/notes.md
+
+      - name: surum.json güncelle ve main'e gönder
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          VER="${{ steps.ver.outputs.ver }}"
+          SHA="${{ steps.sha.outputs.sha }}"
+          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${{ steps.ver.outputs.tag }}/NetworkYonetimi-Setup-${VER}.exe"
+          NOTES=$(python3 -c "import json;print(json.dumps(open('/tmp/notes.md').read().strip()))")
+          git fetch origin main
+          git checkout -B main origin/main
+          python3 - "$VER" "$URL" "$SHA" <<'PYEOF'
+          import json, sys
+          ver, url, sha = sys.argv[1], sys.argv[2], sys.argv[3]
+          notes = open('/tmp/notes.md').read().strip()
+          data = {"version": ver, "url": url, "sha256": sha, "notes": notes}
+          with open("surum.json", "w", encoding="utf-8") as f:
+              json.dump(data, f, ensure_ascii=False, indent=2)
+              f.write("\n")
+          PYEOF
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add surum.json
+          if git diff --cached --quiet; then
+            echo "surum.json zaten güncel, commit atlanıyor."
+          else
+            git commit -m "surum.json: $VER (otomatik, GitHub Actions)"
+            git push origin main
+          fi

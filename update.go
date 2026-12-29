@@ -64,7 +64,121 @@ func fetchManifest(raw string) (*updManifest, error) {
 }
 
 func (s *Server) updateGet(w http.ResponseWriter, r *http.Request, _ *User) {
-	jsonOut(w, 200, map[string]any{"url": s.app.settings().Update.URL, "version": Version, "os": runtime.GOOS})
+	st := s.app.st
+	st.mu.RLock()
+	u := st.D.Settings.Update
+	st.mu.RUnlock()
+	agV, agOn, agTot := s.app.agentVersionRollout()
+	jsonOut(w, 200, map[string]any{
+		"url": u.URL, "version": Version, "os": runtime.GOOS,
+		"last_check": u.LastCheck, "last_ok": u.LastOK, "last_err": u.LastErr, "latest": u.Latest, "notes": u.Notes,
+		"newer":          u.Latest != "" && verNewer(u.Latest, Version),
+		"history":        last(u.History, 20),
+		"rollback_ready": updateBackupExists(st.dir),
+		"agent_version":  agV, "agents_on_latest": agOn, "agents_total": agTot,
+	})
+}
+
+// agentVersionRollout: online ajanlar arasında en sık görülen sürümü ve kaç tanesinin o
+// sürümde olduğunu döndürür (Güncelleme ekranındaki "X / Y bilgisayar Z sürümünde" bilgisi).
+func (a *App) agentVersionRollout() (version string, onThat, total int) {
+	a.ag.mu.Lock()
+	defer a.ag.mu.Unlock()
+	counts := map[string]int{}
+	for _, x := range a.ag.Agents {
+		total++
+		if v := x.Inv.AgentVersion; v != "" {
+			counts[v]++
+		}
+	}
+	best := ""
+	for v, n := range counts {
+		if n > counts[best] || (n == counts[best] && verNewer(v, best)) {
+			best, onThat = v, n
+		}
+	}
+	return best, onThat, total
+}
+
+func updateBackupExists(dir string) bool {
+	es, _ := os.ReadDir(filepath.Join(dir, "update"))
+	for _, e := range es {
+		if e.IsDir() && strings.HasPrefix(e.Name(), "yedek-") {
+			return true
+		}
+	}
+	return false
+}
+
+func last[T any](s []T, n int) []T {
+	if len(s) <= n {
+		return s
+	}
+	return s[len(s)-n:]
+}
+
+// finalizeUpdate: bir önceki çalıştırmada "kuruluyor" olarak işaretlenmiş bir güncelleme
+// kaydı varsa, şu anki sürüme göre sonucunu (tamamlandı/başarısız) kesinleştirir. Hizmet her
+// başlatıldığında (normal açılış dahil) çağrılır; bekleyen kayıt yoksa hiçbir şey yapmaz.
+func (a *App) finalizeUpdate() {
+	st := a.st
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	h := st.D.Settings.Update.History
+	if len(h) == 0 {
+		return
+	}
+	ev := &h[len(h)-1]
+	if ev.Result != "kuruluyor" {
+		return
+	}
+	if ev.To == Version {
+		ev.Result = "Tamamlandı"
+	} else {
+		ev.Result = "Başarısız: hizmet " + ev.To + " sürümüyle açılmadı (şu an " + Version + ")"
+	}
+	st.saveLocked()
+}
+
+// updateLoop: açılıştan birkaç dakika sonra ve ardından periyodik olarak güncelleme bilgisini
+// denetler; sonucu Settings.Update içinde saklar (arayüz her /api/update isteğinde gösterir).
+func (a *App) updateLoop(stop <-chan struct{}) {
+	a.finalizeUpdate()
+	first := time.NewTimer(3 * time.Minute)
+	tk := time.NewTicker(6 * time.Hour)
+	defer tk.Stop()
+	defer first.Stop()
+	for {
+		select {
+		case <-stop:
+			return
+		case <-first.C:
+			a.runUpdateCheck()
+		case <-tk.C:
+			a.runUpdateCheck()
+		}
+	}
+}
+
+func (a *App) runUpdateCheck() {
+	st := a.st
+	st.mu.RLock()
+	raw := st.D.Settings.Update.URL
+	st.mu.RUnlock()
+	if raw == "" {
+		return
+	}
+	m, err := fetchManifest(raw)
+	st.mu.Lock()
+	u := &st.D.Settings.Update
+	u.LastCheck = nowISO()
+	if err != nil {
+		u.LastOK, u.LastErr = false, err.Error()
+	} else {
+		u.LastOK, u.LastErr, u.Latest, u.Notes = true, "", m.Version, m.Notes
+	}
+	st.saveLocked()
+	st.mu.Unlock()
 }
 
 func (s *Server) updatePut(w http.ResponseWriter, r *http.Request, u *User) {
@@ -96,6 +210,17 @@ func (s *Server) updateCheck(w http.ResponseWriter, r *http.Request, _ *User) {
 		return
 	}
 	m, err := fetchManifest(raw)
+	st := s.app.st
+	st.mu.Lock()
+	up := &st.D.Settings.Update
+	up.LastCheck = nowISO()
+	if err != nil {
+		up.LastOK, up.LastErr = false, err.Error()
+	} else {
+		up.LastOK, up.LastErr, up.Latest, up.Notes = true, "", m.Version, m.Notes
+	}
+	st.saveLocked()
+	st.mu.Unlock()
 	if err != nil {
 		jsonOut(w, 200, map[string]any{"ok": false, "error": err.Error()})
 		return
@@ -175,9 +300,20 @@ func (s *Server) updateApply(w http.ResponseWriter, r *http.Request, u *User) {
 		}
 	}
 	s.audit(u.Name, "güncelleme başlatıldı", Version+" -> "+m.Version)
+	st := s.app.st
+	st.mu.Lock()
+	st.D.Settings.Update.History = append(st.D.Settings.Update.History, UpdateEvent{T: nowISO(), From: Version, To: m.Version, By: u.Name, Result: "kuruluyor"})
+	st.saveLocked()
+	st.mu.Unlock()
 	cmd := exec.Command(dst, "/S")
 	detach(cmd)
 	if err := cmd.Start(); err != nil {
+		st.mu.Lock()
+		if h := st.D.Settings.Update.History; len(h) > 0 {
+			h[len(h)-1].Result = "Başarısız: " + err.Error()
+		}
+		st.saveLocked()
+		st.mu.Unlock()
 		errOut(w, 500, "Kurulum başlatılamadı: "+err.Error())
 		return
 	}

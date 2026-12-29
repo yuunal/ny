@@ -109,6 +109,9 @@ aside#panel h4{margin:0 0 2px;font-size:15px}
 .frm input[type=text],.frm input[type=number],.frm input[type=password],.frm textarea,.frm select{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:6px 9px;width:100%}
 .frm input:focus,.frm textarea:focus,.frm select:focus{outline:none;border-color:var(--teal2)}
 .fw{border:1px solid var(--line);border-radius:4px;padding:10px 14px;margin:10px 0;background:var(--bg)}
+#licBanner{background:#47292a;color:var(--red);border-bottom:1px solid var(--line);padding:8px 20px;font-size:13px;display:flex;gap:10px;align-items:center}
+#licBanner a{color:inherit;text-decoration:underline;cursor:pointer;font-weight:600}
+[data-theme=light] #licBanner{background:#fbe1de;color:#b3261e}
 .msg{font-size:12.5px;margin-left:10px}.msg.ok{color:var(--green)}.msg.er{color:var(--red)}.msg.wn{color:var(--amber)}
 .sticky{position:sticky;bottom:-40px;background:linear-gradient(transparent,var(--bg) 30%);padding:18px 0 4px;margin-top:10px;display:flex;align-items:center}
 .prog{height:3px;background:var(--line);border-radius:2px;overflow:hidden;width:140px;display:inline-block;vertical-align:middle}.prog i{display:block;height:100%;background:var(--line1)}
@@ -158,6 +161,7 @@ svg.ch text{fill:#8a919b;font-size:10.5px}
     <button class="btn" id="thm" title="Aydınlık / karanlık tema" style="min-width:34px">☀</button> <button class="btn" id="logout">Çıkış</button>
   </div>
 </header>
+<div id="licBanner" style="display:none"></div>
 <div class="wrap">
 <nav class="side" id="nav"></nav>
 <main><div id="content"></div><aside id="panel"></aside></main>
@@ -1520,7 +1524,7 @@ async function agInfo(){
 
 /* ---------- ayarlar ---------- */
 let S=null,STAB="users",USERS=[];
-const TABS=[["users","Kullanıcılar"],["fw","Güvenlik duvarları"],["net","DNS ve ağlar"],["scan","Tarama"],["traf","Trafik"],["alerts","Uyarılar"],["ad","Active Directory"],["acc","Erişim ve yedek"],["audit","Denetim kaydı"],["upd","Güncelleme"],["about","Hakkında"]];
+const TABS=[["users","Kullanıcılar"],["fw","Güvenlik duvarları"],["net","DNS ve ağlar"],["scan","Tarama"],["traf","Trafik"],["alerts","Uyarılar"],["ad","Active Directory"],["acc","Erişim ve yedek"],["audit","Denetim kaydı"],["upd","Güncelleme"],["lic","Lisans"],["about","Hakkında"]];
 function specCount(t){const seen=new Set();for(const f of t.split(/[\s,;]+/).filter(Boolean)){const m=f.match(/^(\d+)(?:-(\d+))?$/);if(!m)return -1;const a=+m[1],b=m[2]?+m[2]:a;if(a<1||b>65535||a>b)return -1;for(let i=a;i<=b;i++)seen.add(i)}return seen.size}
 const lines=v=>(v||[]).join("\n"),unl=t=>t.split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean);
 async function drawSettings(c){
@@ -1531,7 +1535,7 @@ async function drawSettings(c){
   $$(".tabs a").forEach(a=>a.onclick=()=>{collect();STAB=a.dataset.t;drawSettings($("#content"))});
   const T=$("#stab"),save=`<div class="sticky"><button class="btn pri" id="sv">Kaydet</button><span class="msg" id="sm"></span></div>`;
   if(STAB==="users"){
-    T.innerHTML=`<div class="card"><h3>Kullanıcılar ve roller</h3>${USERS.map(u=>`<div class="tools" style="margin:6px 0"><b style="min-width:90px">${esc(u.name)}</b><select data-u="${esc(u.name)}" class="ur"><option${u.role==="admin"?" selected":""} value="admin">admin</option><option${u.role==="viewer"?" selected":""} value="viewer">izleyici</option></select><input type="password" placeholder="Yeni parola (isteğe bağlı)" data-p="${esc(u.name)}" autocomplete="new-password"><button class="btn pri ug" data-n="${esc(u.name)}">Güncelle</button><button class="btn ud" data-n="${esc(u.name)}">Sil</button>${u.source==="ad"?`<span class="tag b">AD</span>`:""}${u.totp?`<span class="tag g">2FA</span><button class="btn t2" data-n="${esc(u.name)}">2FA sıfırla</button>`:""}</div>`).join("")}
+    T.innerHTML=`<div class="card"><h3>Kullanıcılar ve roller</h3>${USERS.map(u=>`<div class="tools" style="margin:6px 0">${avatarImg(u.name,u.avatar,26)}<b style="min-width:90px">${esc(u.display_name||u.name)}${u.display_name?` <small style="color:var(--mut)">(${esc(u.name)})</small>`:""}</b><select data-u="${esc(u.name)}" class="ur"><option${u.role==="admin"?" selected":""} value="admin">admin</option><option${u.role==="viewer"?" selected":""} value="viewer">izleyici</option></select><input type="password" placeholder="Yeni parola (isteğe bağlı)" data-p="${esc(u.name)}" autocomplete="new-password"><button class="btn pri ug" data-n="${esc(u.name)}">Güncelle</button><button class="btn ud" data-n="${esc(u.name)}">Sil</button>${u.source==="ad"?`<span class="tag b">AD</span>`:""}${u.totp?`<span class="tag g">2FA</span><button class="btn t2" data-n="${esc(u.name)}">2FA sıfırla</button>`:""}</div>`).join("")}
     <h3 style="margin-top:18px">Yeni kullanıcı</h3><div class="tools"><input id="nu" placeholder="Kullanıcı adı" autocomplete="off"><input id="np" type="password" placeholder="Parola (en az 8)" autocomplete="new-password"><select id="nr"><option value="viewer">izleyici</option><option value="admin">admin</option></select><button class="btn pri" id="na">Ekle</button></div><span class="msg" id="sm"></span></div>
     <div class="hint" style="color:var(--mut)">İzleyici: yalnızca görüntüler. Admin: ayarları değiştirir, tarama başlatır, cihaz düzenler.</div>`;
     const say=(t,ok)=>{$("#sm").textContent=t;$("#sm").className="msg "+(ok?"ok":"er")};
@@ -1565,6 +1569,7 @@ async function drawSettings(c){
   if(STAB==="alerts"){await setAlerts(T);return}
   if(STAB==="ad"){await setAD(T);return}
   if(STAB==="upd"){await setUpd(T);return}
+  if(STAB==="lic"){await setLic(T);return}
   if(STAB==="audit"){await setAudit(T);return}
   if(STAB==="acc"){T.innerHTML=`<div class="card"><h3>Erişim ve güvenlik</h3><div class="frm"><label>Oturum süresi (saat)</label><input type="number" id="s_ss" value="${S.auth.session_hours}"><label>Başarısız giriş sınırı</label><input type="number" id="s_mf" value="${S.auth.max_failures}"><div class="help">Aşılınca o IP adresi 10 dakika engellenir.</div></div><div class="hint" style="color:var(--mut)">Dinleme adresi ve HTTPS, sunucudaki config.json dosyasından değiştirilir (Hakkında sekmesine bakın).</div></div>${save}`;const ax=document.createElement("div");T.appendChild(ax);setAcc(ax)}
   if(STAB==="about")T.innerHTML=`<div class="card"><h3>Hakkında</h3><dl class="dl"><dt>Sürüm</dt><dd>${esc(ME.version||"")}</dd><dt>Veri klasörü</dt><dd>C:\\ProgramData\\NetworkYonetimi</dd><dt>Günlük dosyası</dt><dd>agenv.log (aynı klasör)</dd><dt>Ayar dosyası</dt><dd>config.json (dinleme adresi, https)</dd><dt>Yedekleme</dt><dd>store.json, traffic.json ve secret.key dosyalarını birlikte yedekleyin.</dd></dl></div>`;
@@ -1970,9 +1975,35 @@ function drawDashAlerts(d){
 function myPanel(){
   const p=$("#panel");p.classList.add("open");
   p.innerHTML=`<div class="in"><button class="x" id="px">×</button><h4>Hesabım</h4><div style="color:var(--mut)">${esc(ME.user)} · ${ME.role==="admin"?"admin":"izleyici"}</div>
+  <div style="display:flex;align-items:center;gap:14px;margin-top:16px">
+    <div style="position:relative">${avatarImg(ME.user,ME.avatar,56)}<input type="file" id="avf" accept="image/png,image/jpeg,image/gif,image/webp" style="display:none"></div>
+    <div><button class="btn" id="avb">Resim yükle</button>${ME.avatar?' <button class="btn dng" id="avd">Kaldır</button>':""}<p class="hint" style="margin:4px 0 0">PNG, JPEG, GIF veya WEBP · en fazla 2 MB</p></div>
+  </div><span class="msg" id="avm"></span>
+  <h4 style="margin-top:18px;font-size:13px">Profil</h4>
+  <div class="f"><label>Görünen ad</label><input id="pdn" value="${esc(ME.display_name||"")}" placeholder="${esc(ME.user)}"></div>
+  <div style="margin-top:8px"><button class="btn pri" id="pdnSv">Kaydet</button> <span class="msg" id="pdnM"></span></div>
+  ${ME.source!=="ad"?`<h4 style="margin-top:18px;font-size:13px">Parola değiştir</h4>
+  <div class="f"><label>Mevcut parola</label><input id="pcp" type="password" autocomplete="current-password"><label>Yeni parola</label><input id="pnp" type="password" autocomplete="new-password"></div>
+  <div style="margin-top:8px"><button class="btn" id="pcSv">Parolayı değiştir</button> <span class="msg" id="pcM"></span></div>`:""}
   <h4 style="margin-top:18px;font-size:13px">İki adımlı doğrulama</h4><div id="tf"></div></div>`;
   $("#px").onclick=closePanel;drawTf();
+  const avm=(t,ok)=>{$("#avm").textContent=t;$("#avm").className="msg "+(ok?"ok":"er")};
+  $("#avb").onclick=()=>$("#avf").click();
+  $("#avf").onchange=()=>{
+    const f=$("#avf").files[0];if(!f)return;
+    if(f.size>2*1024*1024)return avm("Resim en fazla 2 MB olabilir",0);
+    const fr=new FileReader();
+    fr.onload=async()=>{const r=await(await J("PUT","/api/me/avatar",{DataURL:fr.result})).json();if(r.ok){ME.avatar=r.avatar;avm("Kaydedildi",1);myPanel();init2Me()}else avm(r.error,0)};
+    fr.readAsDataURL(f);
+  };
+  const avd=$("#avd");if(avd)avd.onclick=async()=>{const r=await(await J("PUT","/api/me/avatar",{DataURL:""})).json();if(r.ok){ME.avatar="";myPanel();init2Me()}};
+  $("#pdnSv").onclick=async()=>{const r=await(await J("PUT","/api/me",{DisplayName:$("#pdn").value})).json();const m=$("#pdnM");if(r.ok){ME.display_name=$("#pdn").value;m.textContent="Kaydedildi";m.className="msg ok";init2Me()}else{m.textContent=r.error;m.className="msg er"}};
+  const pcSv=$("#pcSv");if(pcSv)pcSv.onclick=async()=>{
+    const r=await(await J("PUT","/api/me",{CurrentPassword:$("#pcp").value,NewPassword:$("#pnp").value})).json();
+    const m=$("#pcM");if(r.ok){m.textContent="Parola değiştirildi";m.className="msg ok";$("#pcp").value="";$("#pnp").value=""}else{m.textContent=r.error;m.className="msg er"}
+  };
 }
+function init2Me(){$("#cMe").innerHTML=`${avatarImg(ME.user,ME.avatar,22)} <span>${esc(ME.display_name||ME.user)}<small>${ME.role==="admin"?"yönetici":"izleyici"}</small></span>`}
 function drawTf(){
   const h=$("#tf");if(!h)return;
   if(ME.totp){h.innerHTML=`<p style="color:var(--green);font-size:13px">Açık. Girişte telefondaki uygulamadan 6 haneli kod istenir.</p><div class="f"><label>Parolanız</label><input id="tp" type="password" autocomplete="current-password"><label>Güncel kod</label><input id="tc" inputmode="numeric" maxlength="8"></div><div style="margin-top:10px"><button class="btn dng" id="td">Kapat</button> <span class="msg" id="tm"></span></div>`;
@@ -2241,18 +2272,78 @@ async function adPanel(x,tab){
 }
 
 /* ---------- güncelleme ---------- */
+function updTag(ok,t){return `<span class="tag ${ok?"g":"r"}">${esc(t)}</span>`}
 async function setUpd(T){
   const r=await fetch("/api/update").then(r=>r.json());
-  T.innerHTML=`<div class="card"><h3>Sürüm</h3><dl class="dl"><dt>Kurulu sürüm</dt><dd><b>${esc(r.version)}</b></dd></dl></div>
-  <div class="card"><h3>Güncelleme denetimi</h3><p class="hint">Yeni sürümü denetlemek için bir güncelleme bilgisi (JSON) adresi girin. Dosya şu biçimde olmalı: <code>{"version":"1.4.0","url":"https://…/NetworkYonetimi-Setup-1.4.0.exe","sha256":"…64 hane…","notes":"neler değişti"}</code>. Adres kurumunuzun dosya sunucusu olabilir.</p>
-  <div class="frm"><label>Bilgi adresi</label><input id="uu" value="${esc(r.url)}" placeholder="https://dosya.firma.com/networkyonetimi/surum.json"></div>
-  <div style="margin-top:10px"><button class="btn" id="usv">Kaydet</button> <button class="btn pri" id="uck">Güncellemeyi denetle</button> <span class="msg" id="um"></span></div><div id="ur" style="margin-top:12px"></div></div>`;
+  const hist=(r.history||[]).slice().reverse();
+  const lastEv=hist[0];
+  T.innerHTML=`<div class="card"><h3>Sürüm</h3><p class="hint">Network Yönetimi, açıldıktan birkaç dakika sonra ve 6 saatte bir yeni sürüm olup olmadığını denetler. Yalnızca GitHub üzerinde yayımlanan ve SHA-256 değeri doğrulanan sürümler, siz onaylayınca kurulur.</p>
+  <dl class="dl">
+    <dt>Kurulu sürüm</dt><dd><b>${esc(r.version)}</b></dd>
+    <dt>Son denetim</dt><dd>${r.last_check?esc(fmtT(r.last_check)):"henüz yapılmadı"} ${r.last_check?(r.last_ok?(r.newer?updTag(0,"Yeni sürüm var"):updTag(1,"Güncel")):updTag(0,"Hata")):""}</dd>
+    <dt>Geri dönüş</dt><dd>${r.rollback_ready?updTag(1,"Hazır")+' <span class="hint">Yeni sürüm açılmazsa önceki sürüm verisi geri yüklenebilir</span>':updTag(0,"Kullanılamıyor")}</dd>
+    <dt>Agentlar</dt><dd>${r.agents_total?`${r.agents_on_latest} / ${r.agents_total} bilgisayar ${esc(r.agent_version||"—")} sürümünde `:"henüz ajan yok "}<a id="uag">Agentları gör</a></dd>
+  </dl>
+  ${lastEv?`<div class="fw" style="margin-top:10px;${lastEv.result==="Tamamlandı"?"color:var(--green)":lastEv.result==="kuruluyor"?"":"color:var(--red)"}"><b>${lastEv.result==="kuruluyor"?"Kuruluyor":lastEv.result}</b> Network Yönetimi ${esc(lastEv.from)} sürümünden ${esc(lastEv.to)} sürümüne güncellendi. Güncelleme nedeniyle panel kısa süre kapanmış olabilir.</div>`:""}
+  <div style="margin-top:12px"><button class="btn pri" id="uck2">Şimdi denetle</button> <span class="msg" id="um2"></span></div><div id="ur" style="margin-top:12px"></div></div>
+  <div class="card"><h3>Güncelleme bilgisi adresi</h3><p class="hint">Dosya şu biçimde olmalı: <code>{"version":"1.4.0","url":"https://…/NetworkYonetimi-Setup-1.4.0.exe","sha256":"…64 hane…","notes":"neler değişti"}</code>. GitHub Actions bu depoda her sürümde <code>surum.json</code>'u otomatik günceller.</p>
+  <div class="frm"><label>Bilgi adresi</label><input id="uu" value="${esc(r.url)}" placeholder="https://raw.githubusercontent.com/yuunal/ny/main/surum.json"></div>
+  <div style="margin-top:10px"><button class="btn" id="usv">Kaydet</button> <span class="msg" id="um"></span></div></div>
+  <div class="card"><h3>Son güncellemeler</h3>${hist.length?`<table><thead><tr><th>Tarih</th><th>Sürüm</th><th>Yapan</th><th>Sonuç</th></tr></thead><tbody>${hist.map(h=>`<tr><td>${esc(fmtT(h.t))}</td><td>${esc(h.from)} → ${esc(h.to)}</td><td>${esc(h.by)}</td><td>${h.result==="Tamamlandı"?updTag(1,"Tamamlandı"):h.result==="kuruluyor"?updTag(0,"Kuruluyor"):updTag(0,h.result)}</td></tr>`).join("")}</tbody></table>`:'<div class="empty">Henüz bir güncelleme uygulanmadı.</div>'}</div>`;
+  const ag=$("#uag");if(ag){ag.style.cursor="pointer";ag.onclick=()=>setView("agents")}
   const say=(t,ok)=>{$("#um").textContent=t;$("#um").className="msg "+(ok?"ok":"er")};
+  const say2=(t,ok)=>{$("#um2").textContent=t;$("#um2").className="msg "+(ok?"ok":"er")};
   $("#usv").onclick=async()=>{const x=await(await J("PUT","/api/update",{url:$("#uu").value})).json();say(x.ok?"Kaydedildi":x.error,x.ok)};
-  $("#uck").onclick=async()=>{const s=await(await J("PUT","/api/update",{url:$("#uu").value})).json();if(!s.ok)return say(s.error,0);say("denetleniyor…",1);const x=await(await J("POST","/api/update/check")).json();
-    if(!x.ok){$("#ur").innerHTML="";return say(x.error,0)}say("");
+  $("#uck2").onclick=async()=>{say2("denetleniyor…",1);const x=await(await J("POST","/api/update/check")).json();
+    if(!x.ok){$("#ur").innerHTML="";return say2(x.error,0)}say2("");
     $("#ur").innerHTML=x.newer?`<div class="fw"><b style="color:var(--green)">Yeni sürüm var: ${esc(x.latest)}</b> <span style="color:var(--mut)">(kurulu: ${esc(x.current)})</span><div style="margin:6px 0;white-space:pre-wrap">${esc(x.notes||"")}</div>${x.can_apply?'<button class="btn pri" id="uap">İndir ve kur</button> <span class="hint">İndirilen dosyanın SHA-256 değeri doğrulanır, veriler yedeklenir, hizmet kısa süre yeniden başlar.</span>':`<a class="btn" href="${esc(x.url)}" target="_blank" rel="noopener">Kurulum dosyasını indir</a> <span class="hint">Otomatik kurulum için indirme adresi https olmalı, bilgi dosyasında sha256 bulunmalı ve sunucu Windows'ta çalışmalı.</span>`}</div>`:`<div class="fw" style="color:var(--green)">Güncelsiniz (${esc(x.current)}).</div>`;
-    const ap=$("#uap");if(ap)ap.onclick=async()=>{if(!confirm("Sürüm "+x.latest+" indirilip kurulsun mu? Hizmet birkaç saniye kapanır; ajanlar yeniden bağlanır."))return;say("indiriliyor… (birkaç dakika sürebilir)",1);const y=await(await J("POST","/api/update/apply")).json();say(y.ok?y.msg:y.error,y.ok);if(y.ok)setTimeout(()=>location.reload(),60000)}};
+    const ap=$("#uap");if(ap)ap.onclick=async()=>{if(!confirm("Sürüm "+x.latest+" indirilip kurulsun mu? Hizmet birkaç saniye kapanır; ajanlar yeniden bağlanır."))return;say2("indiriliyor… (birkaç dakika sürebilir)",1);const y=await(await J("POST","/api/update/apply")).json();say2(y.ok?y.msg:y.error,y.ok);if(y.ok)setTimeout(()=>location.reload(),60000)}};
+}
+
+async function serverPanel(){
+  const p=$("#panel");p.classList.add("open");p.innerHTML=`<div class="in"><button class="x" id="px">×</button><div class="empty">yükleniyor…</div></div>`;
+  const d=await fetch("/api/server/detail").then(r=>r.json()).catch(()=>null);
+  if(!$("#panel").classList.contains("open"))return;
+  if(!d){$("#panel").innerHTML=`<div class="in"><button class="x" id="px">×</button><div class="empty">Sunucu bilgisi alınamadı.</div></div>`;$("#px").onclick=closePanel;return}
+  const sy=d.sys||{},memP=sy.mem_total?sy.mem_used/sy.mem_total*100:0,dskP=sy.disk_total?(sy.disk_total-sy.disk_free)/sy.disk_total*100:0;
+  const upS=`${Math.floor(d.uptime_sec/86400)} gün ${Math.floor(d.uptime_sec%86400/3600)} saat ${Math.floor(d.uptime_sec%3600/60)} dk`;
+  const inS=d.net_in||[],outS=d.net_out||[],inRate=inS.length?inS[inS.length-1]/60:0,outRate=outS.length?outS[outS.length-1]/60:0;
+  const bi=d.backups||{},lic=d.license||{};
+  const licTxt=lic.licensed?(lic.expires?`Lisanslı · ${esc(lic.expires)} tarihine kadar`:"Süresiz")+(lic.computers?` · ${lic.computers} bilgisayar sınırı`:" · bilgisayar sınırı yok"):lic.trial?`Deneme · ${lic.trial_days_left} gün kaldı`:"Deneme süresi doldu";
+  $("#panel").innerHTML=`<div class="in"><button class="x" id="px">×</button><h4>${esc(d.ip)}</h4><div style="color:var(--mut)">Network Yönetimi sunucusu</div>
+  <div style="margin-top:14px">${sy.mem_total?gauge("İşlemci",sy.cpu||0,(sy.cpu||0).toFixed(0)+"%"):""}</div>
+  <div style="margin-top:10px">${sy.mem_total?gauge("Bellek",memP,`${fmtB(sy.mem_used)} / ${fmtB(sy.mem_total)}`):""}</div>
+  <div style="margin-top:10px">${sy.disk_total?gauge("Disk",dskP,`${fmtB(sy.disk_free)} boş / ${fmtB(sy.disk_total)}`):""}</div>
+  <div style="margin-top:16px"><b style="font-size:13px">Ağ trafiği</b> <small style="color:var(--mut)">son 30 dakika</small>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px"><small>Gelen</small><b>${fmtB(inRate)}/sn</b></div>${spark(inS,260,30,css("--green"),true)}
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px"><small>Giden</small><b>${fmtB(outRate)}/sn</b></div>${spark(outS,260,30,css("--blue"),true)}
+    <p class="hint" style="margin-top:4px">Güvenlik duvarı günlüklerinden toplanan ağdaki toplam trafik.</p></div>
+  <dl class="dl" style="margin-top:14px">
+    <dt>Agentlar</dt><dd>${d.agents_online} / ${d.agents_total} çevrimiçi</dd>
+    <dt>Son 1 saat</dt><dd>${d.recent_events_1h} kayıt</dd>
+    <dt>Çalışma süresi</dt><dd>${upS}</dd>
+    <dt>Veritabanı</dt><dd>${fmtB(d.store_bytes)}</dd>
+    <dt>Dosya kopyaları</dt><dd>${bi.count?`${bi.count} dosya, ${fmtB(bi.bytes)}`:"henüz yok"}</dd>
+    <dt>Son yedek</dt><dd>${bi.last?fmtT(bi.last):"henüz alınmadı"}</dd>
+    <dt>Sertifika</dt><dd>${d.cert&&d.cert.kind==="self"?`Yerel sertifika · ${d.cert.days_left} gün`:"HTTP (sertifika yok)"}</dd>
+    <dt>Lisans</dt><dd>${esc(licTxt)}</dd>
+    <dt>Sürüm</dt><dd>${esc(d.version)}</dd>
+  </dl></div>`;
+  $("#px").onclick=closePanel;
+}
+async function setLic(T){
+  const l=await fetch("/api/license").then(r=>r.json());
+  const status=l.licensed?`<span class="tag g">Lisanslı</span>`:l.trial?`<span class="tag b">Deneme sürümü — ${l.trial_days_left} gün kaldı</span>`:`<span class="tag r">Deneme süresi doldu — salt okunur</span>`;
+  T.innerHTML=`<div class="card"><h3>Lisans durumu</h3><p class="hint">Kurulumdan itibaren 30 günlük deneme süresi tanınır. Süre dolduğunda, geçerli bir lisans anahtarı yüklenmeden veriler görüntülenmeye devam eder ama yeni işlem/kayıt (tarama başlatma, ayar değiştirme vb.) yapılamaz.</p>
+  <dl class="dl"><dt>Durum</dt><dd>${status}</dd>
+  ${l.licensed||l.customer?`<dt>Müşteri</dt><dd>${esc(l.customer||"—")}</dd><dt>Bilgisayar sınırı</dt><dd>${l.computers?l.computers+" bilgisayar":"sınırsız"}</dd><dt>Bitiş</dt><dd>${l.expires?esc(l.expires):"süresiz"}</dd>`:""}
+  ${l.error?`<dt>Son hata</dt><dd style="color:var(--red)">${esc(l.error)}</dd>`:""}</dl></div>
+  <div class="card"><h3>Lisans anahtarı yükle</h3><p class="hint">Size iletilen <code>.lic</code> dosyasının içeriğini yapıştırın.</p>
+  <textarea id="licf" rows="8" style="font-family:monospace;font-size:12px" placeholder='{"payload":{"customer":"…","computers":0,"expires":"","issued":"…"},"sig":"…"}'></textarea>
+  <div style="margin-top:10px"><button class="btn pri" id="licSv">Yükle</button> ${l.licensed?'<button class="btn dng" id="licRm">Lisansı kaldır</button>':""} <span class="msg" id="licM"></span></div></div>`;
+  const say=(t,ok)=>{$("#licM").textContent=t;$("#licM").className="msg "+(ok?"ok":"er")};
+  $("#licSv").onclick=async()=>{const x=await(await J("PUT","/api/license",{File:$("#licf").value})).json();if(x.ok){say("Lisans yüklendi",1);setLic(T)}else say(x.error,0)};
+  const rm=$("#licRm");if(rm)rm.onclick=async()=>{if(!confirm("Lisans kaldırılsın mı?"))return;const x=await(await J("PUT","/api/license",{File:""})).json();if(x.ok)setLic(T)};
 }
 
 /* ---------- durum şeridi ve yoklama ---------- */
@@ -2265,10 +2356,19 @@ async function poll(){
   poll.was=SCAN.running;
   if(SCAN.running)setTimeout(poll,1500);
 }
+function avatarImg(user,avatar,size){return avatar?`<img src="/avatar/${encodeURIComponent(avatar)}" alt="" style="width:${size}px;height:${size}px;border-radius:50%;object-fit:cover;vertical-align:middle">`:`<span style="display:inline-flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:50%;background:var(--panel2);color:var(--mut);font-size:${Math.round(size*0.45)}px;vertical-align:middle">${esc((user||"?")[0]||"?").toUpperCase()}</span>`}
+function showLicBanner(l){
+  const b=$("#licBanner");
+  if(!l||!l.read_only){b.style.display="none";return}
+  b.style.display="flex";
+  b.innerHTML=`<b>Deneme süresi doldu.</b> Veriler görüntülenmeye devam eder; yeni işlem yapmak için bir lisans anahtarı yükleyin. ${ME.role==="admin"?'<a id="licBtn">Lisans sayfasına git</a>':""}`;
+  const a=$("#licBtn");if(a)a.onclick=()=>{setView("settings");STAB="lic";render()};
+}
 async function init(){
   ME=await fetch("/api/me").then(r=>r.json());
-  $("#cMe").innerHTML=`${esc(ME.user)}<small>${ME.role==="admin"?"yönetici":"izleyici"}</small>`;
-  $("#cMe").style.cursor="pointer";$("#cMe").title="Hesabım";$("#cMe").onclick=myPanel;
+  $("#cMe").innerHTML=`${avatarImg(ME.user,ME.avatar,22)} <span>${esc(ME.display_name||ME.user)}<small>${ME.role==="admin"?"yönetici":"izleyici"}</small></span>`;
+  $("#cMe").style.cursor="pointer";$("#cMe").style.display="flex";$("#cMe").style.alignItems="center";$("#cMe").style.gap="7px";$("#cMe").title="Hesabım";$("#cMe").onclick=myPanel;
+  showLicBanner(ME.license);
   const setTh=t=>{document.documentElement.dataset.theme=t;try{localStorage.setItem("ny-theme",t)}catch(e){}$("#thm").textContent=t==="light"?"☾":"☀"};
   setTh(document.documentElement.dataset.theme||"dark");
   $("#thm").onclick=()=>{setTh(document.documentElement.dataset.theme==="light"?"dark":"light");render()};
@@ -2277,6 +2377,7 @@ async function init(){
   try{PCAT=await fetch("/api/ports/catalog").then(r=>r.json());Object.entries(PCAT.ports).forEach(([p,i])=>{PORTN[p]=i.n;if(i.r)PORTR[p]=[i.r,i.t||""]})}catch(e){}
   await loadAll();loadAlN();drawNav();render();poll();
   const d=await fetch("/api/dashboard").then(r=>r.json());$("#cSrv").innerHTML=`<i></i>Sunucu ${esc(d.server.ip)} · Çevrim içi`;
+  $("#cSrv").style.cursor="pointer";$("#cSrv").title="Sunucu detayları";$("#cSrv").onclick=serverPanel;
   setInterval(async()=>{if(document.hidden)return;if(["map","list","traffic"].includes(view)&&!SCAN.running){try{await loadAll();if(view==="traffic")drawTraffic($("#content"));else if(view==="list"&&!$("#fq")?.matches(":focus"))drawList($("#content"))}catch(e){}}else if(view==="dash")drawDash($("#content"));poll.was=poll.was},30000);
 }
 init();

@@ -19,7 +19,7 @@ go test -count=1 . ./cmd/agent
 Arayüz denemesi: `go build -o /tmp/agdemo . && /tmp/agdemo -demo -data /tmp/demodata -listen 127.0.0.1:18088` (admin / Demo12345), sonra headless Chrome ile.
 
 ## Sürüm
-`VERSION` dosyasını artır, README'ye not ekle, derle. `surum.json` (depoda) şu biçimde: `{version,url,sha256,notes}`; url GitHub release `v<sürüm>` içindeki Setup exe'sine gider. Önce release'e exe yüklenir, sonra `surum.json` güncellenir. Ajanlar 1.9.1'den itibaren kendini günceller; öncesi Acronis ile elle kurulur.
+`VERSION` dosyasını artır, README'ye not ekle (`## <sürüm>` başlıklı bölüm — `release.yml` sürüm notlarını buradan otomatik çıkarır), derle, commit/push. `v<sürüm>` biçiminde bir etiket push edildiğinde `.github/workflows/release.yml` (GitHub Actions) otomatik olarak: `build.sh` ile derler, bir GitHub Release açıp exe'leri yükler, SHA-256 hesaplar ve `surum.json`'u (`{version,url,sha256,notes}`) güncelleyip main'e commit'ler — bu adım artık elle yapılmaz. Ajanlar 1.9.1'den itibaren kendini günceller; öncesi Acronis ile elle kurulur.
 
 ## Kurallar (değiştirme)
 - Hiçbir zaman API anahtarı, parola, `secret.key`, kayıt anahtarı (enrollment key) veya veri dosyaları depoya girmez (`.gitignore`). Kullanıcıdan sohbete bunları yapıştırmasını isteme.
@@ -30,6 +30,9 @@ Arayüz denemesi: `go build -o /tmp/agdemo . && /tmp/agdemo -demo -data /tmp/dem
 - Oturum (logon/logoff), zimmet ve kullanıcı verisi kişisel veridir (KVKK). Tutanak metinlerini İK/hukuk onaylamalı.
 - Oltalama simülasyonu (`phish.go`): sahte açılış sayfasına girilen parola alanı hiçbir zaman okunmaz, loglanmaz veya sunucuya gönderilmez — yalnızca kullanıcı adı/e-posta alanı (`u`) ve zaman damgası tutulur. Bu davranış değiştirilmez.
 - Gerçek Windows'ta denenmemiş alanlar: hizmet listesi, sc.exe ile hizmet yönetimi ve sertleştirme betiği (`cmd/agent/hard_windows.go`), wevtutil olay ayrıştırma, ajan dosya değiştirme/yeniden başlatma, USB ve uç nokta güvenliği okuması, kablosuz ağ okuma (`cmd/agent/wifi_windows.go`). Bunlara dokunurken önce küçük bir bilgisayarda dene.
+- Lisanslama (`license.go`, `cmd/licensegen`): 30 günlük deneme süresi, ardından yalnızca görüntüleme (yazma/işlem uç noktaları 402 döner). Lisans dosyaları ed25519 ile imzalanır; genel anahtar `license.go`'da gömülü, özel anahtar ASLA depoya girmez — yalnızca kullanıcıda, repo dışında bir yerde saklanır. `cmd/licensegen` bu özel anahtarla gerçek lisans dosyası üretir.
+- Kullanıcı profil resimleri `data/avatars/` altında dosya olarak tutulur, `store.json` içine gömülmez; yalnızca dosya adı `User.Avatar` alanında saklanır.
+- `.github/workflows/release.yml`: `v*.*.*` etiketi push edilince otomatik derler, GitHub Release açar, `surum.json`'u günceller ve main'e commit'ler. Bu akış değiştirilirken CLAUDE.md'deki "Sürüm güncellemesi yalnızca https + doğrulanmış SHA-256" kuralı bozulmamalı.
 
 ## Yapılmayacaklar
 - Panelden uzaktan ajan kurulumu (WinRM/GPO) kullanıcı tarafından şimdilik istenmedi; kurulum Acronis ile.

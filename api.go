@@ -104,6 +104,12 @@ func (s *Server) auth(admin bool, h func(http.ResponseWriter, *http.Request, *Us
 			errOut(w, 403, "bu işlem için yönetici yetkisi gerekir")
 			return
 		}
+		if r.Method != http.MethodGet && r.Method != http.MethodHead && !strings.HasPrefix(r.URL.Path, "/api/license") {
+			if ls := s.app.licenseStatus(); ls.ReadOnly {
+				errOut(w, 402, "Deneme süresi doldu. Devam etmek için Ayarlar › Lisans bölümünden bir lisans anahtarı yükleyin. Mevcut veriler görüntülenmeye devam eder.")
+				return
+			}
+		}
 		h(w, r, u)
 	}
 }
@@ -154,7 +160,9 @@ func (s *Server) Routes() http.Handler {
 	})
 	m.HandleFunc("POST /api/setup", s.setup)
 	m.HandleFunc("GET /api/me", s.auth(false, func(w http.ResponseWriter, r *http.Request, u *User) {
-		jsonOut(w, 200, map[string]any{"auth": true, "user": u.Name, "role": u.Role, "version": Version, "totp": u.TOTPOn, "https": s.secure})
+		ls := s.app.licenseStatus()
+		jsonOut(w, 200, map[string]any{"auth": true, "user": u.Name, "role": u.Role, "version": Version, "totp": u.TOTPOn, "https": s.secure,
+			"display_name": u.DisplayName, "avatar": u.Avatar, "source": u.Source, "license": ls})
 	}))
 	m.HandleFunc("GET /api/state", s.auth(false, s.state))
 	m.HandleFunc("GET /api/dashboard", s.auth(false, s.dashboard))
@@ -205,6 +213,12 @@ func (s *Server) Routes() http.Handler {
 	m.HandleFunc("PUT /api/update", s.auth(true, s.updatePut))
 	m.HandleFunc("POST /api/update/check", s.auth(true, s.updateCheck))
 	m.HandleFunc("POST /api/update/apply", s.auth(true, s.updateApply))
+	m.HandleFunc("GET /api/license", s.auth(false, s.licenseGet))
+	m.HandleFunc("PUT /api/license", s.auth(true, s.licensePut))
+	m.HandleFunc("PUT /api/me", s.auth(false, s.meUpdate))
+	m.HandleFunc("PUT /api/me/avatar", s.auth(false, s.meAvatar))
+	m.HandleFunc("GET /avatar/{file}", s.auth(false, s.avatarServe))
+	m.HandleFunc("GET /api/server/detail", s.auth(false, s.serverDetail))
 	m.HandleFunc("GET /api/ad/settings", s.auth(true, s.adSettingsGet))
 	m.HandleFunc("PUT /api/ad/settings", s.auth(true, s.adSettingsPut))
 	m.HandleFunc("POST /api/ad/test", s.auth(true, s.adTest))

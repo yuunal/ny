@@ -31,6 +31,9 @@ type User struct {
 	TOTPPending string `json:"totp_pending,omitempty"`
 	TOTPOn      bool   `json:"totp_on,omitempty"`
 	TOTPUsed    int64  `json:"totp_used,omitempty"`
+	// profil
+	DisplayName string `json:"display_name,omitempty"` // boşsa kullanıcı adı gösterilir
+	Avatar      string `json:"avatar,omitempty"`       // data/avatars altındaki dosya adı
 }
 
 type FW struct {
@@ -68,14 +71,33 @@ type Settings struct {
 		SessionHours int `json:"session_hours"`
 		MaxFailures  int `json:"max_failures"`
 	} `json:"auth"`
-	Alerts AlertCfg `json:"alerts"`
-	AD     ADCfg    `json:"ad"`
-	Update struct {
-		URL string `json:"url"`
-	} `json:"update"`
+	Alerts  AlertCfg  `json:"alerts"`
+	AD      ADCfg     `json:"ad"`
+	Update  UpdateCfg `json:"update"`
+	License struct {
+		File string `json:"file,omitempty"` // yüklenen lisans dosyasının ham içeriği (imzalı JSON)
+	} `json:"license"`
 	Software struct {
 		Banned []string `json:"banned"`
 	} `json:"software"`
+}
+
+type UpdateCfg struct {
+	URL       string        `json:"url"`
+	LastCheck string        `json:"last_check,omitempty"`
+	LastOK    bool          `json:"last_ok,omitempty"`
+	LastErr   string        `json:"last_err,omitempty"`
+	Latest    string        `json:"latest,omitempty"`
+	Notes     string        `json:"notes,omitempty"`
+	History   []UpdateEvent `json:"history,omitempty"`
+}
+
+type UpdateEvent struct {
+	T      string `json:"t"`
+	From   string `json:"from"`
+	To     string `json:"to"`
+	By     string `json:"by"`
+	Result string `json:"result"` // "Tamamlandı" | "Başarısız: ..."
 }
 
 type AlertCfg struct {
@@ -142,10 +164,11 @@ type SubnetInfo struct {
 }
 
 type Meta struct {
-	FirstScan string       `json:"first_scan"`
-	LastScan  string       `json:"last_scan"`
-	Subnets   []SubnetInfo `json:"subnets"`
-	Firewalls []string     `json:"firewalls"`
+	FirstScan   string       `json:"first_scan"`
+	LastScan    string       `json:"last_scan"`
+	Subnets     []SubnetInfo `json:"subnets"`
+	Firewalls   []string     `json:"firewalls"`
+	InstallDate string       `json:"install_date,omitempty"` // deneme süresi bu tarihten itibaren hesaplanır
 }
 
 type Data struct {
@@ -195,6 +218,9 @@ func OpenStore(dir string) (*Store, error) {
 		if s.D.Secrets == nil {
 			s.D.Secrets = map[string]string{}
 		}
+	}
+	if s.D.Meta.InstallDate == "" {
+		s.D.Meta.InstallDate = nowISO()
 	}
 	// port listesi taşıma: eski varsayılan (13 port) kapsamlı listeye yükselir, özel liste korunur
 	if sc := &s.D.Settings.Scan; sc.PortSpec == "" {

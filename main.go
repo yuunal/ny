@@ -106,6 +106,10 @@ func run(ctx context.Context, dir, listen string, demo bool) error {
 		go app.vulnLoop(ctx.Done())
 		go app.schedLoop(ctx.Done())
 		go app.sessLoop(ctx.Done())
+		go app.updateLoop(ctx.Done())
+		go app.backupLoop(ctx.Done())
+	} else {
+		app.finalizeUpdate()
 	}
 	log.Printf("Network Yönetimi %s dinliyor: %s (https=%v, veri=%s)", Version, cfg.Listen, cfg.HTTPS, dir)
 	if !demo {
