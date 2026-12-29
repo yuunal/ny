@@ -1,6 +1,6 @@
 {
-  "version": "1.18.2",
-  "url": "https://github.com/yuunal/ny/releases/download/v1.18.2/NetworkYonetimi-Setup-1.18.2.exe",
-  "sha256": "b2ce5703c54fa2514ded6f366c3413fcdc61f4129fccfec0e40b87787bb1cee8",
-  "notes": "- **Yazılım:** üstteki arama kutusu kaldırıldı; Açık tarama'daki gibi tıklanarak süzen özet kutuları eklendi (Toplam yazılım, Yasaklı, Birden fazla sürüm, Tek bilgisayarda kurulu).\n- **Envanter Tarama:** AD bilgisayarları ekranındaki gibi üst özet kutuları eklendi (Toplam cihaz, Çevrimiçi, Çevrimdışı, Ajanlı, Ajansız); kutulara tıklayarak tablo süzülüyor.\n- **Ayarlar › Kullanıcılar ve roller:** liste artık bir tablo olarak gösteriliyor (kullanıcı, rol, giriş türü, MFA rozetleri); düzenleme alanları satıra tıklayınca açılıyor."
+  "version": "v1.18.3",
+  "url": "https://github.com/yuunal/ny/releases/download/vv1.18.3/NetworkYonetimi-Setup-v1.18.3.exe",
+  "sha256": "bc36762be48ed674eb01765c9dae8879a88f7a7328b40b65a4348f5d8d42c6da",
+  "notes": "Sürüm v1.18.3 yayınlandı. Ayrıntılar için README.md dosyasına bakın."
 }
