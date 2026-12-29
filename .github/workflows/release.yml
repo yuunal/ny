@@ -62,11 +62,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${{ steps.ver.outputs.tag }}" \
-            "dist/NetworkYonetimi-Setup-${{ steps.ver.outputs.ver }}.exe" \
-            "dist/NetworkYonetimiAjan.exe#NetworkYonetimiAjan-${{ steps.ver.outputs.ver }}.exe" \
-            --title "Network Yönetimi ${{ steps.ver.outputs.ver }}" \
-            --notes-file /tmp/notes.md
+          TAG="${{ steps.ver.outputs.tag }}"
+          AJAN="dist/NetworkYonetimiAjan.exe#NetworkYonetimiAjan-${{ steps.ver.outputs.ver }}.exe"
+          SETUP="dist/NetworkYonetimi-Setup-${{ steps.ver.outputs.ver }}.exe"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            # Etiket/sürüm GitHub web panelinden elle de oluşturulmuş olabilir (ör. "Draft a new release").
+            # Böyle bir durumda hata vermek yerine mevcut sürüme dosyaları ekleyip notları güncelliyoruz.
+            echo "Release $TAG zaten var, dosyalar ekleniyor/güncelleniyor."
+            gh release upload "$TAG" "$SETUP" "$AJAN" --clobber
+            gh release edit "$TAG" --title "Network Yönetimi ${{ steps.ver.outputs.ver }}" --notes-file /tmp/notes.md
+          else
+            gh release create "$TAG" "$SETUP" "$AJAN" \
+              --title "Network Yönetimi ${{ steps.ver.outputs.ver }}" \
+              --notes-file /tmp/notes.md
+          fi
 
       - name: surum.json güncelle ve main'e gönder
         env:
