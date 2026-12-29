@@ -28,6 +28,7 @@ type ADCfg struct {
 	InsecureTLS  bool   `json:"insecure_tls"`  // sertifika doğrulamasını atla
 	BindDN       string `json:"bind_dn"`       // servis hesabı: svc-ldap@firma.local veya tam DN
 	BaseDN       string `json:"base_dn"`       // DC=firma,DC=local
+	OU           string `json:"ou"`            // yalnızca bu OU'dan aktar: "Kullanicilar" ya da tam yol "OU=Kullanicilar,DC=firma,DC=local"; boşsa Base DN'in tamamı
 	AdminGroup   string `json:"admin_group"`   // bu gruptakiler yönetici
 	ViewerGroup  string `json:"viewer_group"`  // bu gruptakiler izleyici
 	StaleDays    int    `json:"stale_days"`    // bilgisayar bu kadar gündür oturum açmadıysa "eski"
@@ -267,8 +268,22 @@ func ouOf(dn string) string {
 	return strings.Join(ou, "/")
 }
 
+// adSearchBase: "Yalnızca bu OU'dan aktar" ayarına göre arama kökünü belirler.
+// Boşsa Base DN'in tamamı taranır (alt OU'lar zaten ScopeWholeSubtree ile dahildir).
+func adSearchBase(c ADCfg) string {
+	ou := strings.TrimSpace(c.OU)
+	if ou == "" {
+		return c.BaseDN
+	}
+	if strings.Contains(ou, "=") {
+		return ou
+	}
+	return "OU=" + ou + "," + c.BaseDN
+}
+
 func (a *App) adSync() (int, error) {
 	c := a.adCfg()
+	base := adSearchBase(c)
 	l, err := a.adServiceConn(c)
 	if err == nil {
 		defer l.Close()
@@ -277,7 +292,7 @@ func (a *App) adSync() (int, error) {
 	var users []ADUser
 	if err == nil {
 		var r *ldap.SearchResult
-		r, err = l.SearchWithPaging(ldap.NewSearchRequest(c.BaseDN, ldap.ScopeWholeSubtree, ldap.NeverDerefAliases, 0, 60, false,
+		r, err = l.SearchWithPaging(ldap.NewSearchRequest(base, ldap.ScopeWholeSubtree, ldap.NeverDerefAliases, 0, 60, false,
 			"(&(objectCategory=computer)(objectClass=computer))",
 			[]string{"cn", "dNSHostName", "operatingSystem", "operatingSystemVersion", "lastLogonTimestamp", "whenCreated", "userAccountControl", "description", "distinguishedName"}, nil), 500)
 		if r != nil {
@@ -289,7 +304,7 @@ func (a *App) adSync() (int, error) {
 			}
 		}
 		var ur *ldap.SearchResult
-		ur, uerr := l.SearchWithPaging(ldap.NewSearchRequest(c.BaseDN, ldap.ScopeWholeSubtree, ldap.NeverDerefAliases, 0, 60, false,
+		ur, uerr := l.SearchWithPaging(ldap.NewSearchRequest(base, ldap.ScopeWholeSubtree, ldap.NeverDerefAliases, 0, 60, false,
 			"(&(objectCategory=person)(objectClass=user))",
 			[]string{"sAMAccountName", "displayName", "cn", "mail", "userAccountControl"}, nil), 1000)
 		if ur != nil {
@@ -340,7 +355,7 @@ func (s *Server) adSettingsPut(w http.ResponseWriter, r *http.Request, u *User) 
 		return
 	}
 	c := in.Cfg
-	c.Host, c.BindDN, c.BaseDN = strings.TrimSpace(c.Host), strings.TrimSpace(c.BindDN), strings.TrimSpace(c.BaseDN)
+	c.Host, c.BindDN, c.BaseDN, c.OU = strings.TrimSpace(c.Host), strings.TrimSpace(c.BindDN), strings.TrimSpace(c.BaseDN), strings.TrimSpace(c.OU)
 	if c.TLS != "ldaps" && c.TLS != "starttls" && c.TLS != "none" {
 		c.TLS = "ldaps"
 	}
@@ -348,8 +363,12 @@ func (s *Server) adSettingsPut(w http.ResponseWriter, r *http.Request, u *User) 
 		errOut(w, 400, "port veya gün değeri geçersiz")
 		return
 	}
-	if len(c.Host) > 253 || len(c.BindDN) > 300 || len(c.BaseDN) > 300 || len(c.AdminGroup) > 300 || len(c.ViewerGroup) > 300 || len(in.Pass) > 256 {
+	if len(c.Host) > 253 || len(c.BindDN) > 300 || len(c.BaseDN) > 300 || len(c.OU) > 300 || len(c.AdminGroup) > 300 || len(c.ViewerGroup) > 300 || len(in.Pass) > 256 {
 		errOut(w, 400, "alan çok uzun")
+		return
+	}
+	if !noCRLF(c.OU) {
+		errOut(w, 400, "OU alanı geçersiz karakter içeriyor")
 		return
 	}
 	if (c.Enabled || c.SyncEnabled) && (c.Host == "" || c.BaseDN == "" || c.BindDN == "") {

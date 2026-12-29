@@ -61,6 +61,7 @@ type PhishCampaign struct {
 	TemplateID string         `json:"template_id"`
 	Category   string         `json:"category"`
 	FromName   string         `json:"from_name"`
+	FromEmail  string         `json:"from_email,omitempty"` // boşsa Ayarlar › Uyarılar SMTP adresi kullanılır; simülasyon amacıyla serbestçe yazılabilir
 	Subject    string         `json:"subject"`
 	Body       string         `json:"body"`
 	Landing    string         `json:"landing"`
@@ -227,6 +228,23 @@ func parseTargets(s string) ([]*PhishTarget, error) {
 	return out, nil
 }
 
+// cleanFromEmail: kampanyanın isteğe bağlı "sahte" gönderen e-postasını doğrular.
+// Simülasyon amacıyla gerçek olmayan bir alan adı/adres bilerek kullanılabilir;
+// yalnızca söz dizimi (RFC 5322) ve CRLF olmaması kontrol edilir.
+func cleanFromEmail(s string) (string, error) {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return "", nil
+	}
+	if !noCRLF(s) || len(s) > 200 {
+		return "", errors.New("gönderen e-postası geçersiz")
+	}
+	if _, err := mail.ParseAddress(s); err != nil {
+		return "", errors.New("gönderen e-postası geçersiz")
+	}
+	return s, nil
+}
+
 func phishRender(tpl, isim, link string) string {
 	r := strings.NewReplacer("{{isim}}", html.EscapeString(isim), "{{link}}", link)
 	return r.Replace(tpl)
@@ -234,15 +252,18 @@ func phishRender(tpl, isim, link string) string {
 
 // sendMailAs: alertCfg'deki SMTP sunucu/kimlik ayarlarını kullanarak, farklı bir
 // görünen ad ve tek bir alıcıya HTML e-posta gönderir (oltalama simülasyonu için).
-func (a *App) sendMailAs(cfg AlertCfg, fromName, to, subject, htmlBody string) error {
+// fromEmail boş değilse (simülasyonun kendi "sahte" gönderen adresi), Ayarlar › Uyarılar'daki
+// SMTP adresi yerine o kullanılır — hem zarf (MAIL FROM) hem de From başlığında.
+func (a *App) sendMailAs(cfg AlertCfg, fromName, fromEmail, to, subject, htmlBody string) error {
 	e := cfg.Email
 	if e.Host == "" {
 		return errors.New("SMTP sunucusu yapılandırılmamış")
 	}
-	if !noCRLF(to) || !noCRLF(e.Host) || !noCRLF(subject) || !noCRLF(fromName) {
+	if !noCRLF(to) || !noCRLF(e.Host) || !noCRLF(subject) || !noCRLF(fromName) || !noCRLF(fromEmail) {
 		return errors.New("geçersiz karakter")
 	}
-	fromAddr, err := mail.ParseAddress(e.From)
+	fromRaw := firstNonEmpty(strings.TrimSpace(fromEmail), e.From)
+	fromAddr, err := mail.ParseAddress(fromRaw)
 	if err != nil {
 		return errors.New("gönderen adresi geçersiz")
 	}
@@ -334,7 +355,7 @@ func (a *App) phishSend(camp *PhishCampaign) {
 		link := strings.TrimRight(camp.BaseURL, "/") + "/p/l/" + t.Token
 		pixel := strings.TrimRight(camp.BaseURL, "/") + "/p/o/" + t.Token
 		body := phishRender(camp.Body, t.Name, link) + `<img src="` + pixel + `" width="1" height="1" alt="" style="display:none">`
-		err := a.sendMailAs(cfg, fromName, t.Email, camp.Subject, body)
+		err := a.sendMailAs(cfg, fromName, camp.FromEmail, t.Email, camp.Subject, body)
 		ph.mu.Lock()
 		if err != nil {
 			t.SendErr, fail = truncate(err.Error(), 200), fail+1
@@ -354,7 +375,9 @@ func (a *App) phishSend(camp *PhishCampaign) {
 	a.audit(camp.By, "oltalama simülasyonu gönderildi", fmt.Sprintf("%s: %d gönderildi, %d hata", camp.Name, ok, fail))
 }
 
-func (a *App) phishAware(camp *PhishCampaign, which, subj, body, by string) (int, int) {
+// phishAware: hedeflere farkındalık e-postası gönderir. which: "all" | "clicked" | "submitted" | "custom".
+// "custom" ile targetIDs listesindeki hedefler (yalnızca onlar) seçilir — tekil kullanıcı seçimi.
+func (a *App) phishAware(camp *PhishCampaign, which string, targetIDs []string, subj, body, by string) (int, int) {
 	ph := a.ph
 	cfg := a.alertCfg()
 	if subj == "" {
@@ -363,9 +386,13 @@ func (a *App) phishAware(camp *PhishCampaign, which, subj, body, by string) (int
 	if body == "" {
 		body = phishAwareBody
 	}
+	wantIDs := map[string]bool{}
+	for _, id := range targetIDs {
+		wantIDs[id] = true
+	}
 	ok, fail := 0, 0
 	for _, t := range camp.Targets {
-		match := which == "all" || (which == "clicked" && t.ClickedAt != "") || (which == "submitted" && t.SubmittedAt != "")
+		match := which == "all" || (which == "clicked" && t.ClickedAt != "") || (which == "submitted" && t.SubmittedAt != "") || (which == "custom" && wantIDs[t.ID])
 		if !match {
 			continue
 		}
@@ -375,7 +402,7 @@ func (a *App) phishAware(camp *PhishCampaign, which, subj, body, by string) (int
 		if already {
 			continue
 		}
-		err := a.sendMailAs(cfg, "BT Destek Ekibi", t.Email, subj, phishRender(body, t.Name, ""))
+		err := a.sendMailAs(cfg, "BT Destek Ekibi", "", t.Email, subj, phishRender(body, t.Name, ""))
 		ph.mu.Lock()
 		if err != nil {
 			t.AwareErr, fail = truncate(err.Error(), 200), fail+1
@@ -610,6 +637,7 @@ func (s *Server) phishCampaignCreate(w http.ResponseWriter, r *http.Request, u *
 		Body       string `json:"body"`
 		Landing    string `json:"landing"`
 		FromName   string `json:"from_name"`
+		FromEmail  string `json:"from_email"`
 		BaseURL    string `json:"base_url"`
 		Targets    string `json:"targets"`
 	}
@@ -635,6 +663,11 @@ func (s *Server) phishCampaignCreate(w http.ResponseWriter, r *http.Request, u *
 		errOut(w, 400, err.Error())
 		return
 	}
+	fromEmail, ferr := cleanFromEmail(in.FromEmail)
+	if ferr != nil {
+		errOut(w, 400, ferr.Error())
+		return
+	}
 	name := cleanStr(in.Name, 100)
 	if name == "" {
 		name = tpl.Name + " · " + today()
@@ -657,7 +690,7 @@ func (s *Server) phishCampaignCreate(w http.ResponseWriter, r *http.Request, u *
 	if from == "" {
 		from = tpl.FromName
 	}
-	c := &PhishCampaign{ID: randHex(6), Name: name, TemplateID: tpl.ID, Category: tpl.Category, FromName: from, Subject: subj, Body: body, Landing: land,
+	c := &PhishCampaign{ID: randHex(6), Name: name, TemplateID: tpl.ID, Category: tpl.Category, FromName: from, FromEmail: fromEmail, Subject: subj, Body: body, Landing: land,
 		BaseURL: strings.TrimRight(in.BaseURL, "/"), Created: nowISO(), Status: "taslak", By: u.Name, Targets: targets}
 	ph.mu.Lock()
 	ph.Campaigns = append(ph.Campaigns, c)
@@ -673,14 +706,15 @@ func (s *Server) phishCampaignCreate(w http.ResponseWriter, r *http.Request, u *
 // gönderim başladıktan sonra hedef/izleme bütünlüğünü bozmamak için içerik sabitlenir.
 func (s *Server) phishCampaignUpdate(w http.ResponseWriter, r *http.Request, u *User) {
 	var in struct {
-		ID       string `json:"id"`
-		Name     string `json:"name"`
-		Subject  string `json:"subject"`
-		Body     string `json:"body"`
-		Landing  string `json:"landing"`
-		FromName string `json:"from_name"`
-		BaseURL  string `json:"base_url"`
-		Targets  string `json:"targets"`
+		ID        string `json:"id"`
+		Name      string `json:"name"`
+		Subject   string `json:"subject"`
+		Body      string `json:"body"`
+		Landing   string `json:"landing"`
+		FromName  string `json:"from_name"`
+		FromEmail string `json:"from_email"`
+		BaseURL   string `json:"base_url"`
+		Targets   string `json:"targets"`
 	}
 	if readJSON(r, &in) != nil {
 		errOut(w, 400, "geçersiz istek")
@@ -708,6 +742,11 @@ func (s *Server) phishCampaignUpdate(w http.ResponseWriter, r *http.Request, u *
 		errOut(w, 400, err.Error())
 		return
 	}
+	fromEmail, ferr := cleanFromEmail(in.FromEmail)
+	if ferr != nil {
+		errOut(w, 400, ferr.Error())
+		return
+	}
 	pu, err := url.Parse(strings.TrimSpace(in.BaseURL))
 	if err != nil || (pu.Scheme != "http" && pu.Scheme != "https") || pu.Host == "" {
 		errOut(w, 400, "geçerli bir temel adres girin (https://...)")
@@ -718,7 +757,7 @@ func (s *Server) phishCampaignUpdate(w http.ResponseWriter, r *http.Request, u *
 		name = c.Name
 	}
 	ph.mu.Lock()
-	c.Name, c.FromName, c.Subject, c.Body, c.Landing = name, cleanStr(in.FromName, 80), cleanStr(in.Subject, 300), in.Body, in.Landing
+	c.Name, c.FromName, c.FromEmail, c.Subject, c.Body, c.Landing = name, cleanStr(in.FromName, 80), fromEmail, cleanStr(in.Subject, 300), in.Body, in.Landing
 	c.BaseURL, c.Targets = strings.TrimRight(in.BaseURL, "/"), targets
 	ph.dirty = true
 	ph.reindex()
@@ -758,13 +797,24 @@ func (s *Server) phishCampaignStart(w http.ResponseWriter, r *http.Request, u *U
 }
 
 func (s *Server) phishCampaignAware(w http.ResponseWriter, r *http.Request, u *User) {
-	var in struct{ ID, Which, Subject, Body string }
+	var in struct {
+		ID, Which, Subject, Body string
+		TargetIDs                []string
+	}
 	if readJSON(r, &in) != nil {
 		errOut(w, 400, "geçersiz istek")
 		return
 	}
-	if in.Which != "clicked" && in.Which != "submitted" && in.Which != "all" {
+	if in.Which != "clicked" && in.Which != "submitted" && in.Which != "all" && in.Which != "custom" {
 		in.Which = "clicked"
+	}
+	if len(in.TargetIDs) > 2000 {
+		errOut(w, 400, "hedef listesi çok uzun")
+		return
+	}
+	if in.Which == "custom" && len(in.TargetIDs) == 0 {
+		errOut(w, 400, "en az bir hedef seçin")
+		return
 	}
 	ph := s.app.ph
 	ph.mu.Lock()
@@ -779,7 +829,7 @@ func (s *Server) phishCampaignAware(w http.ResponseWriter, r *http.Request, u *U
 		errOut(w, 404, "kampanya yok")
 		return
 	}
-	ok, fail := s.app.phishAware(c, in.Which, cleanStr(in.Subject, 300), in.Body, u.Name)
+	ok, fail := s.app.phishAware(c, in.Which, in.TargetIDs, cleanStr(in.Subject, 300), in.Body, u.Name)
 	jsonOut(w, 200, map[string]any{"ok": true, "sent": ok, "failed": fail})
 }
 

@@ -100,9 +100,10 @@ aside#panel h4{margin:0 0 2px;font-size:15px}
 .f label{display:block;color:var(--mut);font-size:11.5px;margin:10px 0 3px}.f input,.f select,.f textarea{width:100%}
 .x{float:right;cursor:pointer;color:var(--mut);font-size:18px;line-height:1;background:none;border:0}
 /* ayarlar */
-.tabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:14px}
-.tabs a{padding:7px 12px;color:#aab1ba;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;text-decoration:none}
-.tabs a.on{color:#fff;border-bottom-color:var(--orange)}
+.tabs{display:flex;gap:3px;flex-wrap:wrap;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:4px;margin-bottom:14px}
+.tabs a{padding:6px 13px;color:var(--mut);cursor:pointer;border-radius:7px;text-decoration:none;white-space:nowrap;line-height:1.4}
+.tabs a:hover{color:var(--ink)}
+.tabs a.on{color:var(--ink);background:var(--panel);box-shadow:0 1px 2px #0003;font-weight:600}
 .frm{display:grid;grid-template-columns:210px minmax(0,460px);gap:10px 14px;align-items:center;margin:8px 0}
 .frm label{color:var(--mut)}.frm .help{grid-column:2;color:var(--dim);font-size:11.5px;margin-top:-6px}
 .frm input[type=text],.frm input[type=number],.frm input[type=password],.frm textarea,.frm select{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:6px 9px;width:100%}
@@ -684,9 +685,10 @@ async function drawVuln(c){
   const open=V.findings.filter(f=>f.status==="open"),cnt=[0,0,0,0,0];open.forEach(f=>cnt[f.sev]++);
   const st=V.state||{},last=(V.scans||[]).slice(-1)[0];
   c.innerHTML=head("Açık tarama","ağ taramasından bağımsız zafiyet ve yanlış yapılandırma taraması",`<a class="btn" href="/api/vuln/export">CSV indir</a>`)+
-  `<div class="svc">${[4,3,2,1,0].map(s=>`<div class="c s${s}${VF.sev===String(s)?" on":""}" data-s="${s}"><b>${cnt[s]}</b><small>${SEVN[s]}</small></div>`).join("")}</div>
+  `<div class="tabs">${[["sum","Özet"],["find","Bulgular"],["dev","Cihazlar"],["ports","Açık portlar"],["svc","Servisler"],["comp","Uyumluluk"],["wifi","Kablosuz"],["webpt","Web pentest"],["fwpt","Güvenlik duvarı pentest"],["wifipt","Wifi Ağı pentest"],["dbpt","SQL DB pentest"],["usb","Harici aygıtlar"],["scan","Tarama"],["report","Rapor"]].map(([k,t])=>`<a data-t="${k}" class="${VT===k?"on":""}">${t}</a>`).join("")}</div>
+  <div class="svc">${[4,3,2,1,0].map(s=>`<div class="c s${s}${VF.sev===String(s)?" on":""}" data-s="${s}"><b>${cnt[s]}</b><small>${SEVN[s]}</small></div>`).join("")}</div>
   <div id="vrun"></div>
-  <div class="tabs">${[["sum","Özet"],["find","Bulgular"],["dev","Cihazlar"],["ports","Açık portlar"],["svc","Servisler"],["comp","Uyumluluk"],["wifi","Kablosuz"],["webpt","Web pentest"],["fwpt","Güvenlik duvarı pentest"],["wifipt","Wifi Ağı pentest"],["dbpt","SQL DB pentest"],["usb","Harici aygıtlar"],["scan","Tarama"],["report","Rapor"]].map(([k,t])=>`<a data-t="${k}" class="${VT===k?"on":""}">${t}</a>`).join("")}</div><div id="vb"></div>`;
+  <div id="vb"></div>`;
   $$(".svc .c").forEach(x=>x.onclick=()=>{VF.sev=VF.sev===x.dataset.s?"":x.dataset.s;VT="find";drawVuln(c)});
   $$(".tabs a[data-t]").forEach(a=>a.onclick=()=>{VT=a.dataset.t;drawVuln(c)});
   vRun();
@@ -1094,6 +1096,7 @@ function phNewModal(c,edit){
   const body=`<label>Şablon</label><select id="pf-t">${opts}</select>
    <label>Simülasyon adı</label><input id="pf-n" value="${esc(edit?.name||"")}" placeholder="örn. Aralık 2026 BT farkındalık testi">
    <label>Gönderen adı</label><input id="pf-from" value="${esc(d0.from_name||"")}">
+   <label>Gönderen e-postası (boşsa Ayarlar › Uyarılar'daki SMTP adresi kullanılır — simülasyon için herhangi bir adres yazılabilir)</label><input id="pf-frome" value="${esc(d0.from_email||"")}" placeholder="bt-destek@leventkimya-destek.com">
    <label>Konu</label><input id="pf-subj" value="${esc(d0.subject||"")}">
    <label>E-posta içeriği (HTML, örnek — değiştirilebilir; {{isim}} ve {{link}} yer tutucuları kullanılabilir)</label><textarea id="pf-body" rows="6" style="font-family:monospace;font-size:12px">${esc(d0.body||"")}</textarea>
    <label>Sahte sayfa (HTML, örnek — değiştirilebilir)</label><textarea id="pf-land" rows="6" style="font-family:monospace;font-size:12px">${esc(d0.landing||"")}</textarea>
@@ -1101,7 +1104,7 @@ function phNewModal(c,edit){
    <label style="display:flex;align-items:center;justify-content:space-between">Hedef alıcılar (her satıra bir tane: "Ad Soyad &lt;eposta&gt;" ya da yalnızca e-posta) <button type="button" class="btn" id="pf-ad" style="margin:0">AD kullanıcılarından seç</button></label>
    <textarea id="pf-tg" rows="6" placeholder="Ahmet Yılmaz <ahmet@firma.com>&#10;mehmet@firma.com">${esc(edit?phTargetsText(edit.targets):"")}</textarea>`;
   const o=modal(edit?"Simülasyonu düzenle":"Yeni oltalama simülasyonu",body,edit?"Kaydet":"Oluştur",async o=>{
-    const payload={id:edit?.id,name:mv(o,"pf-n"),template_id:o.querySelector("#pf-t").value,from_name:mv(o,"pf-from"),subject:mv(o,"pf-subj"),body:o.querySelector("#pf-body").value,landing:o.querySelector("#pf-land").value,base_url:mv(o,"pf-base"),targets:o.querySelector("#pf-tg").value};
+    const payload={id:edit?.id,name:mv(o,"pf-n"),template_id:o.querySelector("#pf-t").value,from_name:mv(o,"pf-from"),from_email:mv(o,"pf-frome"),subject:mv(o,"pf-subj"),body:o.querySelector("#pf-body").value,landing:o.querySelector("#pf-land").value,base_url:mv(o,"pf-base"),targets:o.querySelector("#pf-tg").value};
     const r=await J(edit?"PUT":"POST","/api/phish/campaign",payload).then(r=>r.json());
     if(!r.ok)return r.error||"hata";
     PHID=edit?edit.id:r.id;PHV="detail";drawPhish($("#content"));return true;
@@ -1112,16 +1115,17 @@ function phNewModal(c,edit){
 async function phAdPicker(ta){
   const users=await fetch("/api/ad/users").then(r=>r.json()).catch(()=>[]);
   if(!users.length){modal("AD kullanıcıları","<p>E-postası olan, etkin bir AD kullanıcısı bulunamadı. Ayarlar › Active Directory bölümünde eşitlemeyi çalıştırın.</p>","Tamam",async()=>true);return}
-  const body=`<input id="pf-adq" placeholder="Ara…" style="margin-bottom:8px">
-   <div style="max-height:320px;overflow:auto">${users.map((u,i)=>`<label style="display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)" data-s="${esc((u.name+" "+u.sam+" "+u.mail).toLowerCase())}"><input type="checkbox" value="${i}"> <span>${esc(u.name||u.sam)} <small style="color:var(--mut)">${esc(u.mail)}</small></span></label>`).join("")}</div>`;
+  const body=`<div style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><input id="pf-adq" placeholder="Ara…" style="flex:1"><label style="display:flex;gap:6px;align-items:center;white-space:nowrap"><input type="checkbox" id="pf-adall"> Tümünü seç</label></div>
+   <div style="max-height:320px;overflow:auto">${users.map((u,i)=>`<label style="display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)" data-s="${esc((u.name+" "+u.sam+" "+u.mail).toLowerCase())}"><input type="checkbox" value="${i}" class="pf-adu"> <span>${esc(u.name||u.sam)} <small style="color:var(--mut)">${esc(u.mail)}</small></span></label>`).join("")}</div>`;
   const o=modal("AD kullanıcılarından hedef seç",body,"Seçilenleri ekle",async o=>{
-    const picked=[...o.querySelectorAll('input[type=checkbox]:checked')].map(x=>users[+x.value]);
+    const picked=[...o.querySelectorAll('input.pf-adu:checked')].map(x=>users[+x.value]);
     if(!picked.length)return "en az bir kullanıcı seçin";
     const lines=picked.map(u=>`${u.name||u.sam} <${u.mail}>`);
     ta.value=(ta.value.trim()?ta.value.trim()+"\n":"")+lines.join("\n");
     return true;
   },true);
-  o.querySelector("#pf-adq").oninput=e=>{const q=e.target.value.toLowerCase();o.querySelectorAll('[data-s]').forEach(l=>l.style.display=l.dataset.s.includes(q)?"":"none")};
+  o.querySelector("#pf-adq").oninput=e=>{const q=e.target.value.toLowerCase();o.querySelectorAll('[data-s]').forEach(l=>l.style.display=l.dataset.s.includes(q)?"":"none");o.querySelector("#pf-adall").checked=false};
+  o.querySelector("#pf-adall").onchange=e=>{o.querySelectorAll('[data-s]').forEach(l=>{if(l.style.display!=="none")l.querySelector(".pf-adu").checked=e.target.checked})};
 }
 async function phDetail(c){
   c.innerHTML='<div class="empty">yükleniyor…</div>';
@@ -1144,14 +1148,19 @@ async function phDetail(c){
   if($("#phEdit"))$("#phEdit").onclick=()=>phNewModal(c,x);
   if($("#phDel"))$("#phDel").onclick=async()=>{if(!confirm("Bu simülasyon silinsin mi?"))return;await J("DELETE","/api/phish/campaign?id="+x.id);PHV="list";PHID=null;drawPhish(c)};
   if($("#phAware"))$("#phAware").onclick=()=>{
-    const body=`<label>Kime gönderilsin</label><select id="aw-w"><option value="clicked">Yalnızca bağlantıya tıklayanlara</option><option value="submitted">Yalnızca veri girenlere</option><option value="all">Tüm hedeflere</option></select>
+    const body=`<label>Kime gönderilsin</label><select id="aw-w"><option value="clicked">Yalnızca bağlantıya tıklayanlara</option><option value="submitted">Yalnızca veri girenlere</option><option value="all">Tüm hedeflere</option><option value="custom">Seçili hedefler…</option></select>
+     <div id="aw-pick" style="display:none;max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px;margin-top:6px">${x.targets.map(t=>`<label style="display:flex;gap:8px;align-items:center;padding:3px 0"><input type="checkbox" class="aw-t" value="${esc(t.id)}"> <span>${esc(t.name)} <small style="color:var(--mut)">${esc(t.email)}</small></span></label>`).join("")}</div>
      <label>Konu</label><input id="aw-s" value="${esc(phishAwareSubjectJS)}">
      <label>İçerik (HTML)</label><textarea id="aw-b" rows="8" style="font-family:monospace;font-size:12px">${esc(phishAwareBodyJS)}</textarea>`;
-    modal("Farkındalık e-postası gönder",body,"Gönder",async o=>{
-      const r=await J("POST","/api/phish/campaign/aware",{ID:x.id,Which:o.querySelector("#aw-w").value,Subject:mv(o,"aw-s"),Body:o.querySelector("#aw-b").value}).then(r=>r.json());
+    const o=modal("Farkındalık e-postası gönder",body,"Gönder",async o=>{
+      const which=o.querySelector("#aw-w").value;
+      const ids=which==="custom"?[...o.querySelectorAll(".aw-t:checked")].map(x=>x.value):[];
+      if(which==="custom"&&!ids.length)return "en az bir hedef seçin";
+      const r=await J("POST","/api/phish/campaign/aware",{ID:x.id,Which:which,TargetIDs:ids,Subject:mv(o,"aw-s"),Body:o.querySelector("#aw-b").value}).then(r=>r.json());
       if(!r.ok)return r.error||"hata";
       drawPhish(c);return true;
     },true);
+    o.querySelector("#aw-w").onchange=e=>{o.querySelector("#aw-pick").style.display=e.target.value==="custom"?"":"none"};
   };
 }
 function phTplList(c){
@@ -2111,13 +2120,15 @@ async function setAD(T){
   const ck=(id,v,t)=>`<label style="color:var(--ink)"><input type="checkbox" id="${id}"${v?" checked":""}> ${t}</label>`;
   T.innerHTML=`<div class="card"><h3>Active Directory / LDAP</h3><p class="hint">Alan denetleyicisine salt okunur bir servis hesabıyla bağlanır. AD ile girişte parola yalnızca AD'ye gönderilir, bu sunucuda saklanmaz. Rol, kullanıcının AD grup üyeliğinden gelir (iç içe gruplar dahil).</p>
   <div class="frm"><label>Sunucu (DC)</label><input id="ad_h" value="${esc(c.host)}" placeholder="dc01.firma.local"><label>Bağlantı</label><select id="ad_t"><option value="ldaps">LDAPS (636, önerilir)</option><option value="starttls">STARTTLS (389)</option><option value="none">Şifresiz (389, önerilmez)</option></select><label>Port</label><input type="number" id="ad_p" value="${c.port}"><label>Sertifika</label>${ck("ad_i",c.insecure_tls,"Doğrulamayı atla (kendinden imzalı sertifika)")}
-  <label>Servis hesabı</label><input id="ad_b" value="${esc(c.bind_dn)}" placeholder="svc-ldap@firma.local" autocomplete="off"><label>Parola</label><input id="ad_w" type="password" autocomplete="new-password" placeholder="${r.pass_set?"kayıtlı (değiştirmek için yazın)":""}"><label>Base DN</label><input id="ad_d" value="${esc(c.base_dn)}" placeholder="DC=firma,DC=local"></div></div>
+  <label>Servis hesabı</label><input id="ad_b" value="${esc(c.bind_dn)}" placeholder="svc-ldap@firma.local" autocomplete="off"><label>Parola</label><input id="ad_w" type="password" autocomplete="new-password" placeholder="${r.pass_set?"kayıtlı (değiştirmek için yazın)":""}"><label>Base DN</label><input id="ad_d" value="${esc(c.base_dn)}" placeholder="DC=firma,DC=local">
+  <label>Yalnızca bu OU'dan aktar</label><input id="ad_ou" value="${esc(c.ou)}" placeholder="Kullanicilar"></div>
+  <p class="hint" style="margin-top:6px">OU adı veya tam yolu (örn. <code>OU=Kullanicilar,DC=firma,DC=local</code>). Alt OU'lar dahildir; boşsa Base DN'in tamamından (tüm bilgisayar ve kullanıcılar) aktarılır.</p></div>
   <div class="card"><h3>AD ile giriş</h3><div class="frm"><label>Açık</label>${ck("ad_e",c.enabled,"AD kullanıcıları bu arayüze girebilsin")}<label>Yönetici grubu</label><input id="ad_ag" value="${esc(c.admin_group)}" placeholder="NY-Yoneticiler (ad ya da tam DN)"><label>İzleyici grubu</label><input id="ad_vg" value="${esc(c.viewer_group)}" placeholder="NY-Izleyiciler"></div><p class="hint" style="margin-top:8px">Bu gruplardan birinde olmayan AD kullanıcıları giremez. Yerel hesaplar (ör. admin) çalışmaya devam eder; aynı adlı bir AD kullanıcısı yerel hesabın yerine geçemez.</p></div>
   <div class="card"><h3>Bilgisayar listesi</h3><div class="frm"><label>Eşitleme</label>${ck("ad_s",c.sync_enabled,"AD bilgisayar hesaplarını 6 saatte bir çek")}<label>Eski sayılma süresi (gün)</label><input type="number" id="ad_sd" value="${c.stale_days}"></div><p class="hint" style="margin-top:8px">Sonuçları "AD bilgisayarları" ekranında görürsünüz: envanterle eşleşme, işletim sistemi, OU, son oturum.</p></div>
   <div class="sticky"><button class="btn pri" id="adsv">Kaydet</button> <button class="btn" id="adts">Bağlantıyı dene</button> <button class="btn" id="adsy">Bilgisayarları şimdi çek</button> <span class="msg" id="adm"></span></div>`;
   $("#ad_t").value=c.tls||"ldaps";
   const say=(t,ok)=>{$("#adm").textContent=t;$("#adm").className="msg "+(ok?"ok":"er")};
-  const body=()=>({cfg:{enabled:$("#ad_e").checked,sync_enabled:$("#ad_s").checked,host:$("#ad_h").value,port:+$("#ad_p").value,tls:$("#ad_t").value,insecure_tls:$("#ad_i").checked,bind_dn:$("#ad_b").value,base_dn:$("#ad_d").value,admin_group:$("#ad_ag").value,viewer_group:$("#ad_vg").value,stale_days:+$("#ad_sd").value},pass:$("#ad_w").value});
+  const body=()=>({cfg:{enabled:$("#ad_e").checked,sync_enabled:$("#ad_s").checked,host:$("#ad_h").value,port:+$("#ad_p").value,tls:$("#ad_t").value,insecure_tls:$("#ad_i").checked,bind_dn:$("#ad_b").value,base_dn:$("#ad_d").value,ou:$("#ad_ou").value,admin_group:$("#ad_ag").value,viewer_group:$("#ad_vg").value,stale_days:+$("#ad_sd").value},pass:$("#ad_w").value});
   const save=async()=>{const x=await(await J("PUT","/api/ad/settings",body())).json();if(!x.ok)say(x.error,0);else $("#ad_w").value="";return x.ok};
   $("#adsv").onclick=async()=>{if(await save())say("Kaydedildi",1)};
   $("#adts").onclick=async()=>{if(!await save())return;say("deneniyor…",1);const x=await(await J("POST","/api/ad/test")).json();say(x.ok?x.msg:x.error,x.ok)};
