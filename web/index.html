@@ -7,7 +7,7 @@
 :root{--bg:#14171b;--side:#181b20;--panel:#1d2126;--panel2:#22272d;--line:#2b3037;--ink:#dde1e6;--mut:#8a919b;--dim:#5d646e;
 --teal:#0f6e72;--teal2:#14878c;--line1:#58b4a5;--orange:#e39058;--blue:#6e90d9;--red:#e5675d;--green:#58b47c;--amber:#d9a441}
 [data-theme=light]{--bg:#eef1f4;--side:#fff;--panel:#fff;--panel2:#f5f7f9;--line:#d6dce2;--ink:#1c232b;--mut:#56626f;--dim:#8793a0;--teal:#0f6e72;--teal2:#14878c;--line1:#2a8f86;--orange:#d2691c;--blue:#3d63c4;--red:#c8372d;--green:#2c8a52;--amber:#b57d12}
-[data-theme=light] nav.side a.on{background:#e6edf1;color:#111}[data-theme=light] .tabs a.on{color:#111}[data-theme=light] #content input[type=date],[data-theme=light] #content input[type=time]{color-scheme:light}[data-theme=light] .btn.pri{color:#fff}
+[data-theme=light] nav.side a.on{background:#e6edf1;color:#111}[data-theme=light] #content input[type=date],[data-theme=light] #content input[type=time]{color-scheme:light}[data-theme=light] .btn.pri{color:#fff}
 [data-theme=light] input,[data-theme=light] select,[data-theme=light] textarea{background:#fff}
 [data-theme=light] .lg .ln{fill:#1c232b}
 [data-theme=light] .btn:hover{border-color:#aeb8c2;background:#e9eef2}
@@ -100,10 +100,10 @@ aside#panel h4{margin:0 0 2px;font-size:15px}
 .f label{display:block;color:var(--mut);font-size:11.5px;margin:10px 0 3px}.f input,.f select,.f textarea{width:100%}
 .x{float:right;cursor:pointer;color:var(--mut);font-size:18px;line-height:1;background:none;border:0}
 /* ayarlar */
-.tabs{display:flex;gap:3px;flex-wrap:wrap;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:4px;margin-bottom:14px}
-.tabs a{padding:6px 13px;color:var(--mut);cursor:pointer;border-radius:7px;text-decoration:none;white-space:nowrap;line-height:1.4}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tabs a{padding:7px 14px;color:var(--mut);cursor:pointer;border-radius:8px;text-decoration:none;white-space:nowrap;line-height:1.4;border:1px solid transparent}
 .tabs a:hover{color:var(--ink)}
-.tabs a.on{color:var(--ink);background:var(--panel);box-shadow:0 1px 2px #0003;font-weight:600}
+.tabs a.on{color:var(--teal2);background:var(--panel);border:1px solid var(--teal2);font-weight:600}
 .frm{display:grid;grid-template-columns:210px minmax(0,460px);gap:10px 14px;align-items:center;margin:8px 0}
 .frm label{color:var(--mut)}.frm .help{grid-column:2;color:var(--dim);font-size:11.5px;margin-top:-6px}
 .frm input[type=text],.frm input[type=number],.frm input[type=password],.frm textarea,.frm select{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:6px 9px;width:100%}

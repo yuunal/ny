@@ -41,6 +41,9 @@ Kaldırma: `NetworkYonetimiAjan.exe /uninstall /S`. Elle deneme: `/CONSOLE` (hiz
 - Ajan verisi: `%ProgramData%\NetworkYonetimiAjan` (agent.json, agent.log).
 
 
+## 1.18.5 (Sekme tasarımı: etkin sekme kutu/çerçeve ile vurgulanıyor)
+- Uygulama genelindeki tüm sekmeler (Ayarlar, Yazılım Yönetimi, Yama Yönetimi, Trafik, Envanter Takibi, Oturumlar, Açık tarama, VPN, AD bilgisayarı paneli vb.) yeniden tasarlandı: etkin sekme artık teal renkli bir çerçeve/kutu ile vurgulanıyor, pasif sekmeler düz metin olarak görünüyor.
+
 ## 1.18.4 (Alt ağlar Ayarlar'a taşındı, Ajanlar/Uyarılar/Trafik'te süzme kutuları)
 - **Alt ağlar:** sol menüden kaldırıldı; Ayarlar › "DNS ve ağlar" sekmesinin yanına yeni bir "Alt ağlar" sekmesi olarak taşındı.
 - **Ajanlar:** üstte AD bilgisayarlarındaki gibi tıklanarak süzen özet kutuları eklendi (toplam, çevrimiçi, çevrimdışı, eski sürüm).
