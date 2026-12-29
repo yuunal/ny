@@ -20,7 +20,7 @@ on:
         default: "0"
         type: string
       expires:
-        description: "Bitiş tarihi YYYY-MM-DD (boş = süresiz)"
+        description: "Bitiş tarihi YYYY-MM-DD veya GG.AA.YYYY (boş = süresiz)"
         required: false
         default: ""
         type: string
@@ -53,9 +53,15 @@ jobs:
       - name: Lisans üret
         run: |
           set -e
+          EXPIRES="${{ inputs.expires }}"
+          # GG.AA.YYYY veya GG/AA/YYYY yazılmışsa YYYY-MM-DD'ye çevir.
+          if [[ "$EXPIRES" =~ ^([0-9]{1,2})[./]([0-9]{1,2})[./]([0-9]{4})$ ]]; then
+            EXPIRES=$(printf '%04d-%02d-%02d' "${BASH_REMATCH[3]}" "${BASH_REMATCH[2]}" "${BASH_REMATCH[1]}")
+            echo "Bitiş tarihi $EXPIRES olarak yorumlandı."
+          fi
           ARGS=(-key "$RUNNER_TEMP/licensegen-key.txt" -customer "${{ inputs.customer }}" -computers "${{ inputs.computers }}" -out license.lic)
-          if [ -n "${{ inputs.expires }}" ]; then
-            ARGS+=(-expires "${{ inputs.expires }}")
+          if [ -n "$EXPIRES" ]; then
+            ARGS+=(-expires "$EXPIRES")
           fi
           go run ./cmd/licensegen "${ARGS[@]}"
 
