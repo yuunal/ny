@@ -116,8 +116,26 @@ type RPath struct {
 	Steps []string `json:"steps"`
 }
 
+type RWifiHost struct {
+	Host string `json:"host"`
+	IP   string `json:"ip"`
+	SSID string `json:"ssid"`
+	Auth string `json:"auth"`
+	Sig  int    `json:"sig"`
+}
+
+type RWifiSSID struct {
+	SSID   string   `json:"ssid"`
+	Auths  []string `json:"auths"`
+	Agents int      `json:"agents"`
+	Rogue  bool     `json:"rogue"`
+}
+
 type Report struct {
 	At       string            `json:"at"`
+	Wifi     []RWifiHost       `json:"wifi"`
+	WifiNets []RWifiSSID       `json:"wifi_nets"`
+	WifiAdp  int               `json:"wifi_adp"`
 	Score    int               `json:"score"`
 	Grade    string            `json:"grade"`
 	Risk     int               `json:"risk"`
@@ -296,6 +314,7 @@ func (a *App) buildReport(days int) *Report {
 	svcHosts := map[string]map[string]bool{}
 	svcSvcs := map[string]map[string]bool{}
 	hostCtl := map[string]map[string]string{}
+	wifiAgg := map[string]*RWifiSSID{}
 	hostSvcRules := map[string]map[string]bool{}
 	for _, r := range agents {
 		ip := r.Inv.IP
@@ -309,6 +328,29 @@ func (a *App) buildReport(days int) *Report {
 			rp.HardAg++
 		}
 		rp.SvcN += len(r.Svc)
+		if r.Wifi != nil && r.Wifi.HasAdp {
+			rp.WifiAdp++
+			for _, n := range r.Wifi.Nets {
+				if n.Conn {
+					rp.Wifi = append(rp.Wifi, RWifiHost{Host: r.Inv.Hostname, IP: ip, SSID: n.SSID, Auth: n.Auth, Sig: n.Signal})
+				}
+				ag := wifiAgg[n.SSID]
+				if ag == nil {
+					ag = &RWifiSSID{SSID: n.SSID}
+					wifiAgg[n.SSID] = ag
+				}
+				ag.Agents++
+				has := false
+				for _, a := range ag.Auths {
+					if a == n.Auth {
+						has = true
+					}
+				}
+				if !has {
+					ag.Auths = append(ag.Auths, n.Auth)
+				}
+			}
+		}
 		st := ctlStatus(r)
 		hostCtl[ip] = st
 		for id, s := range st {
@@ -497,6 +539,24 @@ func (a *App) buildReport(days int) *Report {
 	}
 	sort.Slice(rp.Cats, func(i, j int) bool { return rp.Cats[i].N > rp.Cats[j].N })
 	sort.Slice(rp.Tactics, func(i, j int) bool { return rp.Tactics[i].N > rp.Tactics[j].N })
+	for _, ag := range wifiAgg {
+		weak, strong := false, false
+		for _, a := range ag.Auths {
+			if a == "open" || a == "wep" {
+				weak = true
+			} else if a == "wpa2" || a == "wpa3" || a == "8021x" || a == "wpa" {
+				strong = true
+			}
+		}
+		ag.Rogue = weak && strong
+		rp.WifiNets = append(rp.WifiNets, *ag)
+	}
+	sort.Slice(rp.WifiNets, func(i, j int) bool {
+		if rp.WifiNets[i].Rogue != rp.WifiNets[j].Rogue {
+			return rp.WifiNets[i].Rogue
+		}
+		return rp.WifiNets[i].Agents > rp.WifiNets[j].Agents
+	})
 	rp.Paths = attackPaths(rp.AllHosts, hostChecks, hostCtl, hostSvcRules)
 	if len(scans) > 15 {
 		scans = scans[len(scans)-15:]
@@ -730,6 +790,11 @@ func (s *Server) vulnReportCSV(w http.ResponseWriter, r *http.Request, _ *User) 
 				}
 				cw.Write([]string{ar.Inv.Hostname, ar.Inv.IP, x.Rule, x.Title, sevNames[x.Sev], x.Svc, x.Disp, x.Note, strings.Join(x.Std, "; "), x.Fix})
 			}
+		}
+	case "wifi":
+		cw.Write([]string{"Bilgisayar", "IP", "Bağlı SSID", "Güvenlik", "Sinyal"})
+		for _, w := range rp.Wifi {
+			cw.Write([]string{w.Host, w.IP, w.SSID, w.Auth, strconv.Itoa(w.Sig)})
 		}
 	case "history":
 		cw.Write([]string{"Tarih", "Kritik", "Yüksek", "Orta", "Düşük", "Hizmet riski", "Uyumsuz kontrol", "Uyumlu kontrol", "Cihaz", "Ajanlı bilgisayar", "Risk (0-100)"})

@@ -429,6 +429,26 @@ var ctlList = []*Ctl{
 			}
 			return ""
 		}},
+	{ID: "H-WIFICONN", Title: "Bağlı kablosuz ağ güvenli şifreleme kullanıyor (WPA2/WPA3)", Cat: "Kablosuz ağ", Sev: sevHigh, Std: []string{sCIS41, sNISTsc8, sISO820}, Tac: "T1040 Ağ dinleme / sahte erişim noktası",
+		Why: "Açık veya WEP şifreli bir kablosuz ağa bağlı bilgisayarın trafiği dinlenebilir ve kimlik bilgileri çalınabilir.",
+		Fix: "Bu ağdan ayrılın; kurumsal WPA2/WPA3 (tercihen 802.1X) ağına bağlanın; BT'ye bildirin.",
+		eval: func(r *AgentRec, f map[string]string) string {
+			if r.Wifi == nil {
+				return ""
+			}
+			for _, n := range r.Wifi.Nets {
+				if n.Conn {
+					if n.Auth == "open" || n.Auth == "wep" {
+						return cFail
+					}
+					if n.Auth == "wpa2" || n.Auth == "wpa3" || n.Auth == "8021x" || n.Auth == "wpa" {
+						return cOK
+					}
+					return ""
+				}
+			}
+			return ""
+		}},
 	{ID: "H-ADMINS", Title: "Yerel Administrators grubunda en çok 3 üye", Cat: "Yetki", Sev: sevMed, Std: []string{sCIS54, sNISTac6, sISO82}, Tac: "T1078.003 Yetki yükseltme: yerel hesaplar",
 		Why: "Gereğinden fazla yerel yönetici saldırı yüzeyini ve yanal hareketi artırır.",
 		Fix: "Administrators grubunu gözden geçirin; kullanıcıları standart yetkiye alın; yerel yönetici parolaları için LAPS kullanın.",

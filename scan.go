@@ -244,6 +244,7 @@ type App struct {
 	vu    *VulnStore
 	ss    *SessStore
 	as    *AssetStore
+	ph    *PhishStore
 }
 
 func (a *App) setScan(f func(s *ScanState)) {

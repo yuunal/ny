@@ -41,6 +41,23 @@ Kaldırma: `NetworkYonetimiAjan.exe /uninstall /S`. Elle deneme: `/CONSOLE` (hiz
 - Ajan verisi: `%ProgramData%\NetworkYonetimiAjan` (agent.json, agent.log).
 
 
+## 1.14.0 (Taramalar: kablosuz, web/DB taraması, oltalama simülasyonu)
+- Sol menüde yeni **Taramalar** grubu: "Açık tarama" ve yeni **"Oltalama simülasyonu"** buraya taşındı.
+- **Kablosuz (WiFi) taraması:** Ajan, bilgisayarın kablosuz arayüzünden görünen ağları (bağlı olduğu ağ + çevredeki ağlar, SSID/güvenlik türü/sinyal) 6 saatte bir okur (`netsh wlan`, salt okunur — hiçbir ağa bağlanmaya veya parola denemeye çalışmaz; Türkçe/İngilizce yerel ayarlara toleranslı, gerçek Windows'ta henüz test edilmedi). Açık tarama altında yeni **Kablosuz** sekmesi: bağlı bilgisayarlar, görülen tüm SSID'ler, aynı ağın hem güvenli hem açık/WEP görülmesi durumunda **olası sahte (rogue) erişim noktası** işareti. Yeni uyumluluk kontrolü H-WIFICONN (açık/WEP ağa bağlıysa uyarır).
+- **Web sunucusu taraması:** HTTP yanıtlarındaki `Set-Cookie` başlıklarında eksik `Secure`/`HttpOnly` bayrağı tespiti.
+- **Veritabanı taraması (salt tespit, oturum açma denemesi yok):** MSSQL (1433/1434), PostgreSQL (5432), MongoDB (27017 — kimlik doğrulamasız erişime açık mı ayrı işaretlenir), Oracle (1521) servislerinin ağda açık olup olmadığı pasif protokol el sıkışmasıyla (banner) tespit edilir; kimlik bilgisi denenmez.
+- **Oltalama simülasyonu:** Kullanıcılara sahte (örnek, içerikleri serbestçe değiştirilebilir) e-posta gönderip açma/tıklama/veri girme oranlarını izleyen yeni bölüm.
+  - 5 hazır örnek şablon (BT parola sıfırlama, İK bordro, kargo bildirimi, yönetici acil talep, hesap oturum uyarısı) — tamamı düzenlenebilir, yeni şablon eklenebilir.
+  - Her simülasyon ("kampanya") ayrı kaydedilir: hedef listesi (ad + e-posta), gönderen adı, konu, e-posta içeriği ve sahte açılış sayfası kampanya oluşturulduğunda şablondan kopyalanır ve bağımsız olarak düzenlenebilir.
+  - Her hedefe benzersiz bir izleme bağlantısı üretilir; e-posta açma (piksel), bağlantıya tıklama ve sahte sayfaya veri girme ayrı ayrı zaman damgasıyla loglanır.
+  - **Güvenlik:** sahte sayfaya girilen parola hiçbir zaman okunmaz, saklanmaz veya sunucuya gönderilmez; yalnızca kullanıcı adı/e-posta alanı ve zaman damgası tutulur.
+  - Sonuç sayfasında: toplam/gönderilen/açılan/tıklanan/veri giren sayıları ve yüzdeleri, huni (funnel) grafiği, hedef bazlı detay tablosu, CSV dışa aktarma.
+  - Tıklayan/veri giren (veya tüm) hedeflere, dikkat edilmesi gereken kurallarla birlikte **farkındalık e-postası** gönderilebilir (konu/içerik düzenlenebilir); gönderimler loglanır.
+  - Gönderim, mevcut Ayarlar › Uyarılar SMTP yapılandırmasını kullanır; SMTP tanımlı değilse gönderim engellenir.
+  - İzleme uç noktaları (`/p/o/`, `/p/l/`, `/p/s/`) oturumsuz ve herkese açıktır (e-posta alıcılarının erişebilmesi için); kampanya oluştururken girilen "temel adres" bu bağlantıların alıcılara ulaşabilir bir adres olmasını sağlamalıdır.
+- Eski ajanlar (<1.14.0) kablosuz verisi göndermez; ajanlar kendini günceller (1.9.1+). Kablosuz toplama kodu gerçek Windows'ta (özellikle Türkçe dışı yerel ayarlarda) henüz test edilmedi; küçük bir bilgisayarda önce deneyin.
+
+
 ## 1.13.0 (Açık tarama: rapor, servisler, uyumluluk, zamanlama)
 - **Ajan 1.13.0:** Windows hizmetlerini (durum, başlangıç türü, hesap, dosya yolu) 30 dakikada bir, ~30 yerel güvenlik yapılandırma değerini (SMBv1, RDP/NLA, güvenlik duvarı, parola ilkesi, UAC, LLMNR, NetBIOS, NTLM düzeyi, WDigest, BitLocker, yama tarihi vb.) 6 saatte bir okur. Hepsi salt okunurdur; "iyi/kötü" kararı sunucudadır.
 - **Servis yönetimi:** Başlat / Durdur / Yeniden başlat / Otomatik / Elle / Devre dışı. Yalnızca tanımlı komut; hizmet adı doğrulanır, çekirdek sistem hizmetleri ve ajanın kendisi korumalıdır (ajan da reddeder); denetim kaydı tutulur; durdurma/devre dışı bırakma onay ister.

@@ -27,6 +27,13 @@ func (s *Server) audit(user, action, detail string) {
 	ag.mu.Unlock()
 }
 
+func (a *App) audit(user, action, detail string) {
+	ag := a.ag
+	ag.mu.Lock()
+	ag.audit(user, action, detail)
+	ag.mu.Unlock()
+}
+
 // ---------- envanter: toplu düzenleme ----------
 func (s *Server) devBulk(w http.ResponseWriter, r *http.Request, u *User) {
 	var b struct {

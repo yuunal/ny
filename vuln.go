@@ -290,6 +290,18 @@ func (p *probe) probePort(port int) {
 	case port == 2181:
 		p.mark(port)
 		p.zk(port)
+	case port == 1433 || port == 1434:
+		p.mark(port)
+		p.mssql(port)
+	case port == 5432:
+		p.mark(port)
+		p.postgres(port)
+	case port == 27017:
+		p.mark(port)
+		p.mongo(port)
+	case port == 1521:
+		p.mark(port)
+		p.oracle(port)
 	case strings.HasPrefix(bs, "220") || strings.HasPrefix(bs, "+OK") || strings.HasPrefix(bs, "* OK"):
 		p.mark(port)
 		p.hit("NY-BANNER", port, "tcp", printable(banner, 120))
@@ -411,6 +423,109 @@ func (p *probe) zk(port int) {
 	c.Write([]byte("ruok"))
 	if r := string(readSome(c, 2*time.Second, 16)); strings.HasPrefix(r, "imok") {
 		p.hit("NY-ZK", port, "tcp", "ruok komutuna imok yanıtı")
+	}
+}
+
+// mssql: TDS ön oturum (pre-login) paketi gönderir, yalnızca yanıtın geçerli bir TDS yanıtı olup olmadığına
+// bakar. Kimlik doğrulaması denenmez.
+func (p *probe) mssql(port int) {
+	c, err := p.dial(port)
+	if err != nil {
+		return
+	}
+	defer c.Close()
+	pre := []byte{
+		0x12, 0x01, 0x00, 0x2f, 0x00, 0x00, 0x01, 0x00,
+		0x00, 0x00, 0x1a, 0x00, 0x06, 0x01, 0x00, 0x20, 0x00, 0x01, 0x02, 0x00, 0x21, 0x00, 0x01, 0x03, 0x00, 0x22, 0x00, 0x04, 0x00, 0x00, 0x26, 0x00, 0x01, 0xff,
+		0x09, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+	}
+	c.Write(pre)
+	r := readSome(c, 2*time.Second, 64)
+	if len(r) >= 8 && r[0] == 0x04 {
+		p.hit("NY-MSSQL-EXPOSED", port, "tcp", "TDS ön oturum yanıtı alındı (SQL Server)")
+	}
+}
+
+// postgres: PostgreSQL SSLRequest paketi gönderir; 'S' (destekler) veya 'N' (desteklemez) tek baytlık
+// yanıt servisi doğrular. Kimlik doğrulaması denenmez.
+func (p *probe) postgres(port int) {
+	c, err := p.dial(port)
+	if err != nil {
+		return
+	}
+	defer c.Close()
+	msg := make([]byte, 8)
+	binary.BigEndian.PutUint32(msg[0:4], 8)
+	binary.BigEndian.PutUint32(msg[4:8], 80877103) // SSLRequest kodu
+	c.Write(msg)
+	r := readSome(c, 2*time.Second, 8)
+	if len(r) >= 1 && (r[0] == 'S' || r[0] == 'N') {
+		p.hit("NY-PGSQL-EXPOSED", port, "tcp", "SSLRequest yanıtı: "+string(r[0]))
+	}
+}
+
+// mongo: kimlik doğrulamadan admin.$cmd {isMaster:1} komutu dener. Yalnızca servisin var olduğunu ve
+// kimlik doğrulama gerektirip gerektirmediğini saptar; veri okumaz/yazmaz.
+func (p *probe) mongo(port int) {
+	c, err := p.dial(port)
+	if err != nil {
+		return
+	}
+	defer c.Close()
+	bdoc := []byte{0x13, 0, 0, 0, 0x10, 'i', 's', 'M', 'a', 's', 't', 'e', 'r', 0, 1, 0, 0, 0, 0}
+	coll := []byte("admin.$cmd\x00")
+	body := make([]byte, 0, 4+len(coll)+4+4+len(bdoc))
+	b4 := make([]byte, 4)
+	binary.LittleEndian.PutUint32(b4, 0)
+	body = append(body, b4...)
+	body = append(body, coll...)
+	binary.LittleEndian.PutUint32(b4, 0)
+	body = append(body, b4...)
+	binary.LittleEndian.PutUint32(b4, 0xffffffff)
+	body = append(body, b4...)
+	body = append(body, bdoc...)
+	hdr := make([]byte, 16)
+	binary.LittleEndian.PutUint32(hdr[0:4], uint32(16+len(body)))
+	binary.LittleEndian.PutUint32(hdr[4:8], 1)
+	binary.LittleEndian.PutUint32(hdr[8:12], 0)
+	binary.LittleEndian.PutUint32(hdr[12:16], 2004) // OP_QUERY
+	c.Write(append(hdr, body...))
+	r := readSome(c, 2*time.Second, 512)
+	if len(r) < 16 {
+		return
+	}
+	if bytes.Contains(r, append([]byte{0x08}, append([]byte("ismaster\x00"), 1)...)) {
+		p.hit("NY-MONGO-NOAUTH", port, "tcp", "isMaster komutu kimlik doğrulamadan kabul edildi")
+	} else {
+		p.hit("NY-MONGO-EXPOSED", port, "tcp", "MongoDB bağlantı noktası ağdan erişilebilir")
+	}
+}
+
+// oracle: kısa bir TNS CONNECT paketi gönderir; dinleyicinin herhangi bir geçerli TNS yanıtıyla
+// (kabul/ret/işaretçi) karşılık vermesi servisin varlığını doğrular. Kimlik doğrulaması denenmez.
+func (p *probe) oracle(port int) {
+	c, err := p.dial(port)
+	if err != nil {
+		return
+	}
+	defer c.Close()
+	data := "(CONNECT_DATA=(COMMAND=STATUS))"
+	pkt := make([]byte, 0, 8+len(data))
+	ln := make([]byte, 2)
+	binary.BigEndian.PutUint16(ln, uint16(8+len(data)))
+	pkt = append(pkt, ln...) // uzunluk
+	pkt = append(pkt, 0, 0)  // sağlama toplamı (0)
+	pkt = append(pkt, 0x01)  // paket türü: CONNECT
+	pkt = append(pkt, 0)     // ayrılmış
+	pkt = append(pkt, 0, 0)  // başlık sağlama toplamı
+	pkt = append(pkt, []byte(data)...)
+	c.Write(pkt)
+	r := readSome(c, 2*time.Second, 64)
+	if len(r) >= 8 {
+		switch r[4] {
+		case 2, 4, 11, 12: // ACCEPT / REFUSE / MARKER / REDIRECT
+			p.hit("NY-ORACLE-EXPOSED", port, "tcp", "TNS yanıt paketi alındı (tür "+strconv.Itoa(int(r[4]))+")")
+		}
 	}
 }
 
@@ -612,6 +727,20 @@ func (p *probe) webProbe(port int, useTLS bool) bool {
 		}
 		if len(miss) >= 2 {
 			p.hit("NY-HTTP-HEADERS", port, "tcp", "Eksik: "+strings.Join(miss, ", "))
+		}
+	}
+	for _, sc := range hdr.Values("Set-Cookie") {
+		lc := strings.ToLower(sc)
+		missC := []string{}
+		if useTLS && !strings.Contains(lc, "secure") {
+			missC = append(missC, "Secure")
+		}
+		if !strings.Contains(lc, "httponly") {
+			missC = append(missC, "HttpOnly")
+		}
+		if len(missC) > 0 {
+			p.hit("NY-HTTP-COOKIE", port, "tcp", "Eksik: "+strings.Join(missC, ", ")+" ("+truncate(strings.SplitN(sc, "=", 2)[0], 40)+")")
+			break
 		}
 	}
 	if strings.Contains(body, `"cluster_name"`) && strings.Contains(body, `"tagline"`) {

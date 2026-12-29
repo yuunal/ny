@@ -38,6 +38,7 @@ type AgentRec struct {
 	Svc        []proto.Svc     `json:"svc,omitempty"`
 	SvcAt      string          `json:"svc_at,omitempty"`
 	Hard       *proto.HardInfo `json:"hard,omitempty"`
+	Wifi       *proto.WifiInfo `json:"wifi,omitempty"`
 }
 
 type CmdRec struct {
@@ -258,6 +259,9 @@ func (s *Server) agentCheckin(w http.ResponseWriter, r *http.Request) {
 	}
 	if in.Hard != nil {
 		rec.Hard = cleanHard(in.Hard)
+	}
+	if in.Wifi != nil {
+		rec.Wifi = cleanWifi(in.Wifi)
 	}
 	need, rescan := false, false
 	if in.Software != nil {
@@ -766,6 +770,27 @@ func cleanSvc(in []proto.Svc) []proto.Svc {
 		out = append(out, proto.Svc{N: truncate(s.N, 80), D: truncate(s.D, 120), S: st, M: m, A: truncate(s.A, 100), P: truncate(s.P, 300)})
 	}
 	return out
+}
+
+func cleanWifi(w *proto.WifiInfo) *proto.WifiInfo {
+	o := &proto.WifiInfo{At: truncate(w.At, 40), HasAdp: w.HasAdp}
+	for i, n := range w.Nets {
+		if i >= 40 {
+			break
+		}
+		auth := n.Auth
+		switch auth {
+		case "open", "wep", "wpa", "wpa2", "wpa3", "8021x":
+		default:
+			auth = "bilinmiyor"
+		}
+		sig := n.Signal
+		if sig < -1 || sig > 100 {
+			sig = -1
+		}
+		o.Nets = append(o.Nets, proto.WifiNet{SSID: truncate(cleanStr(n.SSID, 64), 64), Auth: auth, Cipher: truncate(n.Cipher, 20), Signal: sig, Conn: n.Conn})
+	}
+	return o
 }
 
 func cleanHard(h *proto.HardInfo) *proto.HardInfo {

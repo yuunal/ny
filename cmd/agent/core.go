@@ -62,6 +62,8 @@ type Agent struct {
 	svcSend  bool // hizmet listesi sunucuya henüz iletilmedi
 	hard     *proto.HardInfo
 	hardSend bool
+	wifi     *proto.WifiInfo
+	wifiSend bool
 	sessNext string    // bekleyenler iletilince imlece yazılacak zaman
 	updating bool      // kendini güncelleme sürüyor
 	updTry   time.Time // son güncelleme denemesi
@@ -237,6 +239,10 @@ func (a *Agent) checkin(withSW bool) (*proto.CheckInResp, error) {
 	if hardSent {
 		in.Hard = a.hard
 	}
+	wifiSent := a.wifiSend
+	if wifiSent {
+		in.Wifi = a.wifi
+	}
 	nSess := len(a.sessPend)
 	if nSess > 3000 {
 		nSess = 3000
@@ -269,6 +275,9 @@ func (a *Agent) checkin(withSW bool) (*proto.CheckInResp, error) {
 	}
 	if hardSent {
 		a.hardSend = false
+	}
+	if wifiSent {
+		a.wifiSend = false
 	}
 	a.sessDays = out.SessDays
 	if nSess > 0 {
@@ -360,8 +369,13 @@ func (a *Agent) svcLoop(ctx context.Context) {
 				a.mu.Lock()
 				a.hard, a.hardSend = h, true
 				a.mu.Unlock()
-				lastHard = time.Now()
 			}
+			if w := collectWifi(ctx); w != nil {
+				a.mu.Lock()
+				a.wifi, a.wifiSend = w, true
+				a.mu.Unlock()
+			}
+			lastHard = time.Now()
 		}
 		select {
 		case <-ctx.Done():
@@ -548,7 +562,12 @@ func (a *Agent) exec(ctx context.Context, c proto.Command) (string, error) {
 			a.hard, a.hardSend = h, true
 			a.mu.Unlock()
 		}
-		return "hizmetler ve güvenlik yapılandırması yeniden okunuyor", nil
+		if w := collectWifi(ctx); w != nil {
+			a.mu.Lock()
+			a.wifi, a.wifiSend = w, true
+			a.mu.Unlock()
+		}
+		return "hizmetler, güvenlik yapılandırması ve kablosuz durum yeniden okunuyor", nil
 	case "blockport", "unblockport":
 		n, err := strconv.Atoi(c.Params["port"])
 		if err != nil {

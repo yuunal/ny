@@ -6,7 +6,7 @@ Kendi sunucusunda çalışan ağ envanteri ve yönetim uygulaması. Dil: **Türk
 - Go modülü `agenv` (Go 1.26). Sunucu: kök dizin (`*.go`), arayüz: `web/index.html` (tek dosya, vanilla JS, `web/login.html`).
 - Windows ajanı: `cmd/agent` (hizmet `NetworkYonetimiAjan`). Kurulum paketi: `cmd/setup`. Ortak protokol: `internal/proto`.
 - Sunucu Windows hizmeti `NetworkYonetimi`, veri klasörü `C:\ProgramData\NetworkYonetimi`.
-- Modüller: Palo Alto/DNS/AD toplama, ağ şeması, uyarılar, açık tarama (`vuln*.go`), oturumlar (`sessions.go`), yazılım, Envanter Takibi (`assets*.go`: zimmet/iade/hurda formları, Excel içe aktarma, kurtarma listesi), harici aygıt (USB) ve uç nokta güvenliği durumu (ajandan), hizmetler ve uyumluluk (`compliance.go`: kontrol/hizmet kural tabloları; `vreport.go`: rapor, geçmiş, zamanlayıcı, servis API'si).
+- Modüller: Palo Alto/DNS/AD toplama, ağ şeması, uyarılar, açık tarama (`vuln*.go`: ağ/web/DB taraması ve kablosuz ağ tespiti dahil), oturumlar (`sessions.go`), yazılım, Envanter Takibi (`assets*.go`: zimmet/iade/hurda formları, Excel içe aktarma, kurtarma listesi), harici aygıt (USB) ve uç nokta güvenliği durumu (ajandan), hizmetler ve uyumluluk (`compliance.go`: kontrol/hizmet kural tabloları; `vreport.go`: rapor, geçmiş, zamanlayıcı, servis API'si), oltalama simülasyonu (`phish.go`: şablonlar, kampanyalar, izleme uç noktaları `/p/*` — oturumsuz/herkese açık, veri dosyası `phish.json`).
 
 ## Derleme ve test
 ```
@@ -28,7 +28,8 @@ Arayüz denemesi: `go build -o /tmp/agdemo . && /tmp/agdemo -demo -data /tmp/dem
 - Palo Alto API: yalnızca okuma (Commit kapalı). Açık tarama: sömürü veya kaba kuvvet yok, yalnızca özel IP'ler, en çok 4096 adres.
 - Güncellemelerde config, veritabanı ve anahtar dosyalarının üzerine yazılmaz.
 - Oturum (logon/logoff), zimmet ve kullanıcı verisi kişisel veridir (KVKK). Tutanak metinlerini İK/hukuk onaylamalı.
-- Gerçek Windows'ta denenmemiş alanlar: hizmet listesi, sc.exe ile hizmet yönetimi ve sertleştirme betiği (`cmd/agent/hard_windows.go`), wevtutil olay ayrıştırma, ajan dosya değiştirme/yeniden başlatma, USB ve uç nokta güvenliği okuması. Bunlara dokunurken önce küçük bir bilgisayarda dene.
+- Oltalama simülasyonu (`phish.go`): sahte açılış sayfasına girilen parola alanı hiçbir zaman okunmaz, loglanmaz veya sunucuya gönderilmez — yalnızca kullanıcı adı/e-posta alanı (`u`) ve zaman damgası tutulur. Bu davranış değiştirilmez.
+- Gerçek Windows'ta denenmemiş alanlar: hizmet listesi, sc.exe ile hizmet yönetimi ve sertleştirme betiği (`cmd/agent/hard_windows.go`), wevtutil olay ayrıştırma, ajan dosya değiştirme/yeniden başlatma, USB ve uç nokta güvenliği okuması, kablosuz ağ okuma (`cmd/agent/wifi_windows.go`). Bunlara dokunurken önce küçük bir bilgisayarda dene.
 
 ## Yapılmayacaklar
 - Panelden uzaktan ajan kurulumu (WinRM/GPO) kullanıcı tarafından şimdilik istenmedi; kurulum Acronis ile.

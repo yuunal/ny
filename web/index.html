@@ -185,8 +185,9 @@ const ICON={
  ag:'<svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="8" rx="1"/><path d="M6 14h4M8 11v3M5.5 7l1.8 1.8L10.5 5.5"/></svg>',
  vpn:'<svg viewBox="0 0 16 16"><path d="M8 1.5l5 2v4c0 3-2.2 5.3-5 6.5-2.8-1.2-5-3.5-5-6.5v-4z"/><path d="M6 8l1.5 1.5L10.5 6.5"/></svg>',
  port:'<svg viewBox="0 0 16 16"><rect x="2" y="6" width="12" height="6" rx="1"/><path d="M5 9h.01M8 9h.01M11 9h.01M4 6V4M8 6V3M12 6V4"/></svg>',
- set:'<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M12.6 3.4l-1.4 1.4M4.8 11.2l-1.4 1.4"/></svg>'};
-const NAV=[["Genel bakış","dash","dash"],["İzleme"],["Uyarılar","alert","alerts"],["Harita","map","map"],["Ağ şeması","net","schema"],["VPN","vpn","vpn"],["Envanter Tarama","list","list"],["Envanter Takibi","box","assets"],["Trafik","traf","traffic"],["Yazılım","sw","sw"],["Oturumlar","clock","sess"],["Açık tarama","port","ports"],["Yapılandırma"],["Alt ağlar","net","nets"],["Ajanlar","ag","agents"],["AD bilgisayarları","ag","ad"],["Yönetim"],["Ayarlar","set","settings"]];
+ set:'<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M12.6 3.4l-1.4 1.4M4.8 11.2l-1.4 1.4"/></svg>',
+ mail:'<svg viewBox="0 0 16 16"><rect x="2" y="3.5" width="12" height="9" rx="1"/><path d="M2.5 4.5l5.5 4.5 5.5-4.5"/></svg>'};
+const NAV=[["Genel bakış","dash","dash"],["İzleme"],["Uyarılar","alert","alerts"],["Harita","map","map"],["Ağ şeması","net","schema"],["VPN","vpn","vpn"],["Envanter Tarama","list","list"],["Envanter Takibi","box","assets"],["Trafik","traf","traffic"],["Yazılım","sw","sw"],["Oturumlar","clock","sess"],["Taramalar"],["Açık tarama","port","ports"],["Oltalama simülasyonu","mail","phish"],["Yapılandırma"],["Alt ağlar","net","nets"],["Ajanlar","ag","agents"],["AD bilgisayarları","ag","ad"],["Yönetim"],["Ayarlar","set","settings"]];
 const TYPES=["Sunucu","DNS sunucusu","Sanal makine","Windows bilgisayar","Linux/Unix","Yazıcı","Ağ cihazı","Kamera","Web arayüzlü cihaz","Mobil / rastgele MAC","Bilinmiyor"];
 const SHAPE={"Sunucu":"square","DNS sunucusu":"square","Sanal makine":"square","Yazıcı":"triangle","Ağ cihazı":"diamond","Kamera":"star"};
 const PAL=["#3aa7a0","#9b7ad0","#e0834f","#6bb36b","#5b8de0","#c6b24a","#d0638f","#7c8a99"];
@@ -206,7 +207,7 @@ async function loadAll(){
 }
 function render(){
   const c=$("#content");$("#content").style.padding=view==="map"?"0":"";
-  ({dash:drawDash,map:drawMapView,list:drawList,traffic:drawTraffic,nets:drawNets,settings:drawSettings,sw:drawSW,agents:drawAgents,schema:drawSchema,vpn:drawVPN,ports:drawVuln,alerts:drawAlerts,ad:drawAD,sess:drawSess,assets:drawAssets}[view]||drawDash)(c);
+  ({dash:drawDash,map:drawMapView,list:drawList,traffic:drawTraffic,nets:drawNets,settings:drawSettings,sw:drawSW,agents:drawAgents,schema:drawSchema,vpn:drawVPN,ports:drawVuln,alerts:drawAlerts,ad:drawAD,sess:drawSess,assets:drawAssets,phish:drawPhish}[view]||drawDash)(c);
 }
 function head(title,sub,extra){return `<div class="ph"><h2 class="pt">${title}</h2><span class="sub">${sub||""}</span><span class="sp"></span>${extra||""}</div>`}
 function scanBtn(){return admin()?`<button class="btn pri" id="scanBtn">${SCAN.running?"Taranıyor…":"Taramayı başlat"}</button>`:""}
@@ -685,11 +686,11 @@ async function drawVuln(c){
   c.innerHTML=head("Açık tarama","ağ taramasından bağımsız zafiyet ve yanlış yapılandırma taraması",`<a class="btn" href="/api/vuln/export">CSV indir</a>`)+
   `<div class="svc">${[4,3,2,1,0].map(s=>`<div class="c s${s}${VF.sev===String(s)?" on":""}" data-s="${s}"><b>${cnt[s]}</b><small>${SEVN[s]}</small></div>`).join("")}</div>
   <div id="vrun"></div>
-  <div class="tabs">${[["report","Rapor"],["find","Bulgular"],["dev","Cihazlar"],["ports","Açık portlar"],["svc","Servisler"],["comp","Uyumluluk"],["usb","Harici aygıtlar"],["scan","Tarama"]].map(([k,t])=>`<a data-t="${k}" class="${VT===k?"on":""}">${t}</a>`).join("")}</div><div id="vb"></div>`;
+  <div class="tabs">${[["report","Rapor"],["find","Bulgular"],["dev","Cihazlar"],["ports","Açık portlar"],["svc","Servisler"],["comp","Uyumluluk"],["wifi","Kablosuz"],["usb","Harici aygıtlar"],["scan","Tarama"]].map(([k,t])=>`<a data-t="${k}" class="${VT===k?"on":""}">${t}</a>`).join("")}</div><div id="vb"></div>`;
   $$(".svc .c").forEach(x=>x.onclick=()=>{VF.sev=VF.sev===x.dataset.s?"":x.dataset.s;VT="find";drawVuln(c)});
   $$(".tabs a[data-t]").forEach(a=>a.onclick=()=>{VT=a.dataset.t;drawVuln(c)});
   vRun();
-  if(VT==="report")vReport($("#vb"));else if(VT==="svc")vSvc($("#vb"));else if(VT==="comp")vComp($("#vb"));else if(VT==="find")vFind($("#vb"));else if(VT==="dev")vDevs($("#vb"));else if(VT==="ports"){const h=$("#vb");drawPorts(h,true)}else if(VT==="usb")vUsb($("#vb"));else vScanTab($("#vb"));
+  if(VT==="report")vReport($("#vb"));else if(VT==="svc")vSvc($("#vb"));else if(VT==="comp")vComp($("#vb"));else if(VT==="wifi")vWifi($("#vb"));else if(VT==="find")vFind($("#vb"));else if(VT==="dev")vDevs($("#vb"));else if(VT==="ports"){const h=$("#vb");drawPorts(h,true)}else if(VT==="usb")vUsb($("#vb"));else vScanTab($("#vb"));
   if(VFOCUS){const f=V.findings.find(x=>x.key===VFOCUS);VFOCUS=null;if(f)vPanel(f)}
   if(!last&&!st.running&&VT==="find")$("#vb").insertAdjacentHTML("afterbegin",`<div class="cnt" style="margin-bottom:8px;color:var(--amber)">Henüz açık tarama yapılmadı. <b>Tarama</b> sekmesinden başlatın.</div>`);
 }
@@ -925,6 +926,9 @@ function rptHTML(r){
    <div class="rp-c"><h3>Saldırı aşamasına göre (MITRE ATT&amp;CK)</h3>${rbars(r.tactics.slice(0,9).map(x=>({k:x.k,n:x.n})),"#e39058")}</div></div>
   <div class="rp-c" style="margin-bottom:12px"><h3>En riskli cihazlar</h3>${r.top_hosts.length?`<table><thead><tr><th>Cihaz</th><th style="width:160px">Risk (0-100)</th><th>Sorunlar</th><th>En önemli</th></tr></thead><tbody>${r.top_hosts.filter(h=>h.risk>0).map(hostRow).join("")}</tbody></table>`:'<div class="empty">Cihaz yok</div>'}</div>
   <div class="rp-c" style="margin-bottom:12px"><h3>Hızlı kazanımlar: önce bunları düzeltin</h3><div class="rp-s" style="margin:-6px 0 8px">Düzeltildiğinde toplam risk puanını en çok azaltacak işler (etkilenen cihaz × önem).</div>${r.wins.length?`<table><thead><tr><th>#</th><th>Sorun</th><th>Cihaz</th><th>Tür</th><th>Nasıl düzeltilir</th></tr></thead><tbody>${r.wins.map((w,i)=>`<tr><td>${i+1}</td><td>${sevTag(w.sev)} ${esc(w.title)}</td><td>${w.hosts}</td><td>${esc(w.kind)}</td><td>${esc(w.fix||"")}</td></tr>`).join("")}</tbody></table>`:'<div class="empty">Düzeltilecek sorun yok</div>'}</div>
+  <div class="rp-c" style="margin-bottom:12px"><h3>Kablosuz ağ durumu</h3><div class="rp-s" style="margin:-6px 0 8px">${r.wifi_adp} bilgisayarda kablosuz bağdaştırıcı tespit edildi.</div>
+   ${r.wifi_nets.length?`<table><thead><tr><th>Ağ adı (SSID)</th><th>Görülen güvenlik türleri</th><th>Kaç bilgisayarda görüldü</th></tr></thead><tbody>${r.wifi_nets.slice(0,15).map(n=>`<tr><td>${n.rogue?'<span class="tag r">olası sahte AP</span> ':""}${esc(n.ssid)}</td><td>${n.auths.map(a=>`<span class="tag ${a==="open"||a==="wep"?"r":"g"}">${esc(a)}</span>`).join(" ")}</td><td>${n.agents}</td></tr>`).join("")}</tbody></table>`:'<div class="empty">Kablosuz ağ verisi yok</div>'}
+   ${r.wifi.length?`<h3 style="margin-top:14px">Şu an kablosuz ağa bağlı bilgisayarlar</h3><table><thead><tr><th>Bilgisayar</th><th>Bağlı olduğu ağ</th><th>Güvenlik</th></tr></thead><tbody>${r.wifi.map(w=>`<tr><td>${esc(w.host)}</td><td>${esc(w.ssid)}</td><td><span class="tag ${w.auth==="open"||w.auth==="wep"?"r":"g"}">${esc(w.auth)}</span></td></tr>`).join("")}</tbody></table>`:""}</div>
   <div class="rp-c" style="margin-bottom:12px"><h3>Olası saldırı yolları</h3><div class="rp-s" style="margin:-6px 0 6px">Aynı cihazda bir araya gelen zayıflıklardan çıkarılır. Sömürü denenmez; yalnızca zincirleme risk gösterilir.</div>${r.paths.length?r.paths.map(p=>`<div class="rp-path" style="border-color:${SEVC[p.sev]}"><b>${sevTag(p.sev)} ${esc(p.title)}</b> · ${esc(p.host||p.ip)} <small style="color:var(--mut)">${esc(p.ip)}</small><ol>${p.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol></div>`).join(""):'<div class="empty">Zincirleme risk bulunmadı</div>'}</div>
   <div class="rp-g2"><div class="rp-c"><h3>Riskli hizmetler</h3>${r.svc_risks.length?`<table><thead><tr><th>Risk</th><th>Bilgisayar</th><th>Standart</th></tr></thead><tbody>${r.svc_risks.slice(0,12).map(s=>`<tr><td>${sevTag(s.sev)} ${esc(s.title)}<br><small style="color:var(--mut)">${esc((s.svcs||[]).join(", "))}</small></td><td>${s.hosts}</td><td><small>${esc((s.std||[]).slice(0,2).join("; "))}</small></td></tr>`).join("")}</tbody></table>`:'<div class="empty">Riskli hizmet yok (ya da ajan verisi henüz gelmedi)</div>'}</div>
    <div class="rp-c"><h3>Uyumsuz kontroller</h3>${r.controls.filter(c=>c.fail&&!c.exempt).length?`<table><thead><tr><th>Kontrol</th><th>Uyumsuz</th></tr></thead><tbody>${r.controls.filter(c=>c.fail&&!c.exempt).slice(0,12).map(c=>`<tr><td>${sevTag(c.sev)} ${esc(c.title)}</td><td>${c.fail}/${c.ok+c.fail}</td></tr>`).join("")}</tbody></table>`:'<div class="empty">Uyumsuz kontrol yok</div>'}</div></div>
@@ -936,7 +940,7 @@ async function vReport(h){
   h.innerHTML=`<div class="card" style="padding:10px 14px;margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>Rapor</b>
    <label>Eğilim <select id="rdays">${[[30,"Son 30 gün"],[90,"Son 90 gün"],[365,"Son 1 yıl"]].map(([d,t])=>`<option value="${d}"${RDAYS===d?" selected":""}>${t}</option>`).join("")}</select></label><span style="flex:1"></span>
    <button class="btn" id="rHtml">HTML indir</button><button class="btn" id="rPrint">Yazdır / PDF</button><button class="btn" id="rJson">JSON</button>
-   <select id="rCsv"><option value="">CSV indir…</option><option value="hosts">Bilgisayarlar ve risk</option><option value="controls">Uyumluluk kontrolleri</option><option value="services">Hizmet riskleri</option><option value="history">Günlük geçmiş</option><option value="findings">Ağ bulguları</option></select></div><div id="rptDoc"><div class="empty">rapor hazırlanıyor…</div></div>`;
+   <select id="rCsv"><option value="">CSV indir…</option><option value="hosts">Bilgisayarlar ve risk</option><option value="controls">Uyumluluk kontrolleri</option><option value="services">Hizmet riskleri</option><option value="wifi">Kablosuz bağlantılar</option><option value="history">Günlük geçmiş</option><option value="findings">Ağ bulguları</option></select></div><div id="rptDoc"><div class="empty">rapor hazırlanıyor…</div></div>`;
   $("#rdays").onchange=e=>{RDAYS=+e.target.value;vReport(h)};
   $("#rCsv").onchange=e=>{const k=e.target.value;if(!k)return;location.href=k==="findings"?"/api/vuln/export":exp(k);e.target.value=""};
   $("#rJson").onclick=()=>{location.href=`/api/vuln/report?days=${RDAYS}&dl=1`};
@@ -951,6 +955,117 @@ function hostOpen(ip,name){
   const ag=AGS.find(a=>a.inv.ip===ip||a.remote_ip===ip),d=DEV.find(v=>v.ip===ip);
   if(ag)adPanel({name:ag.inv.hostname,agent_id:ag.id,dev_id:d?d.id:"",ip,os:ag.inv.os,os_ver:ag.inv.os_version,pc:true});
   else if(d){selId=d.id;showPanel(d.id)}
+}
+const phishAwareSubjectJS="Bu bir oltalama (phishing) simülasyonuydu";
+const phishAwareBodyJS=`<p>Sayın {{isim}},</p>
+<p>Kısa süre önce tıkladığınız (ya da bilgi girdiğiniz) e-posta, şirketimizin düzenlediği bir <b>oltalama farkındalık simülasyonuydu</b>. Gerçek bir veri çalınmadı veya kaydedilmedi.</p>
+<p><b>Dikkat etmeniz gerekenler:</b></p>
+<ul>
+<li>Gönderenin e-posta adresini her zaman kontrol edin; görünen ad kolayca taklit edilebilir.</li>
+<li>Aciliyet, tehdit veya "hemen işlem yapın" ifadeleri içeren e-postalara karşı temkinli olun.</li>
+<li>Bağlantıya tıklamadan önce üzerine gelip gerçek adresi kontrol edin.</li>
+<li>Şirket parolanızı yalnızca bildiğiniz, resmi giriş sayfalarına girin.</li>
+<li>Şüpheli bir e-posta gördüğünüzde BT ekibine bildirin, tıklamayın.</li>
+</ul>
+<p>Bu farkındalık çalışmasına katıldığınız için teşekkür ederiz.</p><p>BT Destek Ekibi</p>`;
+/* ---- oltalama simülasyonu ---- */
+let PHV="list",PHID=null,PHTPLS=null;
+async function loadPhTpls(){PHTPLS=await fetch("/api/phish/templates").then(r=>r.json()).catch(()=>[])}
+function phStatTag(s){return {"taslak":"n","gönderiliyor":"w","çalışıyor":"g","tamamlandı":"g"}[s]||"n"}
+async function drawPhish(c){
+  if(!PHTPLS)await loadPhTpls();if(view!=="phish")return;
+  if(PHV==="detail"&&PHID){await phDetail(c);return}
+  if(PHV==="tpl"){phTplList(c);return}
+  c.innerHTML='<div class="empty">yükleniyor…</div>';
+  const L=await fetch("/api/phish/campaigns").then(r=>r.json()).catch(()=>[]);if(view!=="phish"||PHV!=="list")return;
+  c.innerHTML=head("Oltalama simülasyonu","kullanıcılara sahte oltalama e-postası gönderip tıklama/veri girme oranlarını izleyin",
+    (admin()?`<button class="btn" id="phNew">+ Yeni simülasyon</button> `:"")+`<button class="btn" id="phTplBtn">E-posta şablonları</button>`)+
+    `<div class="card" style="padding:0">${L.length?`<table><thead><tr><th>Ad</th><th>Kategori</th><th>Durum</th><th>Hedef</th><th>Gönderildi</th><th>Açıldı</th><th>Tıklandı</th><th>Veri girdi</th><th>Oluşturma</th></tr></thead><tbody>${L.map(x=>`<tr data-id="${x.id}" style="cursor:pointer"><td>${esc(x.name)}</td><td>${esc(x.category||"")}</td><td><span class="tag ${phStatTag(x.status)}">${esc(x.status)}</span></td><td>${x.stats.Total}</td><td>${x.stats.Sent}</td><td>${x.stats.Opened}</td><td>${x.stats.Clicked}</td><td>${x.stats.Submitted?`<b style="color:var(--red)">${x.stats.Submitted}</b>`:0}</td><td>${fmtT(x.created)}</td></tr>`).join("")}</tbody></table>`:'<div class="empty">Henüz bir oltalama simülasyonu oluşturulmadı.</div>'}</div>`;
+  $$("#content tbody tr").forEach(tr=>tr.onclick=()=>{PHID=tr.dataset.id;PHV="detail";drawPhish(c)});
+  $("#phTplBtn").onclick=()=>{PHV="tpl";drawPhish(c)};
+  if($("#phNew"))$("#phNew").onclick=()=>phNewModal(c);
+}
+function phNewModal(c){
+  const opts=PHTPLS.map(t=>`<option value="${t.id}">${esc(t.name)} (${esc(t.category)})</option>`).join("");
+  const base=location.origin;
+  const body=`<label>Şablon</label><select id="pf-t">${opts}</select>
+   <label>Simülasyon adı</label><input id="pf-n" placeholder="örn. Aralık 2026 BT farkındalık testi">
+   <label>Gönderen adı</label><input id="pf-from" value="${esc(PHTPLS[0]?.from_name||"")}">
+   <label>Konu</label><input id="pf-subj" value="${esc(PHTPLS[0]?.subject||"")}">
+   <label>E-posta içeriği (HTML, örnek — değiştirilebilir; {{isim}} ve {{link}} yer tutucuları kullanılabilir)</label><textarea id="pf-body" rows="6" style="font-family:monospace;font-size:12px">${esc(PHTPLS[0]?.body||"")}</textarea>
+   <label>Sahte sayfa (HTML, örnek — değiştirilebilir)</label><textarea id="pf-land" rows="6" style="font-family:monospace;font-size:12px">${esc(PHTPLS[0]?.landing||"")}</textarea>
+   <label>Temel adres (izleme bağlantıları için — e-posta alıcılarının erişebileceği bir adres olmalı)</label><input id="pf-base" value="${esc(base)}">
+   <label>Hedef alıcılar (her satıra bir tane: "Ad Soyad &lt;eposta&gt;" ya da yalnızca e-posta)</label><textarea id="pf-tg" rows="6" placeholder="Ahmet Yılmaz <ahmet@firma.com>&#10;mehmet@firma.com"></textarea>`;
+  const o=modal("Yeni oltalama simülasyonu",body,"Oluştur",async o=>{
+    const payload={name:mv(o,"pf-n"),template_id:o.querySelector("#pf-t").value,from_name:mv(o,"pf-from"),subject:mv(o,"pf-subj"),body:o.querySelector("#pf-body").value,landing:o.querySelector("#pf-land").value,base_url:mv(o,"pf-base"),targets:o.querySelector("#pf-tg").value};
+    const r=await J("POST","/api/phish/campaign",payload).then(r=>r.json());
+    if(!r.ok)return r.error||"hata";
+    PHID=r.id;PHV="detail";drawPhish($("#content"));return true;
+  },true);
+  o.querySelector("#pf-t").onchange=e=>{const t=PHTPLS.find(x=>x.id===e.target.value);if(!t)return;o.querySelector("#pf-from").value=t.from_name;o.querySelector("#pf-subj").value=t.subject;o.querySelector("#pf-body").value=t.body;o.querySelector("#pf-land").value=t.landing};
+}
+async function phDetail(c){
+  c.innerHTML='<div class="empty">yükleniyor…</div>';
+  const x=await fetch("/api/phish/campaign?id="+PHID).then(r=>r.ok?r.json():null).catch(()=>null);
+  if(view!=="phish"||PHV!=="detail")return;
+  if(!x){c.innerHTML='<div class="empty">Kampanya bulunamadı.</div>';return}
+  const s=x.stats,funnel=[{k:"Gönderildi",n:s.Sent,c:"#6b7ebd"},{k:"Açıldı",n:s.Opened,c:"#3aa7a0"},{k:"Tıklandı",n:s.Clicked,c:"#d9a441"},{k:"Veri girdi",n:s.Submitted,c:SEVC[3]}];
+  c.innerHTML=head(esc(x.name),`${esc(x.category||"")} · <span class="tag ${phStatTag(x.status)}">${esc(x.status)}</span> · oluşturan: ${esc(x.by)} · ${fmtT(x.created)}`,
+    `<a class="btn" id="phBack">← Listeye dön</a>`)+
+    `<div class="rp-grid">${[["Toplam hedef",s.Total],["Gönderildi",s.Sent],["Açıldı",s.Opened],["Tıklandı",s.Clicked],["Veri girdi",s.Submitted],["Farkındalık e-postası",s.Aware]].map(([t,v],i)=>`<div class="rp-c"><small>${t}</small><div class="rp-k"${i===4&&v?' style="color:var(--red)"':""}>${v}</div>${i>0&&s.Total?`<div class="rp-s">%${Math.round(v*100/s.Total)}</div>`:""}</div>`).join("")}</div>
+    <div class="card" style="padding:12px;margin-bottom:12px"><h3 style="margin-top:0">Huni (funnel)</h3>${rbars(funnel,"#6b7ebd")}</div>
+    <div class="card" style="padding:12px;margin-bottom:12px"><p class="sub2" style="margin:0 0 8px">Not: sahte sayfaya girilen parolalar hiçbir zaman kaydedilmez veya sunucuya gönderilmez; yalnızca girilen kullanıcı adı/e-posta alanı ve zaman damgası tutulur.</p>
+    <button class="btn" id="phCsv">CSV indir</button> ${admin()&&x.status==="taslak"?`<button class="btn pri" id="phStart">Gönderimi başlat (${s.Total} alıcı)</button>`:""}
+    ${admin()&&x.status!=="taslak"?`<button class="btn" id="phAware">Farkındalık e-postası gönder</button>`:""}
+    ${admin()?`<button class="btn er" id="phDel">Simülasyonu sil</button>`:""}</div>
+    <div class="card" style="padding:0"><table><thead><tr><th>Ad</th><th>E-posta</th><th>Gönderildi</th><th>Açıldı</th><th>Tıklandı</th><th>Veri girdi</th><th>Farkındalık</th></tr></thead><tbody>${x.targets.map(t=>`<tr><td>${esc(t.name)}</td><td>${esc(t.email)}</td><td>${t.sent_at?fmtT(t.sent_at):(t.send_err?`<span style="color:var(--red)" title="${esc(t.send_err)}">hata</span>`:"—")}</td><td>${t.opened_at?fmtT(t.opened_at):"—"}</td><td>${t.clicked_at?fmtT(t.clicked_at):"—"}</td><td>${t.submitted_at?`<b style="color:var(--red)">${fmtT(t.submitted_at)}</b>`:"—"}</td><td>${t.aware_at?fmtT(t.aware_at):"—"}</td></tr>`).join("")}</tbody></table></div>`;
+  $("#phBack").onclick=()=>{PHV="list";PHID=null;drawPhish(c)};
+  $("#phCsv").onclick=()=>location.href="/api/phish/campaign/export.csv?id="+x.id;
+  if($("#phStart"))$("#phStart").onclick=async()=>{if(!confirm("Gönderim başlasın mı? Bu işlem geri alınamaz."))return;await J("POST","/api/phish/campaign/start",{ID:x.id});setTimeout(()=>drawPhish(c),500)};
+  if($("#phDel"))$("#phDel").onclick=async()=>{if(!confirm("Bu simülasyon silinsin mi?"))return;await J("DELETE","/api/phish/campaign?id="+x.id);PHV="list";PHID=null;drawPhish(c)};
+  if($("#phAware"))$("#phAware").onclick=()=>{
+    const body=`<label>Kime gönderilsin</label><select id="aw-w"><option value="clicked">Yalnızca bağlantıya tıklayanlara</option><option value="submitted">Yalnızca veri girenlere</option><option value="all">Tüm hedeflere</option></select>
+     <label>Konu</label><input id="aw-s" value="${esc(phishAwareSubjectJS)}">
+     <label>İçerik (HTML)</label><textarea id="aw-b" rows="8" style="font-family:monospace;font-size:12px">${esc(phishAwareBodyJS)}</textarea>`;
+    modal("Farkındalık e-postası gönder",body,"Gönder",async o=>{
+      const r=await J("POST","/api/phish/campaign/aware",{ID:x.id,Which:o.querySelector("#aw-w").value,Subject:mv(o,"aw-s"),Body:o.querySelector("#aw-b").value}).then(r=>r.json());
+      if(!r.ok)return r.error||"hata";
+      drawPhish(c);return true;
+    },true);
+  };
+}
+function phTplList(c){
+  c.innerHTML=head("E-posta şablonları","hazır örnek şablonlar; içerikleri serbestçe değiştirebilirsiniz",
+    `<a class="btn" id="phBack2">← Listeye dön</a> ${admin()?'<button class="btn" id="phTplNew">+ Yeni şablon</button>':""}`)+
+    `<div class="card" style="padding:0"><table><thead><tr><th>Ad</th><th>Kategori</th><th>Gönderen</th><th>Konu</th><th></th></tr></thead><tbody>${PHTPLS.map(t=>`<tr><td>${esc(t.name)}${t.builtin?' <span class="tag n">hazır</span>':""}</td><td>${esc(t.category)}</td><td>${esc(t.from_name)}</td><td>${esc(t.subject)}</td><td>${admin()?`<button class="btn" data-e="${t.id}">Düzenle</button> ${t.builtin?"":`<button class="btn er" data-d="${t.id}">Sil</button>`}`:""}</td></tr>`).join("")}</tbody></table></div>`;
+  $("#phBack2").onclick=()=>{PHV="list";drawPhish(c)};
+  if($("#phTplNew"))$("#phTplNew").onclick=()=>phTplModal(c,{id:"",name:"",category:"",from_name:"",subject:"",body:"",landing:""});
+  $$("#content button[data-e]").forEach(b=>b.onclick=()=>phTplModal(c,PHTPLS.find(t=>t.id===b.dataset.e)));
+  $$("#content button[data-d]").forEach(b=>b.onclick=async()=>{if(!confirm("Şablon silinsin mi?"))return;await J("DELETE","/api/phish/templates?id="+b.dataset.d);await loadPhTpls();phTplList(c)});
+}
+function phTplModal(c,t){
+  const body=`<label>Ad</label><input id="tp-n" value="${esc(t.name)}">
+   <label>Kategori</label><input id="tp-c" value="${esc(t.category)}">
+   <label>Gönderen adı</label><input id="tp-f" value="${esc(t.from_name)}">
+   <label>Konu</label><input id="tp-s" value="${esc(t.subject)}">
+   <label>E-posta içeriği (HTML; {{isim}} ve {{link}} yer tutucuları)</label><textarea id="tp-b" rows="8" style="font-family:monospace;font-size:12px">${esc(t.body)}</textarea>
+   <label>Sahte sayfa (HTML; {{isim}} yer tutucusu, #pf id'li form otomatik işlenir)</label><textarea id="tp-l" rows="8" style="font-family:monospace;font-size:12px">${esc(t.landing)}</textarea>`;
+  modal(t.id?"Şablonu düzenle":"Yeni şablon",body,"Kaydet",async o=>{
+    const r=await J("PUT","/api/phish/templates",{id:t.id,name:mv(o,"tp-n"),category:mv(o,"tp-c"),from_name:mv(o,"tp-f"),subject:mv(o,"tp-s"),body:o.querySelector("#tp-b").value,landing:o.querySelector("#tp-l").value}).then(r=>r.json());
+    if(!r.ok)return r.error||"hata";
+    await loadPhTpls();phTplList(c);return true;
+  },true);
+}
+/* ---- kablosuz ---- */
+async function vWifi(h){
+  h.innerHTML='<div class="card" style="padding:12px"><div class="empty">yükleniyor…</div></div>';
+  const r=await fetch("/api/vuln/report?days=1").then(r=>r.json()).catch(()=>null);if(!r||VT!=="wifi")return;
+  h.innerHTML=`<div class="rp-grid"><style>${RPT_CSS}</style><div class="rp-c"><small>Kablosuz bağdaştırıcısı olan bilgisayar</small><div class="rp-k">${r.wifi_adp}</div></div>
+   <div class="rp-c"><small>Şu an açık/WEP ağa bağlı</small><div class="rp-k" style="color:${r.wifi.filter(w=>w.auth==="open"||w.auth==="wep").length?"var(--red)":"inherit"}">${r.wifi.filter(w=>w.auth==="open"||w.auth==="wep").length}</div></div>
+   <div class="rp-c"><small>Olası sahte (rogue) erişim noktası</small><div class="rp-k" style="color:${r.wifi_nets.filter(n=>n.rogue).length?"var(--red)":"inherit"}">${r.wifi_nets.filter(n=>n.rogue).length}</div></div></div>
+   <div class="card" style="padding:12px"><p class="sub2" style="margin-top:0">Ajanlı bilgisayarların kablosuz arayüzünden görünen ağlar (6 saatte bir okunur, salt okunur — hiçbir ağa bağlanmaya veya parola denemeye çalışmaz). Aynı ağ adı (SSID) bazı bilgisayarlarda güvenli, bazılarında açık/WEP görünüyorsa "olası sahte AP" olarak işaretlenir. <a href="/api/vuln/report.csv?kind=wifi">CSV indir</a></p>
+   <h3>Şu an bağlı olunan ağlar</h3>${r.wifi.length?`<table><thead><tr><th>Bilgisayar</th><th>IP</th><th>Ağ adı (SSID)</th><th>Güvenlik</th><th>Sinyal</th></tr></thead><tbody>${r.wifi.map(w=>`<tr><td>${esc(w.host)}</td><td>${esc(w.ip)}</td><td>${esc(w.ssid)}</td><td><span class="tag ${w.auth==="open"||w.auth==="wep"?"r":"g"}">${esc(w.auth)}</span></td><td>${w.sig>=0?w.sig+"%":"—"}</td></tr>`).join("")}</tbody></table>`:'<div class="empty">Şu an kablosuz ağa bağlı bilgisayar yok (ya da ajan verisi henüz gelmedi)</div>'}
+   <h3 style="margin-top:14px">Görülen tüm kablosuz ağlar</h3>${r.wifi_nets.length?`<table><thead><tr><th>Ağ adı (SSID)</th><th>Güvenlik türleri</th><th>Bilgisayar sayısı</th></tr></thead><tbody>${r.wifi_nets.map(n=>`<tr><td>${n.rogue?'<span class="tag r">olası sahte AP</span> ':""}${esc(n.ssid)}</td><td>${n.auths.map(a=>`<span class="tag ${a==="open"||a==="wep"?"r":"g"}">${esc(a)}</span>`).join(" ")}</td><td>${n.agents}</td></tr>`).join("")}</tbody></table>`:'<div class="empty">Veri yok</div>'}</div>`;
 }
 /* ---- servisler ---- */
 const SVACT={start:"Başlat",stop:"Durdur",restart:"Yeniden başlat",auto:"Otomatik",manual:"Elle",disabled:"Devre dışı"};
@@ -2024,7 +2139,7 @@ async function init(){
   setTh(document.documentElement.dataset.theme||"dark");
   $("#thm").onclick=()=>{setTh(document.documentElement.dataset.theme==="light"?"dark":"light");render()};
   $("#logout").onclick=async()=>{await J("POST","/logout");location.href="/login"};
-  const v=location.hash.slice(1);if(["dash","map","list","traffic","nets","settings","sw","agents","schema","vpn","ports","alerts","ad","sess","assets"].includes(v))view=v;
+  const v=location.hash.slice(1);if(["dash","map","list","traffic","nets","settings","sw","agents","schema","vpn","ports","alerts","ad","sess","assets","phish"].includes(v))view=v;
   try{PCAT=await fetch("/api/ports/catalog").then(r=>r.json());Object.entries(PCAT.ports).forEach(([p,i])=>{PORTN[p]=i.n;if(i.r)PORTR[p]=[i.r,i.t||""]})}catch(e){}
   await loadAll();loadAlN();drawNav();render();poll();
   const d=await fetch("/api/dashboard").then(r=>r.json());$("#cSrv").innerHTML=`<i></i>Sunucu ${esc(d.server.ip)} · Çevrim içi`;

@@ -80,7 +80,7 @@ func run(ctx context.Context, dir, listen string, demo bool) error {
 		return err
 	}
 	cfg := loadConfig(dir, listen)
-	app := &App{st: st, tr: NewTraffic(dir), ag: NewAgentStore(dir), al: NewAlertStore(dir), ad: NewADStore(dir), vpn: &vpnCache{}, vu: NewVulnStore(dir), ss: NewSessStore(dir), as: NewAssetStore(dir), start: time.Now()}
+	app := &App{st: st, tr: NewTraffic(dir), ag: NewAgentStore(dir), al: NewAlertStore(dir), ad: NewADStore(dir), vpn: &vpnCache{}, vu: NewVulnStore(dir), ss: NewSessStore(dir), as: NewAssetStore(dir), ph: NewPhishStore(dir), start: time.Now()}
 	if demo {
 		seedDemo(app)
 		seedDemoVuln(app)

@@ -66,6 +66,7 @@ type CheckIn struct {
 	Svc       []Svc       `json:"svc,omitempty"`        // Windows hizmetleri (yalnızca değişince / istenince gönderilir)
 	SvcAt     string      `json:"svc_at,omitempty"`
 	Hard      *HardInfo   `json:"hard,omitempty"` // yerel sertleştirme (güvenlik yapılandırması) ham verileri
+	Wifi      *WifiInfo   `json:"wifi,omitempty"` // kablosuz ağ durumu
 }
 
 // USBInfo: bilgisayarın harici (USB) depolama durumu. State: acik | salt-okunur | kapali.
@@ -139,4 +140,20 @@ type Svc struct {
 type HardInfo struct {
 	At string            `json:"at"`
 	F  map[string]string `json:"f"`
+}
+
+// WifiNet: görülen veya bağlı olunan bir kablosuz ağ. Auth: open | wep | wpa | wpa2 | wpa3 | 8021x | bilinmiyor.
+type WifiNet struct {
+	SSID   string `json:"ssid"`
+	Auth   string `json:"auth"`
+	Cipher string `json:"cipher,omitempty"`
+	Signal int    `json:"signal"` // 0-100, bilinmiyorsa -1
+	Conn   bool   `json:"conn"`   // şu an bu ağa bağlı
+}
+
+// WifiInfo: bir bilgisayarın kablosuz arayüzünden görünen durum (salt okunur).
+type WifiInfo struct {
+	At     string    `json:"at"`
+	HasAdp bool      `json:"has_adp"` // kablosuz bağdaştırıcı var mı
+	Nets   []WifiNet `json:"nets"`
 }

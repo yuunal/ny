@@ -56,6 +56,23 @@ func demoHard(i int) *proto.HardInfo {
 	return &proto.HardInfo{At: nowISO(), F: f}
 }
 
+func demoWifi(i int) *proto.WifiInfo {
+	switch i {
+	case 0:
+		return &proto.WifiInfo{At: nowISO(), HasAdp: true, Nets: []proto.WifiNet{
+			{SSID: "LeventKimya-Ofis", Auth: "wpa2", Cipher: "CCMP", Signal: 78, Conn: true},
+			{SSID: "LeventKimya-Misafir", Auth: "wpa2", Cipher: "CCMP", Signal: 54},
+			{SSID: "komsu_ag", Auth: "wep", Cipher: "WEP", Signal: 22},
+		}}
+	case 1:
+		return &proto.WifiInfo{At: nowISO(), HasAdp: true, Nets: []proto.WifiNet{
+			{SSID: "LeventKimya-Ofis", Auth: "open", Cipher: "", Signal: 61, Conn: true},
+			{SSID: "TP-LINK_Misafir", Auth: "open", Cipher: "", Signal: 40},
+		}}
+	}
+	return &proto.WifiInfo{At: nowISO(), HasAdp: false}
+}
+
 // seedDemoHistory: deneme için 45 günlük geçmiş ve örnek zamanlama.
 func seedDemoHistory(a *App) {
 	rnd := rand.New(rand.NewSource(7))
