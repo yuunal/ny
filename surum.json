@@ -1,6 +1,6 @@
 {
- "version": "1.14.0",
- "url": "https://github.com/yuunal/ny/releases/download/v1.14.0/NetworkYonetimi-Setup-1.14.0.exe",
- "sha256": "44397b7ebbab2041e937db28a1673744d396d7a80a971756b9c979f093c77cbe",
- "notes": "Taramalar menüsü: kablosuz/web/DB taraması, oltalama simülasyonu"
+  "version": "1.15.0",
+  "url": "https://github.com/yuunal/ny/releases/download/v1.15.0/NetworkYonetimi-Setup-1.15.0.exe",
+  "sha256": "9195a27fa0f4e8fef50af1c34f0bead1cf395ff4fe640eebcf4cb2c8d1d81be6",
+  "notes": "Pentest kategorileri (web/güvenlik duvarı/wifi/SQL DB), AD kullanıcı eşlemesi, oltalama simülasyonu hata düzeltmeleri"
 }
