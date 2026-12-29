@@ -21,24 +21,25 @@ import (
 )
 
 type AgentRec struct {
-	ID         string          `json:"id"`
-	TokenHash  string          `json:"token_hash"`
-	Inv        proto.Inventory `json:"inv"`
-	RemoteIP   string          `json:"remote_ip"`
-	Software   []proto.SW      `json:"software"`
-	SWHash     string          `json:"sw_hash"`
-	SWUpdated  string          `json:"sw_updated"`
-	FirstSeen  string          `json:"first_seen"`
-	LastSeen   string          `json:"last_seen"`
-	UpdErr     string          `json:"upd_err,omitempty"`
-	USB        *proto.USBInfo  `json:"usb,omitempty"`
-	USBMan     string          `json:"usb_man,omitempty"`      // elle işaretlenen durum: acik | salt-okunur | kapali
-	USBManNote string          `json:"usb_man_note,omitempty"` // elle işaretin açıklaması
-	Sec        *proto.SecInfo  `json:"sec,omitempty"`
-	Svc        []proto.Svc     `json:"svc,omitempty"`
-	SvcAt      string          `json:"svc_at,omitempty"`
-	Hard       *proto.HardInfo `json:"hard,omitempty"`
-	Wifi       *proto.WifiInfo `json:"wifi,omitempty"`
+	ID         string           `json:"id"`
+	TokenHash  string           `json:"token_hash"`
+	Inv        proto.Inventory  `json:"inv"`
+	RemoteIP   string           `json:"remote_ip"`
+	Software   []proto.SW       `json:"software"`
+	SWHash     string           `json:"sw_hash"`
+	SWUpdated  string           `json:"sw_updated"`
+	FirstSeen  string           `json:"first_seen"`
+	LastSeen   string           `json:"last_seen"`
+	UpdErr     string           `json:"upd_err,omitempty"`
+	USB        *proto.USBInfo   `json:"usb,omitempty"`
+	USBMan     string           `json:"usb_man,omitempty"`      // elle işaretlenen durum: acik | salt-okunur | kapali
+	USBManNote string           `json:"usb_man_note,omitempty"` // elle işaretin açıklaması
+	Sec        *proto.SecInfo   `json:"sec,omitempty"`
+	Svc        []proto.Svc      `json:"svc,omitempty"`
+	SvcAt      string           `json:"svc_at,omitempty"`
+	Hard       *proto.HardInfo  `json:"hard,omitempty"`
+	Wifi       *proto.WifiInfo  `json:"wifi,omitempty"`
+	Patch      *proto.PatchInfo `json:"patch,omitempty"`
 }
 
 type CmdRec struct {
@@ -262,6 +263,9 @@ func (s *Server) agentCheckin(w http.ResponseWriter, r *http.Request) {
 	}
 	if in.Wifi != nil {
 		rec.Wifi = cleanWifi(in.Wifi)
+	}
+	if in.Patch != nil {
+		rec.Patch = cleanPatch(in.Patch)
 	}
 	need, rescan := false, false
 	if in.Software != nil {
@@ -537,6 +541,13 @@ func validateCommand(typ string, p map[string]string) (string, bool) {
 		if np == 0 || np > 40 {
 			return "1-40 port verin", false
 		}
+	case "patch_scan":
+		return "", true
+	case "patch_install":
+		ids := p["ids"]
+		if ids != "all" && !patchIDListRe.MatchString(ids) {
+			return "geçersiz güncelleme kimliği listesi", false
+		}
 	default:
 		return "bilinmeyen komut türü", false
 	}
@@ -745,6 +756,7 @@ func cleanSec(s *proto.SecInfo) *proto.SecInfo {
 }
 
 var svcNameRe = regexp.MustCompile(`^[A-Za-z0-9_.$@\- ]{1,80}$`)
+var patchIDListRe = regexp.MustCompile(`^[0-9a-fA-F,\- ]{1,600}$`)
 
 // Ajan da aynı listeyi uygular (sunucu atlatılsa bile çekirdek hizmetler durdurulamaz).
 var svcProtected = map[string]bool{
@@ -789,6 +801,30 @@ func cleanWifi(w *proto.WifiInfo) *proto.WifiInfo {
 			sig = -1
 		}
 		o.Nets = append(o.Nets, proto.WifiNet{SSID: truncate(cleanStr(n.SSID, 64), 64), Auth: auth, Cipher: truncate(n.Cipher, 20), Signal: sig, Conn: n.Conn})
+	}
+	return o
+}
+
+var patchSevRx = map[string]bool{"Critical": true, "Important": true, "Moderate": true, "Low": true}
+
+func cleanPatch(p *proto.PatchInfo) *proto.PatchInfo {
+	o := &proto.PatchInfo{At: truncate(p.At, 40), Err: truncate(p.Err, 300)}
+	for i, it := range p.Items {
+		if i >= 300 {
+			break
+		}
+		sev := it.Severity
+		if !patchSevRx[sev] {
+			sev = "bilinmiyor"
+		}
+		sz := it.SizeMB
+		if sz < 0 || sz > 100000 {
+			sz = 0
+		}
+		o.Items = append(o.Items, proto.PatchItem{
+			ID: truncate(cleanStr(it.ID, 64), 64), KB: truncate(it.KB, 60),
+			Title: truncate(cleanStr(it.Title, 200), 200), Severity: sev, SizeMB: sz, Reboot: it.Reboot,
+		})
 	}
 	return o
 }

@@ -65,8 +65,9 @@ type CheckIn struct {
 	Sec       *SecInfo    `json:"sec,omitempty"`        // uç nokta güvenliği (antivirüs / EDR) durumu
 	Svc       []Svc       `json:"svc,omitempty"`        // Windows hizmetleri (yalnızca değişince / istenince gönderilir)
 	SvcAt     string      `json:"svc_at,omitempty"`
-	Hard      *HardInfo   `json:"hard,omitempty"` // yerel sertleştirme (güvenlik yapılandırması) ham verileri
-	Wifi      *WifiInfo   `json:"wifi,omitempty"` // kablosuz ağ durumu
+	Hard      *HardInfo   `json:"hard,omitempty"`  // yerel sertleştirme (güvenlik yapılandırması) ham verileri
+	Wifi      *WifiInfo   `json:"wifi,omitempty"`  // kablosuz ağ durumu
+	Patch     *PatchInfo  `json:"patch,omitempty"` // eksik Windows güvenlik güncellemeleri (son tarama)
 }
 
 // USBInfo: bilgisayarın harici (USB) depolama durumu. State: acik | salt-okunur | kapali.
@@ -156,4 +157,24 @@ type WifiInfo struct {
 	At     string    `json:"at"`
 	HasAdp bool      `json:"has_adp"` // kablosuz bağdaştırıcı var mı
 	Nets   []WifiNet `json:"nets"`
+}
+
+// PatchItem: Windows Update üzerinden eksik (yüklü olmayan) bir güvenlik güncellemesi.
+// ID, Windows Update Agent'ın verdiği benzersiz güncelleme kimliğidir (GUID); patch_install
+// komutunda seçim için bu alan kullanılır (KB alanı yalnızca görüntü amaçlıdır — her güncellemede
+// olmayabilir veya birden fazla KB içerebilir).
+type PatchItem struct {
+	ID       string  `json:"id"`
+	KB       string  `json:"kb"`
+	Title    string  `json:"title"`
+	Severity string  `json:"severity"` // Critical | Important | Moderate | Low | (bilinmiyor)
+	SizeMB   float64 `json:"size_mb"`
+	Reboot   bool    `json:"reboot"` // yüklendiğinde yeniden başlatma gerektirebilir
+}
+
+// PatchInfo: bir bilgisayarda son taramada bulunan eksik güvenlik güncellemeleri.
+type PatchInfo struct {
+	At    string      `json:"at"`
+	Items []PatchItem `json:"items"`
+	Err   string      `json:"err,omitempty"` // tarama başarısız olduysa neden
 }

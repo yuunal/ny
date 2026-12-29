@@ -1,0 +1,131 @@
+package main
+
+import (
+	"net/http"
+	"time"
+
+	"agenv/internal/proto"
+)
+
+// patchLoop: açılıştan bir süre sonra ve ardından her gün bir kez, çevrimiçi ajanlara
+// otomatik "patch_scan" komutu kuyruklar — böylece Yama Yönetimi ekranı elle "Şimdi tara"
+// denmeden de güncel kalır. Kurulum (patch_install) HER ZAMAN yönetici tarafından ekrandan
+// elle tetiklenir; bu döngü asla yama kurmaz.
+func (a *App) patchLoop(stop <-chan struct{}) {
+	first := time.NewTimer(5 * time.Minute)
+	tk := time.NewTicker(24 * time.Hour)
+	defer first.Stop()
+	defer tk.Stop()
+	for {
+		select {
+		case <-stop:
+			return
+		case <-first.C:
+			a.queuePatchScanAll()
+		case <-tk.C:
+			a.queuePatchScanAll()
+		}
+	}
+}
+
+func (a *App) queuePatchScanAll() {
+	ag := a.ag
+	ag.mu.Lock()
+	defer ag.mu.Unlock()
+	for id, rec := range ag.Agents {
+		if !a.agentOnline(rec) {
+			continue
+		}
+		ag.Cmds = append(ag.Cmds, &CmdRec{
+			ID: randHex(8), AgentID: id, Host: rec.Inv.Hostname, Type: "patch_scan",
+			Params: map[string]string{}, Status: "pending", By: "zamanlayıcı", Created: nowISO(), Updated: nowISO(),
+		})
+	}
+	ag.dirty = true
+}
+
+type patchAgentOut struct {
+	ID       string            `json:"id"`
+	Host     string            `json:"host"`
+	Online   bool              `json:"online"`
+	At       string            `json:"at,omitempty"`
+	Err      string            `json:"err,omitempty"`
+	Items    []proto.PatchItem `json:"items"`
+	Critical int               `json:"critical"`
+}
+
+// patchesList: GET /api/patches — her bilgisayarın son yama taraması + özet sayılar.
+func (s *Server) patchesList(w http.ResponseWriter, r *http.Request, _ *User) {
+	ag := s.app.ag
+	ag.mu.Lock()
+	defer ag.mu.Unlock()
+	out := []patchAgentOut{}
+	totalMissing, totalCritical, scanned := 0, 0, 0
+	for id, rec := range ag.Agents {
+		po := patchAgentOut{ID: id, Host: rec.Inv.Hostname, Online: s.app.agentOnline(rec)}
+		if rec.Patch != nil {
+			po.At, po.Err, po.Items = rec.Patch.At, rec.Patch.Err, rec.Patch.Items
+			if po.Items == nil {
+				po.Items = []proto.PatchItem{}
+			}
+			scanned++
+			for _, it := range po.Items {
+				totalMissing++
+				if it.Severity == "Critical" || it.Severity == "Important" {
+					po.Critical++
+					totalCritical++
+				}
+			}
+		} else {
+			po.Items = []proto.PatchItem{}
+		}
+		out = append(out, po)
+	}
+	jsonOut(w, 200, map[string]any{
+		"agents": out, "total_missing": totalMissing, "total_critical": totalCritical,
+		"scanned": scanned, "total_agents": len(ag.Agents),
+	})
+}
+
+// patchesNetwork: GET /api/patches/network — yapılandırılmış Palo Alto güvenlik duvarlarının
+// mevcut PAN-OS sürümünü canlı sorgular (yalnızca bilgi amaçlı; kurulum/push yapılmaz,
+// çünkü bu cihazlarda ajan çalışmaz). "show system info" salt okunur bir komuttur.
+func (s *Server) patchesNetwork(w http.ResponseWriter, r *http.Request, _ *User) {
+	type row struct {
+		Name     string `json:"name"`
+		Host     string `json:"host"`
+		OK       bool   `json:"ok"`
+		Hostname string `json:"hostname,omitempty"`
+		Model    string `json:"model,omitempty"`
+		Version  string `json:"version,omitempty"`
+		Err      string `json:"err,omitempty"`
+	}
+	s.app.st.mu.RLock()
+	fws := append([]FW(nil), s.app.st.D.Settings.Firewalls...)
+	s.app.st.mu.RUnlock()
+	out := make([]row, 0, len(fws))
+	for _, fw := range fws {
+		rw := row{Name: fw.Name, Host: fw.Host}
+		key := s.app.st.SecretGet("fw:" + fw.ID)
+		if key == "" {
+			rw.Err = "API anahtarı yok"
+			out = append(out, rw)
+			continue
+		}
+		pan := NewPAN(fw, key)
+		root, err := pan.Op("<show><system><info></info></system></show>")
+		if err != nil {
+			rw.Err = truncate(err.Error(), 150)
+			out = append(out, rw)
+			continue
+		}
+		info := map[string]string{}
+		if e := root.find("system"); e != nil {
+			info = e.fields()
+		}
+		rw.OK = true
+		rw.Hostname, rw.Model, rw.Version = info["hostname"], info["model"], info["sw-version"]
+		out = append(out, rw)
+	}
+	jsonOut(w, 200, map[string]any{"devices": out})
+}

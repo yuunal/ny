@@ -54,21 +54,23 @@ type Agent struct {
 	slowAt time.Time
 	slow   proto.Inventory
 
-	sessPend []proto.SessEvent // sunucuya henüz iletilmemiş oturum olayları
-	usb      *proto.USBInfo    // son okunan harici depolama durumu
-	sec      *proto.SecInfo    // son okunan uç nokta güvenliği durumu
-	svc      []proto.Svc       // son okunan hizmet listesi
-	svcAt    string
-	svcSend  bool // hizmet listesi sunucuya henüz iletilmedi
-	hard     *proto.HardInfo
-	hardSend bool
-	wifi     *proto.WifiInfo
-	wifiSend bool
-	sessNext string    // bekleyenler iletilince imlece yazılacak zaman
-	updating bool      // kendini güncelleme sürüyor
-	updTry   time.Time // son güncelleme denemesi
-	updErr   string    // son güncelleme hatası (check-in ile bildirilir)
-	sessDays int       // sunucudan: ilk okumada geriye kaç gün (0 bilinmiyor, <0 kapalı)
+	sessPend  []proto.SessEvent // sunucuya henüz iletilmemiş oturum olayları
+	usb       *proto.USBInfo    // son okunan harici depolama durumu
+	sec       *proto.SecInfo    // son okunan uç nokta güvenliği durumu
+	svc       []proto.Svc       // son okunan hizmet listesi
+	svcAt     string
+	svcSend   bool // hizmet listesi sunucuya henüz iletilmedi
+	hard      *proto.HardInfo
+	hardSend  bool
+	wifi      *proto.WifiInfo
+	wifiSend  bool
+	patch     *proto.PatchInfo
+	patchSend bool
+	sessNext  string    // bekleyenler iletilince imlece yazılacak zaman
+	updating  bool      // kendini güncelleme sürüyor
+	updTry    time.Time // son güncelleme denemesi
+	updErr    string    // son güncelleme hatası (check-in ile bildirilir)
+	sessDays  int       // sunucudan: ilk okumada geriye kaç gün (0 bilinmiyor, <0 kapalı)
 }
 
 func NewAgent(dir string, cfg Config) *Agent {
@@ -243,6 +245,10 @@ func (a *Agent) checkin(withSW bool) (*proto.CheckInResp, error) {
 	if wifiSent {
 		in.Wifi = a.wifi
 	}
+	patchSent := a.patchSend
+	if patchSent {
+		in.Patch = a.patch
+	}
 	nSess := len(a.sessPend)
 	if nSess > 3000 {
 		nSess = 3000
@@ -278,6 +284,9 @@ func (a *Agent) checkin(withSW bool) (*proto.CheckInResp, error) {
 	}
 	if wifiSent {
 		a.wifiSend = false
+	}
+	if patchSent {
+		a.patchSend = false
 	}
 	a.sessDays = out.SessDays
 	if nSess > 0 {
@@ -574,6 +583,31 @@ func (a *Agent) exec(ctx context.Context, c proto.Command) (string, error) {
 			return "", errors.New("geçersiz port")
 		}
 		return setPortBlock(ctx, n, c.Type == "blockport")
+	case "patch_scan":
+		info := scanPatches(ctx)
+		a.mu.Lock()
+		a.patch, a.patchSend = info, true
+		a.mu.Unlock()
+		select {
+		case a.wake <- struct{}{}:
+		default:
+		}
+		if info.Err != "" {
+			return "", errors.New(info.Err)
+		}
+		return fmt.Sprintf("%d eksik güvenlik güncellemesi bulundu", len(info.Items)), nil
+	case "patch_install":
+		out, err := installPatches(ctx, c.Params["ids"])
+		// Kurulumdan sonra listeyi tazelemek için yeniden tara.
+		info := scanPatches(ctx)
+		a.mu.Lock()
+		a.patch, a.patchSend = info, true
+		a.mu.Unlock()
+		select {
+		case a.wake <- struct{}{}:
+		default:
+		}
+		return out, err
 	}
 	return "", fmt.Errorf("bilinmeyen komut: %s", c.Type)
 }

@@ -245,6 +245,7 @@ type App struct {
 	ss    *SessStore
 	as    *AssetStore
 	ph    *PhishStore
+	wk    *WikiStore
 }
 
 func (a *App) setScan(f func(s *ScanState)) {

@@ -73,6 +73,23 @@ func demoWifi(i int) *proto.WifiInfo {
 	return &proto.WifiInfo{At: nowISO(), HasAdp: false}
 }
 
+func demoPatch(i int) *proto.PatchInfo {
+	switch i {
+	case 0:
+		return &proto.PatchInfo{At: nowISO(), Items: []proto.PatchItem{
+			{ID: "11111111-0000-0000-0000-000000000001", KB: "KB5034123", Title: "2026-12 Windows 11 için Birikimli Güvenlik Güncelleştirmesi", Severity: "Critical", SizeMB: 612.4, Reboot: true},
+			{ID: "11111111-0000-0000-0000-000000000002", KB: "KB5033920", Title: ".NET Framework için Güvenlik Güncelleştirmesi", Severity: "Important", SizeMB: 58.2, Reboot: false},
+		}}
+	case 1:
+		return &proto.PatchInfo{At: nowISO(), Items: []proto.PatchItem{
+			{ID: "11111111-0000-0000-0000-000000000003", KB: "KB5034122", Title: "2026-12 Windows 10 için Birikimli Güvenlik Güncelleştirmesi", Severity: "Critical", SizeMB: 540.1, Reboot: true},
+			{ID: "11111111-0000-0000-0000-000000000004", KB: "KB5030300", Title: "Microsoft Edge için Güvenlik Güncelleştirmesi", Severity: "Moderate", SizeMB: 180.0, Reboot: false},
+			{ID: "11111111-0000-0000-0000-000000000005", KB: "KB5029001", Title: "Microsoft Office için Güvenlik Güncelleştirmesi", Severity: "Low", SizeMB: 22.7, Reboot: false},
+		}}
+	}
+	return &proto.PatchInfo{At: nowISO()} // güncel, eksik yama yok
+}
+
 // seedDemoHistory: deneme için 45 günlük geçmiş ve örnek zamanlama.
 func seedDemoHistory(a *App) {
 	rnd := rand.New(rand.NewSource(7))
