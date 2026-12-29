@@ -1,6 +1,6 @@
 {
- "version": "1.13.0",
- "url": "https://github.com/yuunal/ny/releases/download/v1.13.0/NetworkYonetimi-Setup-1.13.0.exe",
- "sha256": "7a5e3d7924a3fb83696c5e09ae481a4e7b564d61dbc2ec7f87117a8f314e620c",
- "notes": "Açık tarama: rapor, servisler, uyumluluk, zamanlama, geçmiş"
+ "version": "1.14.0",
+ "url": "https://github.com/yuunal/ny/releases/download/v1.14.0/NetworkYonetimi-Setup-1.14.0.exe",
+ "sha256": "44397b7ebbab2041e937db28a1673744d396d7a80a971756b9c979f093c77cbe",
+ "notes": "Taramalar menüsü: kablosuz/web/DB taraması, oltalama simülasyonu"
 }
