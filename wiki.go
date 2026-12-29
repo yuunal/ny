@@ -72,7 +72,7 @@ Her ekranın sağ üstündeki **"?"** simgesi, o ekranla ilgili wiki sayfasını
 ## Sık sorulan
 **Bir bilgisayar hiç görünmüyor:** Ajan kurulumu Acronis ile yapılır; kurulumdan sonra ilk check-in'in gelmesi birkaç dakika sürebilir.`)
 
-	add("sw", "Yazılım", "Taramalar", `Ağdaki tüm bilgisayarlarda kurulu yazılımların envanterini gösterir.
+	add("sw", "Yazılım Yönetimi", "Taramalar", `Ağdaki tüm bilgisayarlarda kurulu yazılımların envanterini gösterir.
 
 ## Ne görürsünüz
 - Yazılım adı, sürüm, yayıncı, kurulu olduğu bilgisayar sayısı.

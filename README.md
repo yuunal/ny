@@ -41,6 +41,13 @@ Kaldırma: `NetworkYonetimiAjan.exe /uninstall /S`. Elle deneme: `/CONSOLE` (hiz
 - Ajan verisi: `%ProgramData%\NetworkYonetimiAjan` (agent.json, agent.log).
 
 
+## 1.18.4 (Alt ağlar Ayarlar'a taşındı, Ajanlar/Uyarılar/Trafik'te süzme kutuları)
+- **Alt ağlar:** sol menüden kaldırıldı; Ayarlar › "DNS ve ağlar" sekmesinin yanına yeni bir "Alt ağlar" sekmesi olarak taşındı.
+- **Ajanlar:** üstte AD bilgisayarlarındaki gibi tıklanarak süzen özet kutuları eklendi (toplam, çevrimiçi, çevrimdışı, eski sürüm).
+- **Uyarılar:** üstte önem derecesine göre tıklanarak süzen özet kutuları eklendi (toplam, yüksek, orta, bilgi).
+- **Trafik (Cihazlar sekmesi):** üstte tıklanarak süzen özet kutuları eklendi (toplam cihaz, indirme ağırlıklı, yükleme ağırlıklı).
+- **Yazılım:** menüde ve başlıkta "Yazılım Yönetimi" olarak yeniden adlandırıldı.
+
 ## 1.18.3 (Lisans dosyası seçimi, elle tetiklenen lisans üretimi)
 - **Ayarlar › Lisans:** `.lic` dosyasının içeriğini artık elle kopyalayıp yapıştırmak gerekmiyor; "Dosyadan seç…" düğmesiyle dosya seçilince içerik otomatik dolduruluyor.
 - **Lisans üretimi:** GitHub Actions'ta elle tetiklenen "Lisans üret" iş akışı eklendi (`.github/workflows/licensegen.yml`); özel imzalama anahtarı bir GitHub Actions gizli anahtarı (secret) olarak saklanıp müşteri/bilgisayar sınırı/bitiş tarihi girilerek imzalı `license.lic` üretilebiliyor, yerelde Go kurmaya gerek kalmıyor.
