@@ -1,6 +1,6 @@
 {
- "version": "1.12.0",
- "url": "https://github.com/yuunal/ny/releases/download/v1.12.0/NetworkYonetimi-Setup-1.12.0.exe",
- "sha256": "09d5684dfb778203fe8100ba5db05ac9e338204fd254bcff4236efad6a1c3f5a",
- "notes": "Yazılım ağaç görünümü, envanterde ajanlı bilgisayarlar ve sekmeli detay, uç nokta güvenliği sekmesi"
+ "version": "1.12.1",
+ "url": "https://github.com/yuunal/ny/releases/download/v1.12.1/NetworkYonetimi-Setup-1.12.1.exe",
+ "sha256": "a9f8fb3d22365a706088d9420bdcae73add79056d1c3e9d935727f6838a7f3bd",
+ "notes": "Kaldırılan yazılım günlüğü, harici aygıt detayı ve elle işaretleme"
 }
