@@ -41,6 +41,12 @@ Kaldırma: `NetworkYonetimiAjan.exe /uninstall /S`. Elle deneme: `/CONSOLE` (hiz
 - Ajan verisi: `%ProgramData%\NetworkYonetimiAjan` (agent.json, agent.log).
 
 
+## 1.18.1 (Menü düzeni, kategorili Wiki, her ekrana yardım, yama sürüm sütunu ve süzme)
+- **Menü düzeni:** "Yama Yönetimi", "Envanter Tarama" ve "Yazılım" artık "Taramalar" altında; "Yapılandırma" grubu kaldırıldı, içindekiler (Alt ağlar, Ajanlar, AD bilgisayarları) ve Wiki "Yönetim" altına taşındı.
+- **Wiki'de kategoriler:** sayfalara kenar çubuğunda gruplama için bir kategori verilebiliyor (kategorisiz sayfalar en üstte listelenir). İçerikte `[[ekran-anahtarı|Buton metni]]` yazımıyla doğrudan ilgili ekrana giden buton eklenebiliyor (örn. başlangıç rehberindeki adım adım "… sayfasına git" butonları).
+- **Her ekranda yardım:** ana sayfa dahil artık tüm ekranların sağ üstünde "?" simgesi var (toplam 18 sayfa); eksik olan ekranlar için de başlangıç içeriği yazıldı.
+- **Yama Yönetimi:** Bilgisayarlar tablosuna işletim sistemi/sürüm sütunu eklendi; üstteki 4 özet kutusu artık tıklanarak tabloyu süzüyor (Kritik/Önemli, Toplam eksik, Taranmış, Tümü).
+
 ## 1.18.0 (Yama Yönetimi, Wiki, her ekrana yardım simgesi)
 - **Yama Yönetimi:** yeni nav öğesi. "Bilgisayarlar" sekmesi, ajanlı bilgisayarlarda eksik Windows güvenlik güncellemelerini (KB, önem derecesi, boyut, yeniden başlatma gerekip gerekmediği) listeler; "Şimdi tara" ve "Seçilenleri yükle" ile toplu veya bilgisayar başına kurulum tetiklenir, kurulum ajan üzerinden sessiz yapılır. Sunucu her gün çevrimiçi ajanlara otomatik tarama kuyruklar; kurulum her zaman yöneticinin elle onayıyla yapılır. Yama kurulumu **hiçbir zaman otomatik yeniden başlatma yapmaz**, yalnızca gerektiğinde bildirim gösterir. "Ağ cihazları" sekmesi, Palo Alto gibi ajan çalışmayan cihazların mevcut yazılım sürümünü bilgi amaçlı gösterir (kurulum/push yapılmaz). "Geçmiş" sekmesi yama komutlarının denetim kaydını listeler. Tarama yalnızca güvenlik yamalarını (sürücü/isteğe bağlı özellik güncellemeleri hariç) kapsar.
 - **Wiki:** admin'in serbestçe sayfa ekleyip düzenleyebildiği iç bilgi bankası (basit Markdown desteği: başlık, kalın, liste, bağlantı). Sistem, her ekranla eşleşen 8 başlangıç sayfasıyla (Ajanlar, Yazılım, Açık Tarama, Oltalama Simülasyonu, Oturumlar, Envanter Takibi, Yama Yönetimi, Ayarlar) birlikte gelir.

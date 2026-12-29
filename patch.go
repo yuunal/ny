@@ -45,13 +45,15 @@ func (a *App) queuePatchScanAll() {
 }
 
 type patchAgentOut struct {
-	ID       string            `json:"id"`
-	Host     string            `json:"host"`
-	Online   bool              `json:"online"`
-	At       string            `json:"at,omitempty"`
-	Err      string            `json:"err,omitempty"`
-	Items    []proto.PatchItem `json:"items"`
-	Critical int               `json:"critical"`
+	ID        string            `json:"id"`
+	Host      string            `json:"host"`
+	Online    bool              `json:"online"`
+	OS        string            `json:"os"`
+	OSVersion string            `json:"os_version"`
+	At        string            `json:"at,omitempty"`
+	Err       string            `json:"err,omitempty"`
+	Items     []proto.PatchItem `json:"items"`
+	Critical  int               `json:"critical"`
 }
 
 // patchesList: GET /api/patches — her bilgisayarın son yama taraması + özet sayılar.
@@ -62,7 +64,7 @@ func (s *Server) patchesList(w http.ResponseWriter, r *http.Request, _ *User) {
 	out := []patchAgentOut{}
 	totalMissing, totalCritical, scanned := 0, 0, 0
 	for id, rec := range ag.Agents {
-		po := patchAgentOut{ID: id, Host: rec.Inv.Hostname, Online: s.app.agentOnline(rec)}
+		po := patchAgentOut{ID: id, Host: rec.Inv.Hostname, Online: s.app.agentOnline(rec), OS: rec.Inv.OS, OSVersion: rec.Inv.OSVersion}
 		if rec.Patch != nil {
 			po.At, po.Err, po.Items = rec.Patch.At, rec.Patch.Err, rec.Patch.Items
 			if po.Items == nil {
