@@ -41,6 +41,10 @@ Kaldırma: `NetworkYonetimiAjan.exe /uninstall /S`. Elle deneme: `/CONSOLE` (hiz
 - Ajan verisi: `%ProgramData%\NetworkYonetimiAjan` (agent.json, agent.log).
 
 
+## 1.12.2
+- Açık tarama › Cihazlar ve AD bilgisayarları: "Ajan" (çevrimiçi / çevrimdışı / yok) ve "Ajan sürümü" sütunları, süzülebilir.
+- AD bilgisayarları: ajan kurulu / yok / çevrimdışı / eski sürüm sayıları, devre dışı hesap, hiç oturum açmamış ve 90+ gün oturum açmamış hesaplar, işletim sistemi dağılımı.
+
 ## 1.12.1
 - Yazılım sayfasının altında "Kaldırılan yazılımlar" günlüğü: tarih-saat, bilgisayar, yazılım, sürüm, yayıncı; CSV. Yazılım taramasında listeden kaybolan yazılımlar kaydedilir (sürüm yükseltmesi sayılmaz, liste büyük ölçüde boş gelirse yazılmaz). Zaman, ajanın fark ettiği andır.
 - Harici aygıtlar: satıra tıklayınca detay paneli. Acronis cihaz kontrolü gibi ajanın göremediği engeller için "Durumu işaretle" (elle Kapalı / Salt okunur / Açık, "elle" etiketli, denetim kaydı). Acronis kurulu bilgisayarlarda ipucu etiketi.

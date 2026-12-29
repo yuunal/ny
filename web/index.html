@@ -263,6 +263,12 @@ async function drawDash(c){
 }
 
 /* ---------- filtre çubuğu ---------- */
+function agLatest(){return AGS.reduce((m,a)=>verLess(m,a.inv.agent_version||"0")?(a.inv.agent_version||"0"):m,"0")}
+function agByName(n){const k=shortN(n);return k?AGS.find(a=>shortN(a.inv.hostname)===k)||null:null}
+function agByIp(ip){return ip?AGS.find(a=>a.inv.ip===ip||a.remote_ip===ip)||null:null}
+const agSt=a=>a?(a.online?"çevrimiçi":"çevrimdışı"):"yok";
+const agCell=a=>a?`<span class="tag ${a.online?"g":"r"}">${a.online?"çevrimiçi":"çevrimdışı"}</span>`:'<span class="tag">yok</span>';
+const agVerCell=a=>a?(a.inv.agent_version?"v"+esc(a.inv.agent_version)+(verLess(a.inv.agent_version,agLatest())?' <span class="tag b" title="Daha yeni ajan sürümü var">eski</span>':""):"—"):"—";
 const shortN=t=>(t||"").toLowerCase().split(".")[0];
 const macN=m=>(m||"").toLowerCase().replace(/[^0-9a-f]/g,"");
 function agFor(d){
@@ -757,11 +763,12 @@ function vFind(h){
 }
 function vDevs(h){
   const m={};V.findings.filter(f=>f.status==="open").forEach(f=>{const d=m[f.ip]=m[f.ip]||{ip:f.ip,host:f.host,type:f.type,max:-1,c:[0,0,0,0,0],list:[]};d.c[f.sev]++;d.max=Math.max(d.max,f.sev);d.list.push(f)});
-  const rows=Object.values(m);
+  const rows=Object.values(m);rows.forEach(d=>{d.ag=agByIp(d.ip)||agByName(d.host)});
   h.innerHTML=`<div class="card" style="padding:12px"><div id="vt"></div></div>`;
   gridTable($("#vt"),"vdev",[
     {k:"max",t:"En yüksek önem",type:"sel",val:d=>SEVN[d.max],sortv:d=>d.max,cell:d=>sevTag(d.max)},
     {k:"host",t:"Cihaz",val:d=>d.host||d.ip},{k:"ip",t:"IP",val:d=>d.ip,sortv:d=>ipKey(d.ip)},{k:"type",t:"Tür",type:"sel",val:d=>d.type||"—"},
+    {k:"ag",t:"Ajan",type:"sel",val:d=>agSt(d.ag),cell:d=>agCell(d.ag)},{k:"agv",t:"Ajan sürümü",type:"sel",val:d=>d.ag?(d.ag.inv.agent_version?"v"+d.ag.inv.agent_version:"—"):"—",cell:d=>agVerCell(d.ag)},
     ...[4,3,2,1].map(s=>({k:"c"+s,t:SEVN[s],type:"num",val:d=>d.c[s],cell:d=>d.c[s]?`<span class="tag sv${s}">${d.c[s]}</span>`:"—"})),
     {k:"n",t:"Toplam",type:"num",val:d=>d.list.length}
   ],rows,{sort:"max",dir:-1,count:L=>L.length+" cihazda bulgu",empty:"Açık bulgusu olan cihaz yok.",onRow:d=>vDevPanel(d)});
@@ -1659,12 +1666,20 @@ async function drawAD(c){
   const r=await fetch("/api/ad/computers").then(r=>r.json()).catch(()=>({comps:[]}));if(view!=="ad")return;
   const L=r.comps||[];
   if(!L.length){$("#adb").innerHTML=`<div class="card"><div class="empty">${r.err?esc(r.err):"Henüz AD verisi yok."}${admin()?' Ayarlar › Active Directory bölümünden bağlantıyı kurup "Bilgisayarları şimdi çek" düğmesine basın.':""}</div></div>`;return}
+  L.forEach(x=>{x.ag=agByName(x.name)||(x.matched?agByIp(x.ip):null)});
   const un=L.filter(x=>!x.matched).length,st=L.filter(x=>x.stale&&!x.disabled).length;
-  $("#adb").innerHTML=`<div class="kpis"><div class="kpi"><small>AD bilgisayar hesabı</small><b>${L.length}</b><em>son çekim: ${esc(fmtT(r.at))}</em></div><div class="kpi"><small>Envanterde bulunmayan</small><b>${un}</b><em>AD'de var, ağda görülmedi</em></div><div class="kpi"><small>Eski hesap (${r.stale_days}+ gün)</small><b>${st}</b><em>temizlik adayı</em></div><div class="kpi"><small>AD dışı Windows cihaz</small><b>${r.not_in_ad||0}</b><em>çevrimiçi, AD'de adı yok</em></div></div>${r.err?`<div class="cnt" style="color:var(--amber);margin-bottom:8px">${esc(r.err)}</div>`:""}<div class="card" style="padding:12px"><div id="adt"></div></div>`;
+  const act=L.filter(x=>!x.disabled),withAg=act.filter(x=>x.ag),agOn=withAg.filter(x=>x.ag.online).length,agOff=withAg.length-agOn,agNo=act.length-withAg.length,lat=agLatest(),agOld=withAg.filter(x=>x.ag.inv.agent_version&&verLess(x.ag.inv.agent_version,lat)).length;
+  const osc=x=>{const o=(x.os||"").toLowerCase();return /windows 11/.test(o)?"Windows 11":/windows 10/.test(o)?"Windows 10":/server/.test(o)?"Windows Server":/windows/.test(o)?"Eski Windows":o?"Diğer":"Bilinmiyor"};
+  const oc={};act.forEach(x=>{const k=osc(x);oc[k]=(oc[k]||0)+1});
+  const pct=n=>act.length?Math.round(n*100/act.length)+"%":"0%",never=act.filter(x=>!x.last_logon).length,s90=act.filter(x=>x.stale_days>=90).length,dis=L.length-act.length;
+  $("#adb").innerHTML=`<div class="kpis"><div class="kpi"><small>AD bilgisayar hesabı</small><b>${L.length}</b><em>son çekim: ${esc(fmtT(r.at))}</em></div><div class="kpi"><small>Envanterde bulunmayan</small><b>${un}</b><em>AD'de var, ağda görülmedi</em></div><div class="kpi"><small>Eski hesap (${r.stale_days}+ gün)</small><b>${st}</b><em>temizlik adayı</em></div><div class="kpi"><small>AD dışı Windows cihaz</small><b>${r.not_in_ad||0}</b><em>çevrimiçi, AD'de adı yok</em></div></div>
+  <div class="kpis" style="margin-top:10px"><div class="kpi"><small>Ajan kurulu (etkin hesaplar)</small><b>${withAg.length}</b><em>${pct(withAg.length)} · ${agOn} çevrimiçi, ${agOff} çevrimdışı</em></div><div class="kpi"><small>Ajan yok</small><b>${agNo}</b><em>${pct(agNo)} · kurulum gerekiyor</em></div><div class="kpi"><small>Eski ajan sürümü</small><b>${agOld}</b><em>en yeni: v${esc(lat)}</em></div><div class="kpi"><small>Devre dışı hesap</small><b>${dis}</b><em>${never} etkin hesap hiç oturum açmamış</em></div></div>
+  <div class="kpis" style="margin-top:10px"><div class="kpi"><small>İşletim sistemi dağılımı (etkin)</small><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${Object.entries(oc).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<span class="tag ${k==="Eski Windows"?"r":k==="Windows 11"?"g":"b"}" style="font-size:13px;padding:3px 9px">${esc(k)} · ${v} (${pct(v)})</span>`).join("")}</div></div><div class="kpi"><small>90+ gündür oturum açmayan (etkin)</small><b>${s90}</b><em>${st} hesap ${r.stale_days}+ gün</em></div></div>${r.err?`<div class="cnt" style="color:var(--amber);margin-bottom:8px">${esc(r.err)}</div>`:""}<div class="card" style="padding:12px"><div id="adt"></div></div>`;
   gridTable($("#adt"),"adc",[
     {k:"n",t:"Bilgisayar",val:x=>x.name},{k:"os",t:"İşletim sistemi",type:"sel",val:x=>x.os||"—",cell:x=>esc(x.os||"—")+(x.os_ver?` <small style="color:var(--mut)">${esc(x.os_ver)}</small>`:"")},
     {k:"ou",t:"OU",type:"sel",val:x=>x.ou||"—"},
     {k:"ll",t:"Son oturum",val:x=>x.last_logon||"",cell:x=>x.last_logon?esc(fmtT(x.last_logon))+(x.stale_days>=0?` <small style="color:${x.stale?"var(--amber)":"var(--mut)"}">(${x.stale_days} gün)</small>`:""):"—"},
+    {k:"ag",t:"Ajan",type:"sel",val:x=>agSt(x.ag),cell:x=>agCell(x.ag)},{k:"agv",t:"Ajan sürümü",type:"sel",val:x=>x.ag?(x.ag.inv.agent_version?"v"+x.ag.inv.agent_version:"—"):"—",cell:x=>agVerCell(x.ag)},
     {k:"m",t:"Envanter",type:"sel",val:x=>x.matched?(x.online?"çevrimiçi":"çevrimdışı"):"yok",cell:x=>x.matched?`<span class="tag ${x.online?"g":""}">${x.online?"çevrimiçi":"çevrimdışı"}</span> ${esc(x.ip)}`:'<span class="tag r">yok</span>'},
     {k:"ds",t:"Durum",type:"sel",val:x=>x.disabled?"devre dışı":"etkin"},{k:"de",t:"Açıklama",val:x=>x.desc||""}
   ],L,{sort:"ll",dir:1,empty:"Kayıt yok",count:x=>x.length+" bilgisayar",onRow:x=>adPanel(x)});
