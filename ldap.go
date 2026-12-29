@@ -46,10 +46,18 @@ type ADComp struct {
 	Desc      string `json:"desc"`
 }
 
+type ADUser struct {
+	Sam      string `json:"sam"`  // sAMAccountName (kullanıcı adı)
+	Name     string `json:"name"` // displayName (ad soyad)
+	Mail     string `json:"mail"`
+	Disabled bool   `json:"disabled"`
+}
+
 type ADStore struct {
 	mu    sync.Mutex
 	path  string
 	Comps []ADComp `json:"comps"`
+	Users []ADUser `json:"users"`
 	At    string   `json:"at"`
 	Err   string   `json:"err"`
 }
@@ -65,9 +73,10 @@ func NewADStore(dir string) *ADStore {
 func (a *ADStore) save() {
 	b, _ := json.Marshal(struct {
 		Comps []ADComp `json:"comps"`
+		Users []ADUser `json:"users"`
 		At    string   `json:"at"`
 		Err   string   `json:"err"`
-	}{a.Comps, a.At, a.Err})
+	}{a.Comps, a.Users, a.At, a.Err})
 	tmp := a.path + ".tmp"
 	if os.WriteFile(tmp, b, 0o600) == nil {
 		os.Rename(tmp, a.path)
@@ -265,6 +274,7 @@ func (a *App) adSync() (int, error) {
 		defer l.Close()
 	}
 	var comps []ADComp
+	var users []ADUser
 	if err == nil {
 		var r *ldap.SearchResult
 		r, err = l.SearchWithPaging(ldap.NewSearchRequest(c.BaseDN, ldap.ScopeWholeSubtree, ldap.NeverDerefAliases, 0, 60, false,
@@ -278,11 +288,28 @@ func (a *App) adSync() (int, error) {
 					Created: genTime(e.GetAttributeValue("whenCreated")), Disabled: uac&2 != 0, Desc: e.GetAttributeValue("description")})
 			}
 		}
+		var ur *ldap.SearchResult
+		ur, uerr := l.SearchWithPaging(ldap.NewSearchRequest(c.BaseDN, ldap.ScopeWholeSubtree, ldap.NeverDerefAliases, 0, 60, false,
+			"(&(objectCategory=person)(objectClass=user))",
+			[]string{"sAMAccountName", "displayName", "cn", "mail", "userAccountControl"}, nil), 1000)
+		if ur != nil {
+			for _, e := range ur.Entries {
+				sam := e.GetAttributeValue("sAMAccountName")
+				if sam == "" {
+					continue
+				}
+				uac, _ := strconv.Atoi(e.GetAttributeValue("userAccountControl"))
+				users = append(users, ADUser{Sam: sam, Name: firstNonEmpty(e.GetAttributeValue("displayName"), e.GetAttributeValue("cn")),
+					Mail: e.GetAttributeValue("mail"), Disabled: uac&2 != 0})
+			}
+		} else if uerr != nil && err == nil {
+			err = uerr
+		}
 	}
 	a.ad.mu.Lock()
 	defer a.ad.mu.Unlock()
 	a.ad.At = time.Now().Format("2006-01-02T15:04:05")
-	if err != nil && len(comps) == 0 {
+	if err != nil && len(comps) == 0 && len(users) == 0 {
 		a.ad.Err = err.Error()
 		a.ad.save()
 		return 0, err
@@ -292,9 +319,11 @@ func (a *App) adSync() (int, error) {
 		a.ad.Err = "kısmi sonuç: " + err.Error()
 	}
 	sort.Slice(comps, func(i, j int) bool { return strings.ToLower(comps[i].Name) < strings.ToLower(comps[j].Name) })
+	sort.Slice(users, func(i, j int) bool { return strings.ToLower(users[i].Name) < strings.ToLower(users[j].Name) })
 	a.ad.Comps = comps
+	a.ad.Users = users
 	a.ad.save()
-	return len(comps), nil
+	return len(comps) + len(users), nil
 }
 
 func (s *Server) adSettingsGet(w http.ResponseWriter, r *http.Request, _ *User) {
@@ -419,7 +448,35 @@ func (s *Server) adComputers(w http.ResponseWriter, r *http.Request, _ *User) {
 		Matched  bool   `json:"matched"`
 		StaleDay int    `json:"stale_days"`
 		Stale    bool   `json:"stale"`
+		UserSam  string `json:"user_sam"`
+		UserName string `json:"user_name"`
+		UserMail string `json:"user_mail"`
 	}
+	normSam := func(x string) string {
+		x = strings.ToLower(strings.TrimSpace(x))
+		if i := strings.LastIndex(x, `\`); i >= 0 {
+			x = x[i+1:]
+		}
+		if i := strings.Index(x, "@"); i >= 0 {
+			x = x[:i]
+		}
+		return x
+	}
+	a.mu.Lock()
+	adUsers := map[string]ADUser{}
+	for _, u := range a.Users {
+		adUsers[normSam(u.Sam)] = u
+	}
+	a.mu.Unlock()
+	ss := s.app.ss
+	ss.mu.Lock()
+	lastUser := map[string]string{} // kısa bilgisayar adı -> son oturum açan kullanıcı
+	for _, h := range ss.Hosts {
+		if h.User != "" {
+			lastUser[short(h.Name)] = h.User
+		}
+	}
+	ss.mu.Unlock()
 	type agInfo struct {
 		ip     string
 		online bool
@@ -445,6 +502,12 @@ func (s *Server) adComputers(w http.ResponseWriter, r *http.Request, _ *User) {
 			rw.StaleDay = int(time.Since(t).Hours() / 24)
 			rw.Stale = rw.StaleDay >= c.StaleDays
 		}
+		if un := lastUser[short(cp.Name)]; un != "" {
+			rw.UserSam = un
+			if au, ok := adUsers[normSam(un)]; ok {
+				rw.UserName, rw.UserMail = au.Name, au.Mail
+			}
+		}
 		out = append(out, rw)
 	}
 	// envanterde olup AD'de olmayan (alan dışı) çevrimiçi Windows cihaz sayısı
@@ -459,6 +522,20 @@ func (s *Server) adComputers(w http.ResponseWriter, r *http.Request, _ *User) {
 	}
 	st.mu.RUnlock()
 	jsonOut(w, 200, map[string]any{"comps": out, "at": at, "err": aerr, "not_in_ad": notAD, "stale_days": c.StaleDays})
+}
+
+// adUsersList: oltalama simülasyonu gibi hedef seçiminde kullanılmak üzere e-postası olan, etkin AD kullanıcıları.
+func (s *Server) adUsersList(w http.ResponseWriter, r *http.Request, _ *User) {
+	a := s.app.ad
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	out := make([]ADUser, 0, len(a.Users))
+	for _, u := range a.Users {
+		if !u.Disabled && u.Mail != "" {
+			out = append(out, u)
+		}
+	}
+	jsonOut(w, 200, out)
 }
 
 func (a *App) adLoop(stop <-chan struct{}) {

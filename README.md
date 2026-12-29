@@ -41,6 +41,21 @@ Kaldırma: `NetworkYonetimiAjan.exe /uninstall /S`. Elle deneme: `/CONSOLE` (hiz
 - Ajan verisi: `%ProgramData%\NetworkYonetimiAjan` (agent.json, agent.log).
 
 
+## 1.15.0 (Pentest kategorileri, AD kullanıcı eşlemesi, oltalama düzeltmeleri)
+- **Açık tarama sekme düzeni:** yeni ilk sekme **Özet** (puan, açık sorun sayısı, son 7 gün, kategoriye göre hızlı bakış ve ilgili sekmeye geçiş). **Rapor** sekmesi en sona taşındı.
+- **Web uygulama pentest (domain bazlı):** taranacak alan adı listesi tanımlanır; yalnızca HTTP GET istekleri ve bir TLS el sıkışması yapılır — istismar veya kimlik bilgisi denemesi yoktur. Kontrol edilenler: HSTS, clickjacking koruması (X-Frame-Options / frame-ancestors), X-Content-Type-Options, Content-Security-Policy varlığı, sunucu/çatı sürüm bilgisi ifşası, eski TLS sürümü (1.0/1.1), sertifika süresi (doldu veya 30 günden az kaldı), ve sabit bir hassas yol listesinin (`.git/config`, `.env`, `.aws/credentials` vb.) herkese açık olup olmadığı (yalnızca GET, yalnızca HTTP 200 kontrolü). "Kurallar" bölümünden her kontrol ayrı ayrı kapatılabilir; "Şimdi tara" ile elle tetiklenir.
+- **Güvenlik duvarı pentest (Palo Alto):** kural tabanı yalnızca okuma (`config get`) ile çekilir — hiçbir kural değiştirilmez veya commit edilmez. Kaynak/hedef/bölge/servis/uygulaması tamamen "any" olan izin kuralları ve oturum sonu loglaması kapalı izin kuralları işaretlenir. Ayarlar › Güvenlik duvarları'nda tanımlı tüm güvenlik duvarları taranır; API anahtarı eksikse uyarı verir, taramayı durdurmaz.
+- **Wifi Ağı pentest:** mevcut pasif kablosuz tarama verisine dayanan ayrı bir sekme; "Kurallar" bölümünden H-WIFICONN (açık/WEP ağ bağlantısı) kontrolü kapatılıp açılabilir.
+- **SQL DB pentest:** mevcut MSSQL/PostgreSQL/MongoDB/Oracle banner taramasına dayanan ayrı bir sekme; her kontrol "Kurallar" bölümünden ayrı ayrı kapatılabilir (kapatılan kontrol için yeni bulgu üretilmez ve puana dahil edilmez). Ayrı bir tetikleyicisi yoktur, normal açık taramayla birlikte çalışır.
+- **AD Bilgisayarları:** artık her bilgisayar için son oturum açan kullanıcının adı, ad soyadı ve e-posta adresi de gösterilir (AD kullanıcı dizini ayrıca eşitlenir, Oturumlar verisindeki "son kullanıcı" ile eşleştirilir). Yeni uç nokta: `GET /api/ad/users`.
+- **Oltalama simülasyonu — hata düzeltmeleri:**
+  - Kampanya durumu artık her zaman nihai bir duruma ("tamamlandı") ulaşır; önceki sürümde gönderim bittikten sonra bile "çalışıyor" durumunda takılı kalabiliyordu.
+  - Henüz gönderilmemiş ("taslak") bir kampanya artık **düzenlenebilir** (ad, şablon içeriği, hedef listesi vb.); yeni `PUT /api/phish/campaign` ucu.
+  - Bağlantıya tıklama artık e-postayı da "açıldı" olarak işaretler (çoğu e-posta istemcisi açılma takibi için kullanılan görseli varsayılan olarak engellediğinden, önceden "Tıklandı: 1" iken "Açıldı: 0" görünebiliyordu).
+  - Yeni hedef seçim seçeneği: kampanya oluştururken "AD kullanıcılarından seç" ile e-postası tanımlı AD kullanıcıları listeden işaretlenip hedeflere eklenebilir.
+- Yeni KB kontrolleri: `WEB-TLSOLD`, `WEB-CERTEXP`, `WEB-HSTS`, `WEB-XFO`, `WEB-XCTO`, `WEB-CSP`, `WEB-BANNER`, `WEB-EXPOSED-PATH`, `FW-ANYANY`, `FW-NOLOG`.
+- **Dikkat:** Güvenlik duvarı pentest özelliği gerçek bir PAN-OS cihazında henüz denenmedi (XML yanıt yapısı demo/test ortamında doğrulanmıştır); web pentest kontrolleri de gerçek, çeşitli internet sitelerine karşı henüz geniş çaplı denenmedi. İlk kullanımda sonuçları gözden geçirin.
+
 ## 1.14.0 (Taramalar: kablosuz, web/DB taraması, oltalama simülasyonu)
 - Sol menüde yeni **Taramalar** grubu: "Açık tarama" ve yeni **"Oltalama simülasyonu"** buraya taşındı.
 - **Kablosuz (WiFi) taraması:** Ajan, bilgisayarın kablosuz arayüzünden görünen ağları (bağlı olduğu ağ + çevredeki ağlar, SSID/güvenlik türü/sinyal) 6 saatte bir okur (`netsh wlan`, salt okunur — hiçbir ağa bağlanmaya veya parola denemeye çalışmaz; Türkçe/İngilizce yerel ayarlara toleranslı, gerçek Windows'ta henüz test edilmedi). Açık tarama altında yeni **Kablosuz** sekmesi: bağlı bilgisayarlar, görülen tüm SSID'ler, aynı ağın hem güvenli hem açık/WEP görülmesi durumunda **olası sahte (rogue) erişim noktası** işareti. Yeni uyumluluk kontrolü H-WIFICONN (açık/WEP ağa bağlıysa uyarır).

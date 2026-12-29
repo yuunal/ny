@@ -133,6 +133,15 @@ func seedDemo(a *App) {
 		{Name: "PC-URETIM2", DNS: "pc-uretim2.leventkimya.com", OS: "Windows 10 Pro", OSVer: "10.0 (19045)", OU: "Bilgisayarlar/Üretim", LastLogon: nowISO(), Created: "2022-05-01T09:00:00"},
 		{Name: "ESKI-PC-07", DNS: "eski-pc-07.leventkimya.com", OS: "Windows 7 Professional", OU: "Bilgisayarlar/Eski", LastLogon: "2025-03-01T10:00:00", Created: "2016-01-01T09:00:00", Disabled: true},
 	}
+	// Not: sam adları seedDemoSess (sessions.go) içindeki oturum demo verisiyle eşleşsin diye
+	// aynı kullanıcı adları (aykinaktas, bilalkaya) kullanılır; böylece AD Bilgisayarları
+	// ekranındaki "son kullanıcı" eşlemesi demo'da da gerçekçi görünür.
+	a.ad.Users = []ADUser{
+		{Sam: "aykinaktas", Name: "Ayşe Aktaş", Mail: "aykinaktas@leventkimya.com"},
+		{Sam: "bilalkaya", Name: "Bilal Kaya", Mail: "bilalkaya@leventkimya.com"},
+		{Sam: "ozankoceri", Name: "Ozan Koçeri", Mail: "ozankoceri@leventkimya.com"},
+		{Sam: "eski.hesap", Name: "Eski Hesap", Mail: "eski.hesap@leventkimya.com", Disabled: true},
+	}
 	a.ad.mu.Unlock()
 	st.D.Devices["00:1a:ff:00:00:01"] = &Device{ID: "00:1a:ff:00:00:01", IP: "192.168.30.120", MAC: "00:1a:ff:00:00:01", DNSName: "pc-muhasebe1.leventkimya.com", Hostname: "pc-muhasebe1", Vendor: "Dell", Subnet: "192.168.30.0/24", Sources: []string{"ARP"}, Ports: []int{21, 445, 3389}, DType: "Windows bilgisayar", Online: true, FirstSeen: nowISO(), LastSeen: nowISO(), Site: "Antalya"}
 	st.D.Settings.Software.Banned = []string{"TeamViewer", "AnyDesk"}

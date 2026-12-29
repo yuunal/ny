@@ -88,6 +88,7 @@ type VulnStore struct {
 	Sched    []VSched             `json:"sched"`  // zamanlanmış taramalar
 	Exempt   map[string]string    `json:"exempt"` // istisnalar (kontrol / hizmet kuralı)
 	Cfg      VCfg                 `json:"cfg"`
+	PT       PentestCfg           `json:"pt"` // web/güvenlik duvarı pentest ayarları
 	dirty    bool
 	state    VState
 	cancel   context.CancelFunc
@@ -95,11 +96,24 @@ type VulnStore struct {
 }
 
 func NewVulnStore(dir string) *VulnStore {
-	v := &VulnStore{path: filepath.Join(dir, "vuln.json"), Findings: map[string]*VFinding{}, Cfg: VCfg{Hours: 24, Profile: "kapsamli", AlertMin: "yüksek", WebPaths: true, SNMP: true}}
+	v := &VulnStore{path: filepath.Join(dir, "vuln.json"), Findings: map[string]*VFinding{}, Cfg: VCfg{Hours: 24, Profile: "kapsamli", AlertMin: "yüksek", WebPaths: true, SNMP: true},
+		PT: PentestCfg{WebOff: map[string]bool{}, FWOff: map[string]bool{}, DBOff: map[string]bool{}, WifiOff: map[string]bool{}}}
 	if b, err := os.ReadFile(v.path); err == nil {
 		json.Unmarshal(b, v)
 		if v.Findings == nil {
 			v.Findings = map[string]*VFinding{}
+		}
+		if v.PT.WebOff == nil {
+			v.PT.WebOff = map[string]bool{}
+		}
+		if v.PT.FWOff == nil {
+			v.PT.FWOff = map[string]bool{}
+		}
+		if v.PT.DBOff == nil {
+			v.PT.DBOff = map[string]bool{}
+		}
+		if v.PT.WifiOff == nil {
+			v.PT.WifiOff = map[string]bool{}
 		}
 	}
 	return v
@@ -152,9 +166,13 @@ type probe struct {
 	mu      sync.Mutex
 	hits    []vhit
 	handled map[int]bool
+	off     map[string]bool // devre dışı kontrol ID'leri (bkz. PentestCfg.DBOff)
 }
 
 func (p *probe) hit(check string, port int, proto, ev string) {
+	if p.off != nil && p.off[check] {
+		return
+	}
 	p.mu.Lock()
 	p.hits = append(p.hits, vhit{check, port, proto, truncate(ev, 300)})
 	p.mu.Unlock()
@@ -829,11 +847,12 @@ func snmpGet(ip, community string, to time.Duration) (string, bool) {
 type VOpts struct {
 	WebPaths bool
 	SNMP     bool
+	Off      map[string]bool // devre dışı bırakılan kontrol ID'leri (pentest kuralları)
 }
 
 func (a *App) scanHostVuln(ctx context.Context, ip string, ports []int, o VOpts, to time.Duration, perHost int) ([]vhit, []int) {
 	open := tcpOpenCtx(ctx, ip, ports, to, perHost)
-	p := &probe{ip: ip, to: to, web: o.WebPaths, handled: map[int]bool{}}
+	p := &probe{ip: ip, to: to, web: o.WebPaths, handled: map[int]bool{}, off: o.Off}
 	var wg sync.WaitGroup
 	sem := make(chan struct{}, 8)
 	for _, port := range open {
@@ -1030,7 +1049,7 @@ func (a *App) StartVuln(r VReq, by string) error {
 		v.mu.Unlock()
 		return fmt.Errorf("bir açık tarama zaten çalışıyor")
 	}
-	opts := VOpts{WebPaths: v.Cfg.WebPaths, SNMP: v.Cfg.SNMP}
+	opts := VOpts{WebPaths: v.Cfg.WebPaths, SNMP: v.Cfg.SNMP, Off: v.PT.DBOff}
 	if r.WebPaths != nil {
 		opts.WebPaths = *r.WebPaths
 	}

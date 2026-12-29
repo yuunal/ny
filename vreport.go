@@ -354,6 +354,9 @@ func (a *App) buildReport(days int) *Report {
 		st := ctlStatus(r)
 		hostCtl[ip] = st
 		for id, s := range st {
+			if a.vu.PT.WifiOff[id] {
+				continue
+			}
 			c := ctlAgg[id]
 			switch s {
 			case cOK:

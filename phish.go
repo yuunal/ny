@@ -68,7 +68,7 @@ type PhishCampaign struct {
 	Created    string         `json:"created"`
 	Started    string         `json:"started,omitempty"`
 	Finished   string         `json:"finished,omitempty"`
-	Status     string         `json:"status"` // taslak | gönderiliyor | çalışıyor | tamamlandı
+	Status     string         `json:"status"` // taslak | gönderiliyor | tamamlandı
 	By         string         `json:"by"`
 	Targets    []*PhishTarget `json:"targets"`
 	sending    bool
@@ -347,7 +347,7 @@ func (a *App) phishSend(camp *PhishCampaign) {
 		time.Sleep(400 * time.Millisecond) // SMTP sunucusunu yormamak için
 	}
 	ph.mu.Lock()
-	camp.Status, camp.Finished, camp.sending = "çalışıyor", nowISO(), false
+	camp.Status, camp.Finished, camp.sending = "tamamlandı", nowISO(), false
 	ph.dirty = true
 	ph.mu.Unlock()
 	ph.persist()
@@ -418,7 +418,11 @@ func (s *Server) phishLand(w http.ResponseWriter, r *http.Request) {
 	ph.mu.Lock()
 	t, c := ph.tok[tok], ph.tokCamp[tok]
 	if t != nil && t.ClickedAt == "" {
-		t.ClickedAt, t.ClickIP, t.ClickUA = nowISO(), clientIP(r), truncate(r.UserAgent(), 200)
+		now := nowISO()
+		t.ClickedAt, t.ClickIP, t.ClickUA = now, clientIP(r), truncate(r.UserAgent(), 200)
+		if t.OpenedAt == "" { // bağlantıya tıklamak e-postanın açıldığını da kanıtlar (resim engellense bile)
+			t.OpenedAt, t.OpenIP = now, t.ClickIP
+		}
 		ph.dirty = true
 	}
 	ph.mu.Unlock()
@@ -449,11 +453,15 @@ func (s *Server) phishSubmit(w http.ResponseWriter, r *http.Request) {
 	ph := s.app.ph
 	ph.mu.Lock()
 	if t := ph.tok[tok]; t != nil {
+		now := nowISO()
 		if t.SubmittedAt == "" {
-			t.SubmittedAt, t.SubmitField = nowISO(), field
+			t.SubmittedAt, t.SubmitField = now, field
 		}
 		if t.ClickedAt == "" {
-			t.ClickedAt, t.ClickIP = nowISO(), clientIP(r)
+			t.ClickedAt, t.ClickIP = now, clientIP(r)
+		}
+		if t.OpenedAt == "" {
+			t.OpenedAt, t.OpenIP = now, clientIP(r)
 		}
 		ph.dirty = true
 	}
@@ -659,6 +667,65 @@ func (s *Server) phishCampaignCreate(w http.ResponseWriter, r *http.Request, u *
 	ph.persist()
 	s.audit(u.Name, "oltalama kampanyası oluşturuldu", fmt.Sprintf("%s (%d hedef)", name, len(targets)))
 	jsonOut(w, 200, map[string]any{"ok": true, "id": c.ID})
+}
+
+// phishCampaignUpdate: yalnızca "taslak" (henüz gönderilmemiş) kampanyalar düzenlenebilir —
+// gönderim başladıktan sonra hedef/izleme bütünlüğünü bozmamak için içerik sabitlenir.
+func (s *Server) phishCampaignUpdate(w http.ResponseWriter, r *http.Request, u *User) {
+	var in struct {
+		ID       string `json:"id"`
+		Name     string `json:"name"`
+		Subject  string `json:"subject"`
+		Body     string `json:"body"`
+		Landing  string `json:"landing"`
+		FromName string `json:"from_name"`
+		BaseURL  string `json:"base_url"`
+		Targets  string `json:"targets"`
+	}
+	if readJSON(r, &in) != nil {
+		errOut(w, 400, "geçersiz istek")
+		return
+	}
+	ph := s.app.ph
+	ph.mu.Lock()
+	var c *PhishCampaign
+	for _, x := range ph.Campaigns {
+		if x.ID == in.ID {
+			c = x
+		}
+	}
+	ph.mu.Unlock()
+	if c == nil {
+		errOut(w, 404, "kampanya yok")
+		return
+	}
+	if c.Status != "taslak" {
+		errOut(w, 400, "gönderimi başlamış bir kampanya düzenlenemez")
+		return
+	}
+	targets, err := parseTargets(in.Targets)
+	if err != nil {
+		errOut(w, 400, err.Error())
+		return
+	}
+	pu, err := url.Parse(strings.TrimSpace(in.BaseURL))
+	if err != nil || (pu.Scheme != "http" && pu.Scheme != "https") || pu.Host == "" {
+		errOut(w, 400, "geçerli bir temel adres girin (https://...)")
+		return
+	}
+	name := cleanStr(in.Name, 100)
+	if name == "" {
+		name = c.Name
+	}
+	ph.mu.Lock()
+	c.Name, c.FromName, c.Subject, c.Body, c.Landing = name, cleanStr(in.FromName, 80), cleanStr(in.Subject, 300), in.Body, in.Landing
+	c.BaseURL, c.Targets = strings.TrimRight(in.BaseURL, "/"), targets
+	ph.dirty = true
+	ph.reindex()
+	ph.mu.Unlock()
+	ph.persist()
+	s.audit(u.Name, "oltalama kampanyası düzenlendi", fmt.Sprintf("%s (%d hedef)", name, len(targets)))
+	jsonOut(w, 200, map[string]any{"ok": true})
 }
 
 func (s *Server) phishCampaignStart(w http.ResponseWriter, r *http.Request, u *User) {
