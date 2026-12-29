@@ -689,16 +689,42 @@ async function drawVuln(c){
 }
 
 const USBT={acik:["Açık","r"],"salt-okunur":["Salt okunur","b"],kapali:["Kapalı","g"]};
+let USBSEL=new Set();
+const usbEff=x=>x.man||(x.usb&&x.usb.state)||"";
 async function vUsb(h){
   h.innerHTML='<div class="empty">Yükleniyor…</div>';
-  const L=await fetch("/api/usb").then(r=>r.json()).catch(()=>[]);if(view!=="ports"||VT!=="usb")return;
-  const got=L.filter(x=>x.usb),cnt=k=>got.filter(x=>x.usb.state===k).length,plugged=got.filter(x=>(x.usb.dev||[]).length).length;
-  h.innerHTML=`<div class="card" style="padding:12px 14px;margin-bottom:10px"><span class="sub2">Ajanlı bilgisayarlarda harici (USB) depolama durumu. <b>Açık:</b> USB disk kullanımı kısıtlı değil. <b>Salt okunur:</b> yazma engelli. <b>Kapalı:</b> grup ilkesi veya sürücü ile engelli. Ajan her 30 dakikada bir okur; yalnızca ayarlara ve takılı disk adına bakar, dosya içeriğine bakmaz. Telefon (MTP) ve yazıcı gibi depolama dışı aygıtlar sayılmaz. Ajan 1.10.0 veya üstü gerekir.</span></div>
+  const [L,PC]=await Promise.all([fetch("/api/usb").then(r=>r.json()).catch(()=>[]),fetch("/api/software/pcs").then(r=>r.json()).catch(()=>[])]);
+  if(view!=="ports"||VT!=="usb")return;
+  const acr=new Set(PC.filter(x=>/acronis/i.test(x.name)).map(x=>x.id));
+  [...USBSEL].forEach(id=>{if(!L.find(x=>x.id===id))USBSEL.delete(id)});
+  const got=L.filter(x=>usbEff(x)),cnt=k=>got.filter(x=>usbEff(x)===k).length,plugged=L.filter(x=>x.usb&&(x.usb.dev||[]).length).length;
+  h.innerHTML=`<div class="card" style="padding:12px 14px;margin-bottom:10px"><span class="sub2">Ajanlı bilgisayarlarda harici (USB) depolama durumu. Ajan Windows ayarlarına (grup ilkesi, USBSTOR sürücüsü, yazma koruması) bakar; her 30 dakikada bir okur, dosya içeriğine bakmaz. <b>Acronis cihaz kontrolü gibi üçüncü taraf ürünlerin engellemesini ajan göremez</b>, bu bilgisayarlar "Açık" görünür. Bunları satırları seçip <b>Durumu işaretle</b> ile elle "Kapalı" yapabilirsiniz; işaret "elle" etiketiyle ayrı gösterilir. Telefon (MTP) ve yazıcı gibi depolama dışı aygıtlar sayılmaz. Satıra tıklayınca detay açılır.</span></div>
   <div class="svc" style="margin-bottom:10px"><div class="c s4"><b>${cnt("acik")}</b><small>Açık</small></div><div class="c s2"><b>${cnt("salt-okunur")}</b><small>Salt okunur</small></div><div class="c s0"><b>${cnt("kapali")}</b><small>Kapalı</small></div><div class="c s3"><b>${plugged}</b><small>Şu an USB disk takılı</small></div><div class="c s1"><b>${L.length-got.length}</b><small>Veri yok</small></div></div>
+  ${admin()?'<div class="card" style="padding:10px 12px;margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="sub2" id="usn">0 seçili</span><button class="btn pri" id="usm">Durumu işaretle…</button></div>':""}
   <div class="card" style="padding:12px;overflow:auto"><div id="ust" class="nw"></div></div>`;
-  const cols=[{k:"host",t:"Bilgisayar",val:x=>x.host},{k:"ip",t:"IP",val:x=>x.ip},{k:"user",t:"Kullanıcı",val:x=>x.user||""},{k:"st",t:"USB depolama",type:"sel",val:x=>x.usb?USBT[x.usb.state][0]:"Veri yok",cell:x=>x.usb?`<span class="tag ${USBT[x.usb.state][1]}">${USBT[x.usb.state][0]}</span>`:'<span class="sub2">Veri yok</span>'},{k:"src",t:"Neden / ayar",val:x=>x.usb?.src||""},{k:"n",t:"Takılı disk",type:"num",val:x=>(x.usb?.dev||[]).length},{k:"dev",t:"Takılı aygıtlar",val:x=>(x.usb?.dev||[]).map(d=>d.name+" ("+d.gb+" GB)").join("; ")},{k:"hist",t:"Geçmişte takılan",type:"num",val:x=>x.usb?.hist??0},{k:"at",t:"Son okuma",val:x=>x.usb?fmtT(x.usb.at):""},{k:"onl",t:"Ajan",type:"sel",val:x=>x.online?"Çevrimiçi":"Çevrimdışı"}];
-  cols[9].val=x=>x.online?"Çevrimiçi":"Çevrimdışı";
-  gridTable($("#ust"),"usbg",cols,L,{sort:"st",dir:1,empty:"Ajanlı bilgisayar yok.",count:l=>l.length+" bilgisayar"});
+  const cols=[{k:"host",t:"Bilgisayar",val:x=>x.host},{k:"ip",t:"IP",val:x=>x.ip},{k:"user",t:"Kullanıcı",val:x=>x.user||""},
+   {k:"st",t:"USB depolama",type:"sel",val:x=>usbEff(x)?USBT[usbEff(x)][0]:"Veri yok",cell:x=>usbEff(x)?`<span class="tag ${USBT[usbEff(x)][1]}">${USBT[usbEff(x)][0]}</span>${x.man?' <span class="tag" title="Elle işaretlendi">elle</span>':""}`:'<span class="sub2">Veri yok</span>'},
+   {k:"src",t:"Neden / ayar",val:x=>x.man?("Elle işaretli"+(x.man_note?": "+x.man_note:"")):(x.usb?.src||""),cell:x=>esc(x.man?("Elle işaretli"+(x.man_note?": "+x.man_note:"")):(x.usb?.src||""))+(!x.man&&acr.has(x.id)&&x.usb&&x.usb.state==="acik"?' <span class="tag b" title="Acronis kurulu; cihaz kontrolü ajan tarafından doğrulanamaz">Acronis kurulu</span>':"")},
+   {k:"n",t:"Takılı disk",type:"num",val:x=>(x.usb?.dev||[]).length},{k:"dev",t:"Takılı aygıtlar",val:x=>(x.usb?.dev||[]).map(d=>d.name+" ("+d.gb+" GB)").join("; ")},{k:"hist",t:"Geçmişte takılan",type:"num",val:x=>x.usb?.hist??0},{k:"at",t:"Son okuma",val:x=>x.usb?fmtT(x.usb.at):""},{k:"onl",t:"Ajan",type:"sel",val:x=>x.online?"Çevrimiçi":"Çevrimdışı"}];
+  const upd=()=>{const n=$("#usn");if(n)n.textContent=USBSEL.size+" seçili"};
+  gridTable($("#ust"),"usbg",cols,L,{sort:"st",dir:1,empty:"Ajanlı bilgisayar yok.",count:l=>l.length+" bilgisayar",sel:admin()?USBSEL:null,idf:x=>x.id,onSel:upd,onRow:x=>usbPanel(x,acr.has(x.id),()=>vUsb($("#vb")))});upd();
+  if(admin())$("#usm").onclick=()=>{if(!USBSEL.size)return alert("Önce bilgisayarları seçin");usbMarkModal([...USBSEL],()=>{USBSEL.clear();vUsb($("#vb"))})};
+}
+function usbMarkModal(ids,done){
+  modal(`Harici depolama durumunu işaretle · ${ids.length} bilgisayar`,`<p class="sub2">Ajanın göremediği engellemeler için (ör. Acronis cihaz kontrolü). Bu işaret ajanın okuduğu değerin yerine geçer ve "elle" etiketiyle gösterilir.</p><label>Durum</label><select id="um_s"><option value="kapali">Kapalı (USB depolama engelli)</option><option value="salt-okunur">Salt okunur</option><option value="acik">Açık</option><option value="">İşareti kaldır (ajanın değerine dön)</option></select><label>Açıklama</label><input id="um_n" value="Acronis cihaz kontrolü ile engelli">`,"Uygula",async o=>{
+    const r=await J("POST","/api/usb/mark",{ids,state:mv(o,"um_s"),note:mv(o,"um_n")});const d=await r.json().catch(()=>({}));if(!r.ok)return d.error||"Hata";done();return true});
+}
+function usbPanel(x,hasAcr,reload){
+  const p=$("#panel");p.classList.add("open","wide");const e=usbEff(x),u=x.usb;
+  p.innerHTML=`<div class="in"><button class="x" id="px">×</button><h4>${esc(x.host)}</h4><div style="color:var(--mut)"><span class="dot ${x.online?"":"off"}"></span>${x.online?"Çevrimiçi":"Çevrimdışı"} · ${esc(x.ip)}${x.user?" · "+esc(x.user):""}</div>
+  <div class="card" style="padding:10px 12px;margin:10px 0">${e?`<span class="tag ${USBT[e][1]}">USB depolama: ${USBT[e][0]}</span>${x.man?' <span class="tag">elle işaretli</span>':""}`:'<span class="tag">Veri yok</span>'}</div>
+  <dl class="dl"><dt>Ajanın okuduğu</dt><dd>${u?`${USBT[u.state][0]} · ${esc(u.src)}`:"—"}</dd>${x.man?`<dt>Elle işaret</dt><dd>${USBT[x.man][0]}${x.man_note?" · "+esc(x.man_note):""}</dd>`:""}<dt>Son okuma</dt><dd>${u?esc(fmtT(u.at)):"—"}</dd><dt>Geçmişte takılan</dt><dd>${u?u.hist:"—"} USB depolama aygıtı</dd><dt>Model</dt><dd>${esc(x.model||"—")}</dd><dt>Son görülme</dt><dd>${esc(fmtT(x.last_seen))}</dd></dl>
+  <h4 style="margin:12px 0 4px">Şu an takılı harici diskler</h4>${u&&(u.dev||[]).length?`<table class="tb"><thead><tr><th>Aygıt</th><th>Boyut</th></tr></thead><tbody>${u.dev.map(d=>`<tr><td>${esc(d.name)}</td><td>${d.gb} GB</td></tr>`).join("")}</tbody></table>`:'<div class="sub2">Takılı USB disk yok.</div>'}
+  ${hasAcr&&(!u||u.state==="acik")&&!x.man?'<p class="sub2" style="margin-top:12px">Bu bilgisayarda Acronis kurulu. Acronis cihaz kontrolü USB\'yi engelliyorsa ajan bunu göremez ve durum "Açık" görünür. Doğruysa aşağıdan elle "Kapalı" işaretleyin.</p>':""}
+  <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">${admin()?'<button class="btn pri" id="upm">Durumu işaretle…</button>':""}<button class="btn" id="upd">Bilgisayar detayı</button></div></div>`;
+  $("#px").onclick=closePanel;
+  if(admin())$("#upm").onclick=()=>usbMarkModal([x.id],()=>{closePanel();reload()});
+  $("#upd").onclick=()=>{const a=AGS.find(z=>z.id===x.id);if(a)adPanel({name:a.inv.hostname,agent_id:a.id,dns:"",os:a.inv.os,os_ver:a.inv.os_version,ip:a.inv.ip,pc:true})};
 }
 function vRun(){
   const h=$("#vrun");if(!h)return;const st=V.state||{};
@@ -840,9 +866,17 @@ async function drawSW(c){
   [SWL,SWPC,AGS]=await Promise.all([fetch("/api/software").then(r=>r.json()).catch(()=>[]),fetch("/api/software/pcs").then(r=>r.json()).catch(()=>[]),fetch("/api/agents").then(r=>r.json()).catch(()=>[])]);
   if(view!=="sw")return;
   c.innerHTML=head("Yazılım",`${SWL.length} farklı yazılım · ${AGS.length} bilgisayar`,SWTAB==="scan"?"":`<button class="btn" id="swcsv">CSV indir</button>`)+
-   `<div class="tabs">${[["app","Yazılım bazında"],["pc","Bilgisayar bazında"],["scan","Yazılım taraması"]].map(([k,t])=>`<a data-t="${k}" class="${SWTAB===k?"on":""}">${t}</a>`).join("")}</div><div id="swb"></div>`;
+   `<div class="tabs">${[["app","Yazılım bazında"],["pc","Bilgisayar bazında"],["scan","Yazılım taraması"]].map(([k,t])=>`<a data-t="${k}" class="${SWTAB===k?"on":""}">${t}</a>`).join("")}</div><div id="swb"></div><div id="swrm" style="margin-top:16px"></div>`;
   $$(".tabs a[data-t]").forEach(a=>a.onclick=()=>{SWTAB=a.dataset.t;closePanel();drawSW(c)});
   if(SWTAB==="app")swApp($("#swb"));else if(SWTAB==="pc")swPc($("#swb"));else swScan($("#swb"));
+  swRemoved();
+}
+async function swRemoved(){
+  const h=$("#swrm");if(!h)return;
+  const L=await fetch("/api/software/removed").then(r=>r.json()).catch(()=>[]);if(!$("#swrm"))return;
+  h.innerHTML=`<div class="card" style="padding:12px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><h3 style="margin:0">Kaldırılan yazılımlar (günlük)</h3><button class="btn" id="swrc" style="margin-left:auto">CSV indir</button></div><p class="sub2" style="margin:0 0 8px">Yazılım taramasında listeden kaybolan yazılımlar. Tarih-saat, kaldırmanın ajan tarafından fark edildiği andır; gerçek kaldırma zamanı daha önce olabilir. Sürüm yükseltmeleri kaldırma sayılmaz. Son 5000 kayıt tutulur.</p><div id="swrt"></div></div>`;
+  gridTable($("#swrt"),"swrm",[{k:"t",t:"Tarih-saat",val:x=>fmtT(x.t),sortv:x=>x.t},{k:"host",t:"Bilgisayar",val:x=>x.host},{k:"name",t:"Yazılım",val:x=>x.name},{k:"v",t:"Sürüm",val:x=>x.version||""},{k:"p",t:"Yayıncı",val:x=>x.publisher||""}],L,{sort:"t",dir:-1,empty:"Henüz kaldırılan yazılım kaydı yok. Kayıt, bir bilgisayarın yazılım listesi yenilendiğinde önceki listeyle karşılaştırılarak oluşur.",count:l=>l.length+" kayıt",ps:25});
+  $("#swrc").onclick=()=>dlCSV("kaldirilan-yazilimlar-"+stamp()+".csv",["Tarih-saat","Bilgisayar","Yazılım","Sürüm","Yayıncı"],L.map(x=>[fmtT(x.t),x.host,x.name,x.version,x.publisher]));
 }
 const stamp=()=>new Date().toISOString().slice(0,10);
 const today=()=>new Date().toISOString().slice(0,10);

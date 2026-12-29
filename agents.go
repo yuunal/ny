@@ -21,18 +21,20 @@ import (
 )
 
 type AgentRec struct {
-	ID        string          `json:"id"`
-	TokenHash string          `json:"token_hash"`
-	Inv       proto.Inventory `json:"inv"`
-	RemoteIP  string          `json:"remote_ip"`
-	Software  []proto.SW      `json:"software"`
-	SWHash    string          `json:"sw_hash"`
-	SWUpdated string          `json:"sw_updated"`
-	FirstSeen string          `json:"first_seen"`
-	LastSeen  string          `json:"last_seen"`
-	UpdErr    string          `json:"upd_err,omitempty"`
-	USB       *proto.USBInfo  `json:"usb,omitempty"`
-	Sec       *proto.SecInfo  `json:"sec,omitempty"`
+	ID         string          `json:"id"`
+	TokenHash  string          `json:"token_hash"`
+	Inv        proto.Inventory `json:"inv"`
+	RemoteIP   string          `json:"remote_ip"`
+	Software   []proto.SW      `json:"software"`
+	SWHash     string          `json:"sw_hash"`
+	SWUpdated  string          `json:"sw_updated"`
+	FirstSeen  string          `json:"first_seen"`
+	LastSeen   string          `json:"last_seen"`
+	UpdErr     string          `json:"upd_err,omitempty"`
+	USB        *proto.USBInfo  `json:"usb,omitempty"`
+	USBMan     string          `json:"usb_man,omitempty"`      // elle işaretlenen durum: acik | salt-okunur | kapali
+	USBManNote string          `json:"usb_man_note,omitempty"` // elle işaretin açıklaması
+	Sec        *proto.SecInfo  `json:"sec,omitempty"`
 }
 
 type CmdRec struct {
@@ -65,6 +67,18 @@ type AgentStore struct {
 	Audit  []AuditRec           `json:"audit"`
 
 	UpdateMode string `json:"update_mode"` // off | https (varsayılan) | always
+
+	SWLog []SWRemoved `json:"sw_log,omitempty"` // kaldırıldığı tespit edilen yazılımlar
+}
+
+// SWRemoved: bir bilgisayarda yazılım listesinden kaybolan yazılım. T, tespit zamanıdır (gerçek kaldırma zamanı değil).
+type SWRemoved struct {
+	T       string `json:"t"`
+	ID      string `json:"id"`
+	Host    string `json:"host"`
+	Name    string `json:"name"`
+	Version string `json:"version"`
+	Pub     string `json:"publisher"`
 }
 
 func NewAgentStore(dir string) *AgentStore {
@@ -241,6 +255,7 @@ func (s *Server) agentCheckin(w http.ResponseWriter, r *http.Request) {
 		if len(in.Software) > 5000 {
 			in.Software = in.Software[:5000]
 		}
+		ag.noteRemoved(rec, in.Software)
 		rec.Software, rec.SWHash, rec.SWUpdated = in.Software, in.SWHash, nowISO()
 	} else if in.SWHash != rec.SWHash {
 		need = true
@@ -665,6 +680,8 @@ type usbRow struct {
 	Seen  string         `json:"last_seen"`
 	Onl   bool           `json:"online"`
 	USB   *proto.USBInfo `json:"usb"`
+	Man   string         `json:"man"`
+	Note  string         `json:"man_note"`
 }
 
 func (s *Server) usbList(w http.ResponseWriter, r *http.Request, _ *User) {
@@ -672,7 +689,7 @@ func (s *Server) usbList(w http.ResponseWriter, r *http.Request, _ *User) {
 	ag.mu.Lock()
 	out := []usbRow{}
 	for _, x := range ag.Agents {
-		out = append(out, usbRow{x.ID, x.Inv.Hostname, x.Inv.IP, x.Inv.User, x.Inv.Model, x.LastSeen, s.app.agentOnline(x), x.USB})
+		out = append(out, usbRow{x.ID, x.Inv.Hostname, x.Inv.IP, x.Inv.User, x.Inv.Model, x.LastSeen, s.app.agentOnline(x), x.USB, x.USBMan, x.USBManNote})
 	}
 	ag.mu.Unlock()
 	sort.Slice(out, func(i, j int) bool { return strings.ToLower(out[i].Host) < strings.ToLower(out[j].Host) })
@@ -697,4 +714,88 @@ func cleanSec(s *proto.SecInfo) *proto.SecInfo {
 		o.Prods = append(o.Prods, proto.SecProd{Name: truncate(p.Name, 100), Kind: k, On: p.On, RT: p.RT, Ver: truncate(p.Ver, 40), Sig: truncate(p.Sig, 40), SigAt: truncate(p.SigAt, 40), Upd: u})
 	}
 	return o
+}
+
+var swVerRx = regexp.MustCompile(`\d+(\.\d+)+`)
+
+// swNorm: sürüm numaralarını ve boşlukları atar; sürüm yükseltmesi "kaldırma" sayılmasın.
+func swNorm(n string) string {
+	n = swVerRx.ReplaceAllString(strings.ToLower(n), "")
+	return strings.Join(strings.Fields(n), "")
+}
+
+// noteRemoved: eski ve yeni yazılım listesini karşılaştırır; kaybolanları günlüğe yazar. ag.mu kilitli çağrılır.
+func (a *AgentStore) noteRemoved(rec *AgentRec, now []proto.SW) {
+	old := rec.Software
+	if len(old) < 5 || len(now) == 0 {
+		return // ilk tarama veya boş sonuç
+	}
+	have := map[string]bool{}
+	for _, x := range now {
+		have[swNorm(x.Name)] = true
+	}
+	var gone []proto.SW
+	for _, x := range old {
+		if k := swNorm(x.Name); k != "" && !have[k] {
+			gone = append(gone, x)
+		}
+	}
+	if len(gone) == 0 || len(gone)*10 > len(old)*6 {
+		return // değişiklik yok ya da liste büyük olasılıkla eksik okundu (%60'tan fazlası kayıp)
+	}
+	t, host := nowISO(), rec.Inv.Hostname
+	for _, x := range gone {
+		a.SWLog = append(a.SWLog, SWRemoved{T: t, ID: rec.ID, Host: host, Name: truncate(x.Name, 120), Version: truncate(x.Version, 40), Pub: truncate(x.Publisher, 80)})
+	}
+	if n := len(a.SWLog); n > 5000 {
+		a.SWLog = append([]SWRemoved{}, a.SWLog[n-5000:]...)
+	}
+	a.dirty = true
+}
+
+func (s *Server) swRemoved(w http.ResponseWriter, r *http.Request, _ *User) {
+	ag := s.app.ag
+	ag.mu.Lock()
+	out := make([]SWRemoved, len(ag.SWLog))
+	for i, x := range ag.SWLog {
+		out[len(out)-1-i] = x // en yeni üstte
+	}
+	ag.mu.Unlock()
+	jsonOut(w, 200, out)
+}
+
+// usbMark: yöneticinin bilgisayarlar için harici depolama durumunu elle işaretlemesi (ör. Acronis cihaz kontrolü).
+func (s *Server) usbMark(w http.ResponseWriter, r *http.Request, u *User) {
+	var b struct {
+		IDs   []string `json:"ids"`
+		State string   `json:"state"` // acik | salt-okunur | kapali | "" (işareti kaldır)
+		Note  string   `json:"note"`
+	}
+	if readJSON(r, &b) != nil || len(b.IDs) == 0 || len(b.IDs) > 2000 {
+		errOut(w, 400, "geçersiz istek")
+		return
+	}
+	switch b.State {
+	case "", "acik", "salt-okunur", "kapali":
+	default:
+		errOut(w, 400, "geçersiz durum")
+		return
+	}
+	note := truncate(strings.TrimSpace(b.Note), 120)
+	ag := s.app.ag
+	ag.mu.Lock()
+	n := 0
+	for _, id := range b.IDs {
+		if x := ag.Agents[id]; x != nil {
+			x.USBMan, x.USBManNote = b.State, note
+			if b.State == "" {
+				x.USBManNote = ""
+			}
+			n++
+		}
+	}
+	ag.dirty = true
+	ag.mu.Unlock()
+	s.audit(u.Name, "harici depolama işareti", fmt.Sprintf("%d bilgisayar: %s %s", n, b.State, note))
+	jsonOut(w, 200, map[string]any{"n": n})
 }

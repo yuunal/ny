@@ -1,6 +1,7 @@
 package main
 
 import (
+	"agenv/internal/proto"
 	"strings"
 	"testing"
 	"time"
@@ -99,5 +100,33 @@ func TestAgentUpdateOffer(t *testing.T) {
 	}
 	if a.updateOffer("1.10.0", true) != nil { // ajan sunucudan yeni: düşürme yok
 		t.Fatal("daha yeni ajana teklif olmamalı")
+	}
+}
+
+func TestNoteRemoved(t *testing.T) {
+	ag := NewAgentStore(t.TempDir())
+	mk := func(names ...string) []proto.SW {
+		var o []proto.SW
+		for _, n := range names {
+			o = append(o, proto.SW{Name: n, Version: "1.0"})
+		}
+		return o
+	}
+	rec := &AgentRec{ID: "a1"}
+	rec.Inv.Hostname = "PC1"
+	rec.Software = mk("Chrome 120.0.1", "7-Zip 23.01", "AnyDesk", "TeamViewer 15", "Office", "VLC")
+	ag.noteRemoved(rec, mk("Chrome 121.0.2", "7-Zip 24.02", "AnyDesk", "TeamViewer 15", "Office")) // VLC kalktı, sürüm yükseltmeleri sayılmaz
+	if len(ag.SWLog) != 1 || ag.SWLog[0].Name != "VLC" || ag.SWLog[0].Host != "PC1" {
+		t.Fatalf("%+v", ag.SWLog)
+	}
+	ag.noteRemoved(rec, mk("X")) // liste neredeyse boşaldı: okuma hatası sayılır
+	ag.noteRemoved(rec, nil)
+	if len(ag.SWLog) != 1 {
+		t.Fatalf("şüpheli liste günlüğe yazılmamalı: %+v", ag.SWLog)
+	}
+	rec.Software = nil
+	ag.noteRemoved(rec, mk("A", "B", "C", "D", "E"))
+	if len(ag.SWLog) != 1 {
+		t.Fatal("ilk taramada günlük olmamalı")
 	}
 }

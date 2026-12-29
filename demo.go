@@ -111,6 +111,7 @@ func seedDemo(a *App) {
 		u := *usbs[i%3]
 		u.At = nowISO()
 		a.ag.Agents[id].USB = &u
+		a.ag.SWLog = append(a.ag.SWLog, SWRemoved{T: time.Now().UTC().Add(-time.Duration(i+1) * 7 * time.Hour).Format(time.RFC3339), ID: id, Host: a.ag.Agents[id].Inv.Hostname, Name: []string{"AnyDesk", "uTorrent", "VLC media player"}[i%3], Version: "7.0.1", Pub: "Demo"})
 		now := time.Now().UTC()
 		sec := &proto.SecInfo{At: now.Format(time.RFC3339), Prods: []proto.SecProd{{Name: "Microsoft Defender Antivirus", Kind: "defender", On: i != 1, RT: i != 1, Ver: "4.18.24090.11", Sig: "1.421.1203.0", SigAt: now.Add(-time.Duration(5+i*40) * time.Hour).Format(time.RFC3339), Upd: map[bool]int{true: 1, false: 0}[i == 0]}}}
 		if i == 0 {
