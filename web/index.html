@@ -2552,10 +2552,14 @@ async function setLic(T){
   <dl class="dl"><dt>Durum</dt><dd>${status}</dd>
   ${l.licensed||l.customer?`<dt>Müşteri</dt><dd>${esc(l.customer||"—")}</dd><dt>Bilgisayar sınırı</dt><dd>${l.computers?l.computers+" bilgisayar":"sınırsız"}</dd><dt>Bitiş</dt><dd>${l.expires?esc(l.expires):"süresiz"}</dd>`:""}
   ${l.error?`<dt>Son hata</dt><dd style="color:var(--red)">${esc(l.error)}</dd>`:""}</dl></div>
-  <div class="card"><h3>Lisans anahtarı yükle</h3><p class="hint">Size iletilen <code>.lic</code> dosyasının içeriğini yapıştırın.</p>
+  <div class="card"><h3>Lisans anahtarı yükle</h3><p class="hint">Size iletilen <code>.lic</code> dosyasını seçin, veya içeriğini aşağıya yapıştırın.</p>
+  <input type="file" id="licFile" accept=".lic,.json,.txt" style="display:none">
+  <div style="margin-bottom:8px"><button class="btn" id="licPick">Dosyadan seç…</button> <span class="sub2" id="licFn" style="vertical-align:middle"></span></div>
   <textarea id="licf" rows="8" style="font-family:monospace;font-size:12px" placeholder='{"payload":{"customer":"…","computers":0,"expires":"","issued":"…"},"sig":"…"}'></textarea>
   <div style="margin-top:10px"><button class="btn pri" id="licSv">Yükle</button> ${l.licensed?'<button class="btn dng" id="licRm">Lisansı kaldır</button>':""} <span class="msg" id="licM"></span></div></div>`;
   const say=(t,ok)=>{$("#licM").textContent=t;$("#licM").className="msg "+(ok?"ok":"er")};
+  $("#licPick").onclick=()=>$("#licFile").click();
+  $("#licFile").onchange=()=>{const f=$("#licFile").files[0];if(!f)return;$("#licFn").textContent=f.name;const fr=new FileReader();fr.onload=()=>{$("#licf").value=fr.result};fr.readAsText(f)};
   $("#licSv").onclick=async()=>{const x=await(await J("PUT","/api/license",{File:$("#licf").value})).json();if(x.ok){say("Lisans yüklendi",1);setLic(T)}else say(x.error,0)};
   const rm=$("#licRm");if(rm)rm.onclick=async()=>{if(!confirm("Lisans kaldırılsın mı?"))return;const x=await(await J("PUT","/api/license",{File:""})).json();if(x.ok)setLic(T)};
 }

@@ -41,6 +41,10 @@ Kaldırma: `NetworkYonetimiAjan.exe /uninstall /S`. Elle deneme: `/CONSOLE` (hiz
 - Ajan verisi: `%ProgramData%\NetworkYonetimiAjan` (agent.json, agent.log).
 
 
+## 1.18.3 (Lisans dosyası seçimi, elle tetiklenen lisans üretimi)
+- **Ayarlar › Lisans:** `.lic` dosyasının içeriğini artık elle kopyalayıp yapıştırmak gerekmiyor; "Dosyadan seç…" düğmesiyle dosya seçilince içerik otomatik dolduruluyor.
+- **Lisans üretimi:** GitHub Actions'ta elle tetiklenen "Lisans üret" iş akışı eklendi (`.github/workflows/licensegen.yml`); özel imzalama anahtarı bir GitHub Actions gizli anahtarı (secret) olarak saklanıp müşteri/bilgisayar sınırı/bitiş tarihi girilerek imzalı `license.lic` üretilebiliyor, yerelde Go kurmaya gerek kalmıyor.
+
 ## 1.18.2 (Yazılım/Envanter Tarama'da kutularla süzme, kullanıcılar ve roller tasarımı)
 - **Yazılım:** üstteki arama kutusu kaldırıldı; Açık tarama'daki gibi tıklanarak süzen özet kutuları eklendi (Toplam yazılım, Yasaklı, Birden fazla sürüm, Tek bilgisayarda kurulu).
 - **Envanter Tarama:** AD bilgisayarları ekranındaki gibi üst özet kutuları eklendi (Toplam cihaz, Çevrimiçi, Çevrimdışı, Ajanlı, Ajansız); kutulara tıklayarak tablo süzülüyor.
