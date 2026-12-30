@@ -1766,14 +1766,19 @@ function hdSnippet(t){
 }
 const HDPRICOL={"acil":"var(--red)","yüksek":"var(--amber)","normal":"var(--mut)","düşük":"var(--dim)"};
 function hdPriTag(p){return `<span style="display:inline-flex;align-items:center;gap:5px"><i style="width:7px;height:7px;border-radius:50%;background:${HDPRICOL[p]||"var(--mut)"};flex:none"></i>${esc(p)}</span>`}
+function hdSLABadge(t){
+  if(t.sla_status!=="gecikti")return"";
+  const what=t.sla_kind==="ilk_yanit"?"İlk yanıt gecikti":"Çözüm süresi aşıldı";
+  return `<span class="hd-chip" style="background:#4a2b2b;color:#f08b80;border-color:#5a3333" title="${esc(fmtT(t.sla_due))} hedefliydi">⏱ ${esc(what)}</span>`;
+}
 async function drawHD(c){
   HDL=await fetch("/api/helpdesk/tickets"+(HDShowPassive?"?passive=1":"")).then(r=>r.json()).catch(()=>[]);if(view!=="hd")return;
-  const acik=HDL.filter(t=>t.status==="açık").length,islem=HDL.filter(t=>t.status==="işlemde").length,bekl=HDL.filter(t=>t.status==="beklemede").length,kapali=HDL.filter(t=>t.status==="çözüldü"||t.status==="kapandı").length;
+  const acik=HDL.filter(t=>t.status==="açık").length,islem=HDL.filter(t=>t.status==="işlemde").length,bekl=HDL.filter(t=>t.status==="beklemede").length,kapali=HDL.filter(t=>t.status==="çözüldü"||t.status==="kapandı").length,gecikti=HDL.filter(t=>t.sla_status==="gecikti").length;
   c.innerHTML=head("BT Destek",HDShowPassive?`${HDL.length} pasif talep`:`${HDL.length} talep · ${acik+islem+bekl} açık`,(admin()?`<button class="btn${HDShowPassive?" pri":""}" id="hdPassBtn">${HDShowPassive?"Aktiflere dön":"Pasifler"}</button><button class="btn" id="hdPollBtn">Kontrol et</button>`:"")+(canHD()&&!HDShowPassive?`<button class="btn pri" id="hdNew">+ Yeni talep</button>`:"")+helpBtn("hd"))+
-   `<div class="svc" id="hdq" style="grid-template-columns:repeat(5,1fr)">${[["","Toplam",HDL.length,""],["açık","Açık",acik,"s3"],["işlemde","İşlemde",islem,"s2"],["beklemede","Beklemede",bekl,"s2"],["kapali","Çözüldü/Kapandı",kapali,"s1"]].map(([k,t,n,cls])=>`<div class="c ${cls}${HDQF===k?" on":""}" data-q="${k}"><b>${n}</b><small>${t}</small></div>`).join("")}</div>
+   `<div class="svc" id="hdq" style="grid-template-columns:repeat(6,1fr)">${[["","Toplam",HDL.length,""],["açık","Açık",acik,"s3"],["işlemde","İşlemde",islem,"s2"],["beklemede","Beklemede",bekl,"s2"],["kapali","Çözüldü/Kapandı",kapali,"s1"],["sla","SLA aşıldı",gecikti,gecikti?"s3":""]].map(([k,t,n,cls])=>`<div class="c ${cls}${HDQF===k?" on":""}" data-q="${k}"><b>${n}</b><small>${t}</small></div>`).join("")}</div>
    <div class="card" style="padding:0"><div id="hdt"></div></div>`;
   $$("#hdq .c").forEach(el=>el.onclick=()=>{HDQF=HDQF===el.dataset.q?null:el.dataset.q;drawHD(c)});
-  const list=HDL.filter(t=>!HDQF?true:HDQF==="kapali"?(t.status==="çözüldü"||t.status==="kapandı"):t.status===HDQF);
+  const list=HDL.filter(t=>!HDQF?true:HDQF==="kapali"?(t.status==="çözüldü"||t.status==="kapandı"):HDQF==="sla"?t.sla_status==="gecikti":t.status===HDQF);
   gridTable($("#hdt"),"hdt",[
     {k:"no",t:"No",val:t=>t.no_str},
     {k:"subj",t:"Konu",val:t=>t.subject,cell:t=>`<b>${esc(t.subject)}</b>${hdSnippet(t)?`<div class="hd-snip">${esc(hdSnippet(t))}</div>`:""}`},
@@ -1781,7 +1786,7 @@ async function drawHD(c){
     {k:"cat",t:"Kategori",type:"sel",val:t=>t.category||"Genel"},
     {k:"pri",t:"Öncelik",type:"sel",val:t=>t.priority,cell:t=>hdPriTag(t.priority)},
     {k:"asg",t:"Teknisyen",type:"sel",val:t=>t.assignee||"—"},
-    {k:"st",t:"Durum",type:"sel",val:t=>t.status,cell:t=>hdTag(t.status)},
+    {k:"st",t:"Durum",type:"sel",val:t=>t.status,cell:t=>hdTag(t.status)+(hdSLABadge(t)?" "+hdSLABadge(t):"")},
     {k:"upd",t:"Son güncelleme",val:t=>fmtT(t.updated),sortv:t=>t.updated||""}
   ].concat(admin()?[{k:"pas",t:"",val:()=>"",cell:t=>`<button class="btn hdPassAct" style="padding:3px 9px;font-size:12px" data-id="${esc(t.id)}" data-v="${HDShowPassive?0:1}">${HDShowPassive?"Aktif et":"Pasife al"}</button>`}]:[]),
   list,{sort:"upd",dir:-1,empty:HDL.length?"Süzgeçle eşleşen talep yok":(HDShowPassive?"Pasif talep yok.":"Henüz talep yok."),count:l=>l.length+" talep",onRow:t=>hdPanel(t)});
@@ -1832,7 +1837,8 @@ async function hdPanel(row){
     <div style="min-width:0;flex:1">
       <p class="hd-subj">${esc(t.subject)} <span style="color:var(--mut);font-weight:400;font-size:13px">${esc(t.no_str)}</span></p>
       <div class="hd-from"><b>${esc(t.from_name||t.from_mail||"—")}</b>${t.from_mail&&t.from_name?` &lt;${esc(t.from_mail)}&gt;`:""}</div>
-      <div class="hd-from">${esc(t.source)} · açıldı ${esc(fmtT(t.created))}</div>
+      <div class="hd-from">${esc(t.source)} · açıldı ${esc(fmtT(t.created))}${t.sla_due&&t.sla_status!=="gecikti"?` · SLA hedefi: ${esc(fmtT(t.sla_due))}`:""}</div>
+      ${hdSLABadge(t)?`<div style="margin-top:6px">${hdSLABadge(t)}</div>`:""}
     </div>
   </div>
   ${canHD()?`<div class="hd-bar">
@@ -2654,8 +2660,10 @@ async function setAlerts(T){
   $("#alsv").onclick=async()=>{const x=await(await J("PUT","/api/alerts/settings",body())).json();say(x.ok?"Kaydedildi":(x.errors||[x.error]).join(" · "),x.ok)};
   $("#alts").onclick=async()=>{const s=await(await J("PUT","/api/alerts/settings",body())).json();if(!s.ok)return say((s.errors||[s.error]).join(" · "),0);say("gönderiliyor…",1);const x=await(await J("POST","/api/alerts/test")).json();say(x.ok?"Test bildirimi gönderildi":x.error,x.ok)};
 }
+const HD_PRIS=["acil","yüksek","normal","düşük"];
 async function setHD(T){
   const r=await fetch("/api/helpdesk/settings").then(r=>r.json()),c=r.cfg;
+  const SLA={};HD_PRIS.forEach(p=>SLA[p]={first_hours:0,resolve_hours:0,...(c.sla||{})[p]});
   const CATS=(c.categories||[]).map(x=>({name:x.name||"",keywords:(x.keywords||[]).join(", "),default_assignee:x.default_assignee||""}));
   const TECHS=(c.technicians||[]).map(x=>({name:x.name||"",email:x.email||""}));
   const ck=(id,v,t)=>`<label style="color:var(--ink)"><input type="checkbox" id="${id}"${v?" checked":""}> ${t}</label>`;
@@ -2672,7 +2680,8 @@ async function setHD(T){
   <label>İstemci parolası</label><input id="hd_csec" type="password" autocomplete="new-password" placeholder="${r.has_oauth_secret?"kayıtlı (değiştirmek için yazın)":""}"></div>
   <p class="hint">Azure AD'de Exchange Online "IMAP.AccessAsApp" uygulama izni (admin onaylı) ve Exchange Online PowerShell'de New-ServicePrincipal + Add-MailboxPermission ile bu kutuya özel yetkilendirme gerekir.</p></div>
   <label>Kontrol aralığı (dk)</label><input type="number" id="hd_m" value="${c.poll_minutes||5}"></div></div>
-  <div class="card"><h3>SLA (yanıt süresi)</h3><p class="hint">Bir talebe bu süre içinde yanıt verilmezse Uyarılar'a düşer ve önceliği (normal/düşük ise) otomatik "yüksek"e yükseltilir. 0: kapalı.</p><div class="frm"><label>SLA süresi (saat)</label><input type="number" id="hd_sla" value="${c.sla_hours||0}"></div></div>
+  <div class="card"><h3>SLA (öncelik bazlı hedef süreler)</h3><p class="hint">Önceliğe göre "ilk yanıt" ve "çözüm" için hedef süreler (saat). Hedef aşılırsa Uyarılar'a düşer (dolayısıyla Ayarlar › Uyarılar'da tanımlıysa e-posta/Teams bildirimi de gider) ve talep listesinde/panelinde kırmızı "gecikti" rozeti görünür; ilk yanıt hedefi aşılırsa (normal/düşük ise) öncelik otomatik "yüksek"e yükseltilir. 0: o hedef kapalı.</p>
+  <table style="margin-top:4px"><thead><tr><th>Öncelik</th><th>İlk yanıt (saat)</th><th>Çözüm (saat)</th></tr></thead><tbody>${HD_PRIS.map(p=>`<tr><td>${esc(p)}</td><td><input type="number" min="0" max="720" data-slap="${p}" data-slak="first_hours" value="${SLA[p].first_hours}" style="width:90px"></td><td><input type="number" min="0" max="2160" data-slap="${p}" data-slak="resolve_hours" value="${SLA[p].resolve_hours}" style="width:90px"></td></tr>`).join("")}</tbody></table></div>
   <div class="card"><h3>Giden e-posta</h3><p class="hint">Bildirimler Ayarlar › Uyarılar'da tanımlı SMTP sunucusu üzerinden gönderilir; burada yalnızca görünen gönderen bilgisi değişir.</p>
   <div class="frm"><label>Gönderen adı</label><input id="hd_fn" value="${esc(c.from_name)}" placeholder="BT Destek"><label>Gönderen adresi</label><input id="hd_fa" value="${esc(c.from_addr)}" placeholder="destek@firma.com">
   <label>Seçenekler</label><div>${ck("hd_ack",c.ack_on_create,"Talep açılınca otomatik onay e-postası gönder")}<br>${ck("hd_rep",c.notify_on_reply,"Teknisyen yanıtlayınca talep sahibine e-posta gönder")}</div></div></div>
@@ -2709,7 +2718,9 @@ async function setHD(T){
   };
   const body=()=>({cfg:{enabled:$("#hd_e").checked,imap_host:$("#hd_h").value.trim(),imap_port:+$("#hd_p").value,imap_user:$("#hd_u").value.trim(),imap_tls:$("#hd_tls").value==="1",imap_folder:$("#hd_f").value.trim(),poll_minutes:+$("#hd_m").value,
     imap_auth:$("#hd_auth").value,oauth_tenant_id:$("#hd_tid").value.trim(),oauth_client_id:$("#hd_cid").value.trim(),
-    from_name:$("#hd_fn").value.trim(),from_addr:$("#hd_fa").value.trim(),ack_on_create:$("#hd_ack").checked,notify_on_reply:$("#hd_rep").checked,sla_hours:+$("#hd_sla").value,ad_tech_group:$("#hd_adtech").value.trim(),
+    from_name:$("#hd_fn").value.trim(),from_addr:$("#hd_fa").value.trim(),ack_on_create:$("#hd_ack").checked,notify_on_reply:$("#hd_rep").checked,
+    sla:Object.fromEntries(HD_PRIS.map(p=>[p,{first_hours:+$(`[data-slap="${p}"][data-slak="first_hours"]`).value||0,resolve_hours:+$(`[data-slap="${p}"][data-slak="resolve_hours"]`).value||0}])),
+    ad_tech_group:$("#hd_adtech").value.trim(),
     categories:CATS.map(x=>({name:x.name.trim(),keywords:unl(x.keywords),default_assignee:x.default_assignee.trim()})).filter(x=>x.name),
     technicians:TECHS.map(x=>({name:x.name.trim(),email:x.email.trim()})).filter(x=>x.name)},imap_pass:$("#hd_w").value,oauth_secret:$("#hd_csec").value});
   const save=async()=>{const x=await(await J("PUT","/api/helpdesk/settings",body())).json();if(!x.ok){say((x.errors||[x.error]).join(" · "),0);return false}$("#hd_w").value="";$("#hd_csec").value="";return true};

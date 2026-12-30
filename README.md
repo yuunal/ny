@@ -41,6 +41,12 @@ Kaldırma: `NetworkYonetimiAjan.exe /uninstall /S`. Elle deneme: `/CONSOLE` (hiz
 - Ajan verisi: `%ProgramData%\NetworkYonetimiAjan` (agent.json, agent.log).
 
 
+## 1.21.6 (BT Destek: öncelik bazlı SLA/yanıt süresi takibi)
+- Eski tek ve genel "SLA süresi (saat)" alanı kaldırıldı; yerine Ayarlar › BT Destek'te her öncelik (acil/yüksek/normal/düşük) için ayrı ayrı "ilk yanıt" ve "çözüm" hedef süresi (saat) tanımlanabiliyor. Varsayılanlar: acil 1/4 saat, yüksek 4/24 saat, normal 8/72 saat, düşük 24/168 saat; 0 yazılırsa o hedef kapanır.
+- Hedef aşılan açık talepler, talep listesinde ve panelinde kırmızı "İlk yanıt gecikti" / "Çözüm süresi aşıldı" rozetiyle hemen görünüyor; liste üstüne "SLA aşıldı" sayaç kartı eklendi (tıklanınca yalnızca gecikenleri gösterir).
+- Aynı aşım Uyarılar'a da düşüyor — dolayısıyla Ayarlar › Uyarılar'da e-posta/webhook (Teams/Slack) bildirimi açıksa oradan da bildirim gidiyor. İlk yanıt hedefi aşılan normal/düşük öncelikli talepler otomatik "yüksek"e yükseltilmeye devam ediyor.
+- Not: SLA saati takvim saati olarak işler (mesai saati/hafta sonu ayrımı yapmaz); hedefleri buna göre belirleyin.
+
 ## 1.21.5 (Mobil: sol menü gizlenebilir)
 - Mobil/dar ekranlarda sol menü artık içeriği sıkıştırmıyor: varsayılan olarak gizli, üst çubuktaki ☰ düğmesiyle kayarak açılıyor, karartılmış arka plana veya bir menü öğesine tıklayınca otomatik kapanıyor. Masaüstü görünümü (sabit, her zaman açık sol menü) değişmedi.
 

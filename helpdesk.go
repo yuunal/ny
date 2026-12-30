@@ -73,37 +73,123 @@ type HDTech struct {
 	Email string `json:"email,omitempty"`
 }
 
+// HDSLA: bir önceliğe (düşük/normal/yüksek/acil) ait hedef süreler (saat). 0: o hedef kapalı.
+type HDSLA struct {
+	FirstHours   int `json:"first_hours"`   // talep açıldıktan sonra ilk (giden) yanıta kadar hedef süre
+	ResolveHours int `json:"resolve_hours"` // talep açıldıktan sonra çözüm/kapanışa kadar hedef süre
+}
+
+// hdSLADefaults: yeni kurulumlarda kullanılan öncelik bazlı varsayılan SLA hedefleri.
+func hdSLADefaults() map[string]HDSLA {
+	return map[string]HDSLA{
+		"acil":   {FirstHours: 1, ResolveHours: 4},
+		"yüksek": {FirstHours: 4, ResolveHours: 24},
+		"normal": {FirstHours: 8, ResolveHours: 72},
+		"düşük":  {FirstHours: 24, ResolveHours: 168},
+	}
+}
+
+// hdSLAResolved: HDCfg.SLA tanımlıysa onu, değilse eski (tek, yalnızca yanıt süresi) SLAHours
+// alanını tüm önceliklere uygulayarak geriye dönük uyumluluk sağlar. İkisi de boşsa (SLA hiç
+// açılmamış) boş map döner — SLA takibi tamamen kapalı demektir.
+func hdSLAResolved(c HDCfg) map[string]HDSLA {
+	if len(c.SLA) > 0 {
+		return c.SLA
+	}
+	if c.SLAHours > 0 {
+		m := map[string]HDSLA{}
+		for _, p := range []string{"düşük", "normal", "yüksek", "acil"} {
+			m[p] = HDSLA{FirstHours: c.SLAHours}
+		}
+		return m
+	}
+	return map[string]HDSLA{}
+}
+
+// hdTicketSLA: bir talep için SLA hedef zamanı, durumu (zamaninda/gecikti) ve hangi hedefin
+// aşıldığını (ilk_yanit/cozum) hesaplar. SLA bu öncelik için tanımlı değilse dueISO ve status boş
+// döner (arayüzde rozet gösterilmez).
+func hdTicketSLA(t *Ticket, sla map[string]HDSLA) (dueISO, status, kind string) {
+	s, ok := sla[t.Priority]
+	if !ok || (s.FirstHours <= 0 && s.ResolveHours <= 0) {
+		return "", "", ""
+	}
+	created, err := time.ParseInLocation("2006-01-02T15:04:05", t.Created, time.Local)
+	if err != nil {
+		return "", "", ""
+	}
+	closed := t.Status == "çözüldü" || t.Status == "kapandı"
+	ref := time.Now()
+	if closed && t.ClosedAt != "" {
+		if ct, err2 := time.ParseInLocation("2006-01-02T15:04:05", t.ClosedAt, time.Local); err2 == nil {
+			ref = ct
+		}
+	}
+	var firstAt *time.Time
+	for _, m := range t.Messages {
+		if m.Dir == "giden" {
+			if ft, err2 := time.ParseInLocation("2006-01-02T15:04:05", m.At, time.Local); err2 == nil {
+				firstAt = &ft
+			}
+			break
+		}
+	}
+	overdue, overKind, due := false, "", time.Time{}
+	if s.FirstHours > 0 {
+		fdue := created.Add(time.Duration(s.FirstHours) * time.Hour)
+		if (firstAt == nil && ref.After(fdue)) || (firstAt != nil && firstAt.After(fdue)) {
+			overdue, overKind, due = true, "ilk_yanit", fdue
+		} else if due.IsZero() {
+			due = fdue
+		}
+	}
+	if s.ResolveHours > 0 {
+		rdue := created.Add(time.Duration(s.ResolveHours) * time.Hour)
+		if ref.After(rdue) {
+			overdue, overKind, due = true, "cozum", rdue
+		} else if !overdue {
+			due = rdue // aşılmadıysa gösterilecek asıl hedef: çözüm tarihi
+		}
+	}
+	status = "zamaninda"
+	if overdue {
+		status = "gecikti"
+	}
+	return due.Format("2006-01-02T15:04:05"), status, overKind
+}
+
 // HDCfg: Ayarlar > BT Destek bölümünde yönetilen parametrik yapılandırma.
 // Giden e-postalar Uyarılar'da tanımlı SMTP sunucusunu kullanır (iki kez kurulum gerekmez);
 // yalnızca görünen gönderen adı/adresi burada ayrıca tanımlanır.
 type HDCfg struct {
-	Enabled       bool         `json:"enabled"`
-	IMAPHost      string       `json:"imap_host"`
-	IMAPPort      int          `json:"imap_port"`
-	IMAPUser      string       `json:"imap_user"`
-	IMAPTLS       bool         `json:"imap_tls"` // true: doğrudan TLS (genelde 993), false: düz bağlantı
-	IMAPFolder    string       `json:"imap_folder"`
-	IMAPAuth      string       `json:"imap_auth"` // "basic" (kullanıcı adı/parola) | "oauth2" (Azure AD uygulama, XOAUTH2 — ör. M365 Basic Auth kapalıyken)
-	OAuthTenantID string       `json:"oauth_tenant_id,omitempty"`
-	OAuthClientID string       `json:"oauth_client_id,omitempty"`
-	PollMinutes   int          `json:"poll_minutes"`
-	FromName      string       `json:"from_name"`
-	FromAddr      string       `json:"from_addr"`
-	AckOnCreate   bool         `json:"ack_on_create"`
-	NotifyOnReply bool         `json:"notify_on_reply"`
-	SLAHours      int          `json:"sla_hours"`               // 0: kapalı. Yanıtsız kalan talep bu süreyi aşınca uyarı verilir ve önceliği otomatik yükseltilir.
-	ADTechGroup   string       `json:"ad_tech_group,omitempty"` // dolu ise teknisyen listesi bu AD grubundan senkronlanır
-	Categories    []HDCategory `json:"categories"`
-	Technicians   []HDTech     `json:"technicians"`
-	LastPoll      string       `json:"last_poll,omitempty"`
-	LastErr       string       `json:"last_err,omitempty"`
-	LastNew       int          `json:"last_new,omitempty"`
+	Enabled       bool             `json:"enabled"`
+	IMAPHost      string           `json:"imap_host"`
+	IMAPPort      int              `json:"imap_port"`
+	IMAPUser      string           `json:"imap_user"`
+	IMAPTLS       bool             `json:"imap_tls"` // true: doğrudan TLS (genelde 993), false: düz bağlantı
+	IMAPFolder    string           `json:"imap_folder"`
+	IMAPAuth      string           `json:"imap_auth"` // "basic" (kullanıcı adı/parola) | "oauth2" (Azure AD uygulama, XOAUTH2 — ör. M365 Basic Auth kapalıyken)
+	OAuthTenantID string           `json:"oauth_tenant_id,omitempty"`
+	OAuthClientID string           `json:"oauth_client_id,omitempty"`
+	PollMinutes   int              `json:"poll_minutes"`
+	FromName      string           `json:"from_name"`
+	FromAddr      string           `json:"from_addr"`
+	AckOnCreate   bool             `json:"ack_on_create"`
+	NotifyOnReply bool             `json:"notify_on_reply"`
+	SLAHours      int              `json:"sla_hours,omitempty"`     // ESKİ/geriye dönük alan: artık SLA map'i kullanılır (bkz. hdSLAResolved). Yeni kayıtlarda yazılmaz.
+	SLA           map[string]HDSLA `json:"sla,omitempty"`           // öncelik (düşük/normal/yüksek/acil) → ilk yanıt/çözüm hedef süreleri (saat)
+	ADTechGroup   string           `json:"ad_tech_group,omitempty"` // dolu ise teknisyen listesi bu AD grubundan senkronlanır
+	Categories    []HDCategory     `json:"categories"`
+	Technicians   []HDTech         `json:"technicians"`
+	LastPoll      string           `json:"last_poll,omitempty"`
+	LastErr       string           `json:"last_err,omitempty"`
+	LastNew       int              `json:"last_new,omitempty"`
 }
 
 func defaultHDCfg() HDCfg {
 	return HDCfg{
 		IMAPPort: 993, IMAPTLS: true, IMAPFolder: "INBOX", IMAPAuth: "basic", PollMinutes: 5,
-		FromName: "BT Destek", AckOnCreate: true, NotifyOnReply: true, SLAHours: 8,
+		FromName: "BT Destek", AckOnCreate: true, NotifyOnReply: true, SLA: hdSLADefaults(),
 		Categories: []HDCategory{
 			{Name: "Donanım", Keywords: []string{"yazıcı", "printer", "monitör", "klavye", "fare", "bilgisayar açılmıyor", "donanım"}},
 			{Name: "Yazılım", Keywords: []string{"yazılım", "program", "office", "excel", "hata veriyor", "kurulum", "lisans"}},
@@ -695,10 +781,18 @@ func (a *App) hdPollOnce() error {
 
 type ticketOut struct {
 	*Ticket
-	NoStr string `json:"no_str"`
+	NoStr     string `json:"no_str"`
+	SLADue    string `json:"sla_due,omitempty"`
+	SLAStatus string `json:"sla_status,omitempty"` // "zamaninda" | "gecikti" (SLA bu öncelik için tanımlıysa dolu)
+	SLAKind   string `json:"sla_kind,omitempty"`   // yalnızca gecikti: "ilk_yanit" | "cozum"
 }
 
-func toTicketOut(t *Ticket) ticketOut { return ticketOut{t, fmtTicketNo(t.No)} }
+// toTicketOut: talebi JSON çıktısına çevirir. slaCfg genelde s.app.st.D.Settings.Helpdesk'ten
+// hdSLAResolved ile elde edilir; nil geçilirse SLA alanları boş kalır.
+func toTicketOut(t *Ticket, slaCfg map[string]HDSLA) ticketOut {
+	due, st, kind := hdTicketSLA(t, slaCfg)
+	return ticketOut{t, fmtTicketNo(t.No), due, st, kind}
+}
 
 func (s *Server) hdList(w http.ResponseWriter, r *http.Request, u *User) {
 	tag := r.URL.Query().Get("asset_tag")
@@ -719,9 +813,10 @@ func (s *Server) hdList(w http.ResponseWriter, r *http.Request, u *User) {
 	}
 	st.mu.Unlock()
 	sort.Slice(list, func(i, j int) bool { return list[i].No > list[j].No })
+	sla := hdSLAResolved(s.app.st.D.Settings.Helpdesk)
 	out := make([]ticketOut, 0, len(list))
 	for _, t := range list {
-		out = append(out, toTicketOut(t))
+		out = append(out, toTicketOut(t, sla))
 	}
 	jsonOut(w, 200, out)
 }
@@ -739,7 +834,7 @@ func (s *Server) hdGet(w http.ResponseWriter, r *http.Request, _ *User) {
 		errOut(w, 404, "talep bulunamadı")
 		return
 	}
-	jsonOut(w, 200, toTicketOut(&cp))
+	jsonOut(w, 200, toTicketOut(&cp, hdSLAResolved(s.app.st.D.Settings.Helpdesk)))
 }
 
 func (s *Server) hdCreate(w http.ResponseWriter, r *http.Request, u *User) {
@@ -784,7 +879,7 @@ func (s *Server) hdCreate(w http.ResponseWriter, r *http.Request, u *User) {
 	st.mu.Unlock()
 	st.persist()
 	s.audit(u.Name, "helpdesk: elle talep oluşturuldu", fmt.Sprintf("%s — %s", fmtTicketNo(t.No), t.Subject))
-	jsonOut(w, 200, toTicketOut(&tCopy))
+	jsonOut(w, 200, toTicketOut(&tCopy, hdSLAResolved(s.app.st.D.Settings.Helpdesk)))
 }
 
 func (s *Server) hdReply(w http.ResponseWriter, r *http.Request, u *User) {
@@ -826,7 +921,7 @@ func (s *Server) hdReply(w http.ResponseWriter, r *http.Request, u *User) {
 	if dir == "giden" && cfg.NotifyOnReply && tCopy.FromMail != "" {
 		go s.app.hdNotify(tCopy, in.Body)
 	}
-	jsonOut(w, 200, toTicketOut(&tCopy))
+	jsonOut(w, 200, toTicketOut(&tCopy, hdSLAResolved(cfg)))
 }
 
 func (s *Server) hdUpdate(w http.ResponseWriter, r *http.Request, u *User) {
@@ -886,7 +981,7 @@ func (s *Server) hdUpdate(w http.ResponseWriter, r *http.Request, u *User) {
 	} else {
 		s.audit(u.Name, "helpdesk: talep güncellendi", fmtTicketNo(t.No))
 	}
-	jsonOut(w, 200, toTicketOut(&tCopy))
+	jsonOut(w, 200, toTicketOut(&tCopy, hdSLAResolved(s.app.st.D.Settings.Helpdesk)))
 }
 
 // hdSetPassive: POST /api/helpdesk/tickets/{id}/passive — yalnızca yönetici.
@@ -918,7 +1013,7 @@ func (s *Server) hdSetPassive(w http.ResponseWriter, r *http.Request, u *User) {
 	} else {
 		s.audit(u.Name, "helpdesk: talep tekrar aktif edildi", fmtTicketNo(t.No))
 	}
-	jsonOut(w, 200, toTicketOut(&tCopy))
+	jsonOut(w, 200, toTicketOut(&tCopy, hdSLAResolved(s.app.st.D.Settings.Helpdesk)))
 }
 
 func (s *Server) hdSettingsGet(w http.ResponseWriter, r *http.Request, _ *User) {
@@ -991,8 +1086,18 @@ func (s *Server) hdSettingsPut(w http.ResponseWriter, r *http.Request, u *User) 
 	if c.IMAPPort < 1 || c.IMAPPort > 65535 {
 		errs = append(errs, "IMAP portu geçersiz")
 	}
-	if c.SLAHours < 0 || c.SLAHours > 720 {
-		errs = append(errs, "SLA süresi 0-720 saat arasında olmalı (0: kapalı)")
+	c.SLAHours = 0 // artık yalnızca SLA map'i kullanılır; eski alan yeni kayıtlara yazılmaz
+	if len(c.SLA) > 4 {
+		errs = append(errs, "SLA en çok 4 öncelik için tanımlanabilir")
+	}
+	for p, v := range c.SLA {
+		if p != "düşük" && p != "normal" && p != "yüksek" && p != "acil" {
+			errs = append(errs, "geçersiz SLA önceliği: "+p)
+			continue
+		}
+		if v.FirstHours < 0 || v.FirstHours > 720 || v.ResolveHours < 0 || v.ResolveHours > 2160 {
+			errs = append(errs, p+" için SLA süresi geçerli aralıkta değil")
+		}
 	}
 	c.ADTechGroup = cleanStr(c.ADTechGroup, 200)
 	c.IMAPAuth = strings.TrimSpace(c.IMAPAuth)
