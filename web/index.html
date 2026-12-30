@@ -94,8 +94,32 @@ tbody tr{cursor:pointer}tbody tr:hover{background:#1b1f24}tbody tr.sel{backgroun
 /* sağ panel */
 aside#panel{width:0;overflow:hidden;background:var(--side);border-left:1px solid var(--line);flex:none;transition:width .15s}
 aside#panel.open{width:340px;overflow:auto}aside#panel.open.wide{width:480px}aside#panel.wide .in{width:480px}
+aside#panel.open.xwide{width:760px}aside#panel.xwide .in{width:760px}
 aside#panel .in{padding:16px;width:340px}
 aside#panel h4{margin:0 0 2px;font-size:15px}
+/* BT Destek: talep paneli (e-posta benzeri görünüm) */
+.hd-hd{display:flex;gap:12px;align-items:flex-start;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.hd-av{flex:none;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;color:#fff}
+.hd-subj{font-size:17px;font-weight:600;margin:0 0 4px}
+.hd-from{font-size:13px;color:var(--mut)}
+.hd-from b{color:var(--ink);font-weight:600}
+.hd-bar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 2px}
+.hd-bar .fld{display:flex;flex-direction:column;gap:3px;min-width:0}
+.hd-bar .fld label{font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
+.hd-bar select,.hd-bar input{font-size:12.5px;padding:5px 7px}
+.hd-chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:3px 10px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);color:var(--ink)}
+.hd-thread{margin-top:14px;display:flex;flex-direction:column;gap:10px}
+.hd-msg{border-radius:10px;padding:10px 12px;max-width:92%;border:1px solid var(--line)}
+.hd-msg.in{background:var(--panel2);border-left:3px solid var(--blue);align-self:flex-start}
+.hd-msg.out{background:var(--panel2);border-left:3px solid var(--teal2);align-self:flex-end}
+.hd-msg.note{background:transparent;border:1px dashed var(--amber);align-self:stretch;max-width:100%}
+.hd-msg .hd-mhd{display:flex;justify-content:space-between;gap:10px;font-size:11.5px;color:var(--mut);margin-bottom:5px}
+.hd-msg .hd-mhd b{color:var(--ink)}
+.hd-compose{margin-top:16px;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--panel2)}
+.hd-compose textarea{width:100%;border:0;background:transparent;resize:vertical;font:inherit;font-size:13px;padding:2px}
+.hd-compose textarea:focus{outline:none}
+.hd-compose .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
+.hd-snip{color:var(--mut);font-size:12px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:420px}
 .dl{display:grid;grid-template-columns:92px 1fr;gap:5px 10px;margin:12px 0;font-size:12.5px}.dl dt{color:var(--mut)}.dl dd{margin:0;overflow-wrap:anywhere}
 .f label{display:block;color:var(--mut);font-size:11.5px;margin:10px 0 3px}.f input,.f select,.f textarea{width:100%}
 .x{float:right;cursor:pointer;color:var(--mut);font-size:18px;line-height:1;background:none;border:0}
@@ -133,7 +157,7 @@ th.sc,td.sc{width:28px;text-align:center}.nw td{white-space:nowrap}.tnode{border
 .vsec code,.vpre{background:var(--panel2);border:1px solid var(--line);border-radius:3px;padding:1px 5px;font:12px monospace;word-break:break-all}.vpre{display:block;padding:8px;white-space:pre-wrap}
 .vsec a{color:var(--teal2)}.vpick{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:4px;padding:6px 8px;background:var(--panel2)}.vpick label{display:flex;gap:8px;align-items:center;font-size:13px;padding:2px 0}
 .vbar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:8px 0}.vbar i{display:block;height:100%;background:var(--teal2);transition:width .4s}
-@media(max-width:800px){.svc{grid-template-columns:repeat(2,1fr)}aside#panel.open.wide{width:100%}}
+@media(max-width:800px){.svc{grid-template-columns:repeat(2,1fr)}aside#panel.open.wide{width:100%}aside#panel.open.xwide{width:100%}}
 .sub2{color:var(--mut);font-size:12.5px;margin:3px 0 0}
 .md{line-height:1.55;font-size:13.5px}.md h2{font-size:18px;margin:16px 0 8px}.md h3{font-size:15.5px;margin:14px 0 6px}.md h4{font-size:13.5px;margin:12px 0 4px}.md p{margin:8px 0}.md ul,.md ol{margin:8px 0;padding-left:22px}.md li{margin:3px 0}.md code{background:var(--panel2,rgba(255,255,255,.08));padding:1px 5px;border-radius:3px;font-size:12.5px}.md pre{background:var(--panel2,rgba(255,255,255,.08));padding:10px;border-radius:4px;overflow:auto}.md pre code{background:none;padding:0}.md a{color:var(--teal2)}.md a.btn{display:inline-block;color:var(--ink);margin:8px 6px 2px 0;text-decoration:none}
 .md li a.btn,.md p a.btn{display:block;width:max-content;max-width:100%}
@@ -1709,6 +1733,26 @@ let HDQF=null,HDL=[];
 const HDSTXT={"açık":"açık","işlemde":"işlemde","beklemede":"beklemede","çözüldü":"çözüldü","kapandı":"kapandı"};
 const HDSCLS={"açık":"r","işlemde":"","beklemede":"b","çözüldü":"g","kapandı":"g"};
 function hdTag(s){return `<span class="tag ${HDSCLS[s]||""}">${esc(HDSTXT[s]||s)}</span>`}
+const HDAVCOLS=["#3d63c4","#14878c","#d2691c","#8a4fd6","#c8372d","#2c8a52","#b57d12","#5b6b8c"];
+function hdInitials(name){
+  const s=(name||"?").trim();if(!s)return"?";
+  const parts=s.split(/\s+/).filter(Boolean);
+  return parts.length>1?(parts[0][0]+parts[parts.length-1][0]).toUpperCase():s.slice(0,2).toUpperCase();
+}
+function hdAvatar(name,size){
+  size=size||32;
+  let h=0;const s=name||"?";for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;
+  const col=HDAVCOLS[Math.abs(h)%HDAVCOLS.length];
+  return `<span class="hd-av" style="width:${size}px;height:${size}px;font-size:${Math.round(size*0.4)}px;background:${col};flex:none">${esc(hdInitials(name))}</span>`;
+}
+function hdSnippet(t){
+  const msgs=t.messages||[];if(!msgs.length)return"";
+  const last=msgs[msgs.length-1].body||"";
+  const flat=last.replace(/\s+/g," ").trim();
+  return flat.length>100?flat.slice(0,100)+"…":flat;
+}
+const HDPRICOL={"acil":"var(--red)","yüksek":"var(--amber)","normal":"var(--mut)","düşük":"var(--dim)"};
+function hdPriTag(p){return `<span style="display:inline-flex;align-items:center;gap:5px"><i style="width:7px;height:7px;border-radius:50%;background:${HDPRICOL[p]||"var(--mut)"};flex:none"></i>${esc(p)}</span>`}
 async function drawHD(c){
   HDL=await fetch("/api/helpdesk/tickets").then(r=>r.json()).catch(()=>[]);if(view!=="hd")return;
   const acik=HDL.filter(t=>t.status==="açık").length,islem=HDL.filter(t=>t.status==="işlemde").length,bekl=HDL.filter(t=>t.status==="beklemede").length,kapali=HDL.filter(t=>t.status==="çözüldü"||t.status==="kapandı").length;
@@ -1719,10 +1763,10 @@ async function drawHD(c){
   const list=HDL.filter(t=>!HDQF?true:HDQF==="kapali"?(t.status==="çözüldü"||t.status==="kapandı"):t.status===HDQF);
   gridTable($("#hdt"),"hdt",[
     {k:"no",t:"No",val:t=>t.no_str},
-    {k:"subj",t:"Konu",val:t=>t.subject},
-    {k:"from",t:"Gönderen",val:t=>t.from_name||t.from_mail||"—"},
+    {k:"subj",t:"Konu",val:t=>t.subject,cell:t=>`<b>${esc(t.subject)}</b>${hdSnippet(t)?`<div class="hd-snip">${esc(hdSnippet(t))}</div>`:""}`},
+    {k:"from",t:"Gönderen",val:t=>t.from_name||t.from_mail||"—",cell:t=>`<div style="display:flex;align-items:center;gap:8px">${hdAvatar(t.from_name||t.from_mail,24)}<span>${esc(t.from_name||t.from_mail||"—")}</span></div>`},
     {k:"cat",t:"Kategori",type:"sel",val:t=>t.category||"Genel"},
-    {k:"pri",t:"Öncelik",type:"sel",val:t=>t.priority},
+    {k:"pri",t:"Öncelik",type:"sel",val:t=>t.priority,cell:t=>hdPriTag(t.priority)},
     {k:"asg",t:"Teknisyen",type:"sel",val:t=>t.assignee||"—"},
     {k:"st",t:"Durum",type:"sel",val:t=>t.status,cell:t=>hdTag(t.status)},
     {k:"upd",t:"Son güncelleme",val:t=>fmtT(t.updated),sortv:t=>t.updated||""}
@@ -1738,13 +1782,14 @@ async function drawHD(c){
 }
 function hdMsgDiv(m){
   const lbl=m.dir==="gelen"?"Gelen":m.dir==="giden"?"Giden yanıt":"İç not";
-  const bg=m.dir==="not"?"var(--panel2)":"transparent";
-  return `<div style="border:1px solid var(--bd);border-radius:8px;padding:8px 10px;margin:8px 0;background:${bg}">
-   <div style="font-size:12px;color:var(--mut);display:flex;justify-content:space-between"><b>${esc(lbl)} — ${esc(m.from||m.by||"")}</b><span>${esc(fmtT(m.at))}</span></div>
-   <div class="md" style="margin-top:4px;font-size:13px">${mdRender(m.body)}</div></div>`;
+  const cls=m.dir==="gelen"?"in":m.dir==="giden"?"out":"note";
+  const who=m.from||m.by||"";
+  return `<div class="hd-msg ${cls}">
+   <div class="hd-mhd"><span>${hdAvatar(who,18)} <b>${esc(who||lbl)}</b>${m.dir!=="gelen"?` <span style="opacity:.7">· ${esc(lbl)}</span>`:""}</span><span>${esc(fmtT(m.at))}</span></div>
+   <div class="md" style="font-size:13px">${mdRender(m.body)}</div></div>`;
 }
 async function hdPanel(row){
-  const p=$("#panel");p.classList.add("open","wide");
+  const p=$("#panel");p.classList.add("open","xwide");
   p.innerHTML=`<div class="in"><button class="x" id="px">×</button><div class="empty">yükleniyor…</div></div>`;
   $("#px").onclick=closePanel;
   const t=await fetch("/api/helpdesk/tickets/"+row.id).then(r=>r.json()).catch(()=>null);
@@ -1753,17 +1798,31 @@ async function hdPanel(row){
   const dl=canHD()?await hdAssetDatalist():"";if(!$("#panel").classList.contains("open"))return;
   const techdl=canHD()?await hdTechDatalist():"";if(!$("#panel").classList.contains("open"))return;
   const asset=t.asset_tag?hdAssetByTag(t.asset_tag):null;
-  const assetLine=t.asset_tag?`<div style="margin-top:4px">Demirbaş: ${asset?`<a id="hp_asLink" style="cursor:pointer;color:var(--teal2)">${esc(t.asset_tag)} · ${esc(asset.model||asset.type||"")}</a>`:esc(t.asset_tag)}</div>`:"";
+  const assetLine=t.asset_tag?`<div class="hd-chip">🏷️ ${asset?`<a id="hp_asLink" style="cursor:pointer;color:var(--teal2)">${esc(t.asset_tag)} · ${esc(asset.model||asset.type||"")}</a>`:esc(t.asset_tag)}</div>`:"";
   const sel=(id,opts,v)=>`<select id="${id}">${opts.map(o=>`<option value="${esc(o)}"${o===v?" selected":""}>${esc(o)}</option>`).join("")}</select>`;
-  p.innerHTML=`<div class="in"><button class="x" id="px">×</button><h4>${esc(t.no_str)} — ${esc(t.subject)}</h4>
-  <div style="color:var(--mut);font-size:13px">${esc(t.from_name||"")} ${t.from_mail?`&lt;${esc(t.from_mail)}&gt;`:""} · ${esc(t.source)}</div>
-  ${canHD()?`<div class="frm" style="margin-top:10px"><label>Durum</label>${sel("hp_st",["açık","işlemde","beklemede","çözüldü","kapandı"],t.status)}
-  <label>Kategori</label><input id="hp_cat" value="${esc(t.category)}"><label>Öncelik</label>${sel("hp_pri",["düşük","normal","yüksek","acil"],t.priority)}
-  <label>Teknisyen</label><input id="hp_asg" list="hd_dl_techs" value="${esc(t.assignee||"")}"><label>Demirbaş</label><input id="hp_tag" list="hd_dl_assets" value="${esc(t.asset_tag||"")}" placeholder="(ops.)"></div>${dl}${techdl}
-  <div style="margin-top:6px"><button class="btn" id="hp_sv">Güncelle</button> <span class="msg" id="hp_sm"></span></div>`:`<div style="margin-top:8px">${hdTag(t.status)} · ${esc(t.category)} · ${esc(t.priority)}${t.assignee?" · "+esc(t.assignee):""}</div>${assetLine}`}
-  <h4 style="margin-top:16px">İletişim</h4><div id="hp_msgs">${(t.messages||[]).map(hdMsgDiv).join("")}</div>
-  ${canHD()?`<div class="frm" style="margin-top:10px"><label>Yanıt</label><textarea id="hp_body" rows="4" placeholder="Yanıtınızı yazın…"></textarea></div>
-  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn pri" id="hp_send">Yanıtla (e-posta gider)</button><button class="btn" id="hp_note">İç not ekle</button><button class="btn" id="hp_wiki">+ Wiki bağlantısı ekle</button><span class="msg" id="hp_m"></span></div>`:""}
+  p.innerHTML=`<div class="in">
+  <button class="x" id="px">×</button>
+  <div class="hd-hd">
+    ${hdAvatar(t.from_name||t.from_mail,40)}
+    <div style="min-width:0;flex:1">
+      <p class="hd-subj">${esc(t.subject)} <span style="color:var(--mut);font-weight:400;font-size:13px">${esc(t.no_str)}</span></p>
+      <div class="hd-from"><b>${esc(t.from_name||t.from_mail||"—")}</b>${t.from_mail&&t.from_name?` &lt;${esc(t.from_mail)}&gt;`:""}</div>
+      <div class="hd-from">${esc(t.source)} · açıldı ${esc(fmtT(t.created))}</div>
+    </div>
+  </div>
+  ${canHD()?`<div class="hd-bar">
+    <div class="fld"><label>Durum</label>${sel("hp_st",["açık","işlemde","beklemede","çözüldü","kapandı"],t.status)}</div>
+    <div class="fld"><label>Öncelik</label>${sel("hp_pri",["düşük","normal","yüksek","acil"],t.priority)}</div>
+    <div class="fld"><label>Kategori</label><input id="hp_cat" value="${esc(t.category)}" style="width:140px"></div>
+    <div class="fld"><label>Teknisyen</label><input id="hp_asg" list="hd_dl_techs" value="${esc(t.assignee||"")}" style="width:140px"></div>
+    <div class="fld"><label>Demirbaş</label><input id="hp_tag" list="hd_dl_assets" value="${esc(t.asset_tag||"")}" placeholder="(ops.)" style="width:120px"></div>
+  </div>${dl}${techdl}
+  <div style="margin-top:8px"><button class="btn" id="hp_sv">Güncelle</button> <span class="msg" id="hp_sm"></span></div>`:`<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">${hdTag(t.status)}<span class="hd-chip">${esc(t.category)}</span>${hdPriTag(t.priority)}${t.assignee?`<span class="hd-chip">👤 ${esc(t.assignee)}</span>`:""}</div>${assetLine}`}
+  <div class="hd-thread">${(t.messages||[]).map(hdMsgDiv).join("")}</div>
+  ${canHD()?`<div class="hd-compose">
+  <textarea id="hp_body" rows="4" placeholder="Yanıtınızı yazın…"></textarea>
+  <div class="bar"><button class="btn pri" id="hp_send">↩ Yanıtla (e-posta gider)</button><button class="btn" id="hp_note">📝 İç not ekle</button><button class="btn" id="hp_wiki">📎 Wiki bağlantısı ekle</button><span class="msg" id="hp_m"></span></div>
+  </div>`:""}
   </div>`;
   $("#px").onclick=closePanel;
   if($("#hp_asLink"))$("#hp_asLink").onclick=()=>asPanel(asset.id);

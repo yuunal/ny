@@ -448,6 +448,22 @@ func decodeBody(enc string, r io.Reader) io.Reader {
 	}
 }
 
+// decodeBytesCharset: bir gövde parçasının baytlarını, Content-Type'ta belirtilen karakter
+// setinden (ör. iso-8859-9, windows-1254) UTF-8'e çevirir. Bilinmeyen/boş/utf-8 ise olduğu
+// gibi döner; bu olmadan Türkçe karakterli eski e-postalar "�" olarak görünüyordu.
+func decodeBytesCharset(b []byte, charset string) string {
+	charset = strings.ToLower(strings.TrimSpace(charset))
+	if charset == "" || charset == "utf-8" || charset == "us-ascii" || charset == "ascii" {
+		return string(b)
+	}
+	if enc, err := htmlindex.Get(charset); err == nil {
+		if out, err := enc.NewDecoder().Bytes(b); err == nil {
+			return string(out)
+		}
+	}
+	return string(b)
+}
+
 // extractPlainBody: bir RFC822 iletisinden düz metin gövdeyi çıkarır (multipart/alternative'de
 // text/plain tercih edilir, yoksa text/html etiketleri temizlenerek kullanılır).
 func extractPlainBody(header mail.Header, body io.Reader) string {
@@ -464,15 +480,16 @@ func extractPlainBody(header mail.Header, body io.Reader) string {
 			if err == io.EOF || err != nil {
 				break
 			}
-			pct, _, _ := mime.ParseMediaType(p.Header.Get("Content-Type"))
+			pct, pparams, _ := mime.ParseMediaType(p.Header.Get("Content-Type"))
 			if strings.HasPrefix(pct, "multipart/") {
 				continue
 			}
 			b, _ := io.ReadAll(io.LimitReader(decodeBody(p.Header.Get("Content-Transfer-Encoding"), p), 300<<10))
+			s := decodeBytesCharset(b, pparams["charset"])
 			if strings.HasPrefix(pct, "text/plain") && plain == "" {
-				plain = string(b)
+				plain = s
 			} else if strings.HasPrefix(pct, "text/html") && htmlPart == "" {
-				htmlPart = string(b)
+				htmlPart = s
 			}
 		}
 		if strings.TrimSpace(plain) != "" {
@@ -481,10 +498,11 @@ func extractPlainBody(header mail.Header, body io.Reader) string {
 		return stripHTMLTags(htmlPart)
 	}
 	b, _ := io.ReadAll(io.LimitReader(decodeBody(header.Get("Content-Transfer-Encoding"), body), 300<<10))
+	s := decodeBytesCharset(b, params["charset"])
 	if strings.HasPrefix(mt, "text/html") {
-		return stripHTMLTags(string(b))
+		return stripHTMLTags(s)
 	}
-	return strings.TrimSpace(string(b))
+	return strings.TrimSpace(s)
 }
 
 // ---- Gelen e-postadan talep oluşturma / güncelleme ----

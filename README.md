@@ -41,6 +41,10 @@ Kaldırma: `NetworkYonetimiAjan.exe /uninstall /S`. Elle deneme: `/CONSOLE` (hiz
 - Ajan verisi: `%ProgramData%\NetworkYonetimiAjan` (agent.json, agent.log).
 
 
+## 1.21.3 (BT Destek: talep ekranı yeniden tasarlandı, gövde karakter seti düzeltmesi)
+- Düzeltme: gelen e-postanın gövdesi (iç metni) de "Kimden" başlığıyla aynı karakter seti sorunundan etkileniyordu — ör. ISO-8859-9 kodlu bir gövde "Yusuf �nal" gibi bozuk görünüyordu. Gövde de artık başlıktaki gibi ilan edilen karakter setinden (charset) UTF-8'e çevriliyor.
+- Talep paneli (ve listesi) e-posta istemcisine benzer, daha düzenli bir görünüme kavuşturuldu: gönderen için renkli baş harf rozeti, listede konunun altında kısa önizleme metni, öncelik için renkli nokta, panelde durum/öncelik/kategori/teknisyen/demirbaş alanları kompakt bir araç çubuğunda, ileti geçmişi gelen/giden/iç not olarak görsel olarak ayrıştırılmış balonlarda, yanıt kutusu ayrı bir "yazma alanı" olarak gösteriliyor. Panel de daha geniş açılıyor.
+
 ## 1.21.2 (BT Destek: Türkçe karakterli gönderen adı ayrıştırma düzeltmesi, "Kontrol et" düğmesi)
 - Düzeltme: gelen e-postanın "Kimden" başlığındaki gösterim adı eski e-posta istemcilerinin sıkça kullandığı bir karakter setiyle (ör. `iso-8859-9`/Türkçe) kodlanmışsa, Go'nun varsayılan ayrıştırıcısı bunu tanımayıp hata veriyor ve e-posta adresi boş kaldığı için talep **sessizce** oluşturulmuyordu (IMAP bağlantısı ve arama tamamen başarılı görünse de). Artık `iso-8859-9`, `windows-1254` dahil geniş bir karakter seti listesi destekleniyor; tanınmayan bir set olsa bile hataya düşülmeyip veri olduğu gibi işleniyor.
 - BT Destek ana sayfasına (yöneticiler için) doğrudan "Kontrol et" düğmesi eklendi; Ayarlar > BT Destek'e gitmeden posta kutusu elle kontrol edilebiliyor.
