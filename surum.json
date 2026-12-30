@@ -1,6 +1,6 @@
 {
-  "version": "1.18.5",
-  "url": "https://github.com/yuunal/ny/releases/download/v1.18.5/NetworkYonetimi-Setup-1.18.5.exe",
-  "sha256": "f86ad93039c0ce8fdc6649f97455d9bd7c714deb906f37a5c59af40f0af9706a",
-  "notes": "- Uygulama genelindeki tüm sekmeler (Ayarlar, Yazılım Yönetimi, Yama Yönetimi, Trafik, Envanter Takibi, Oturumlar, Açık tarama, VPN, AD bilgisayarı paneli vb.) yeniden tasarlandı: etkin sekme artık teal renkli bir çerçeve/kutu ile vurgulanıyor, pasif sekmeler düz metin olarak görünüyor."
+  "version": "1.18.6",
+  "url": "https://github.com/yuunal/ny/releases/download/v1.18.6/NetworkYonetimi-Setup-1.18.6.exe",
+  "sha256": "19a2570ecd863559da970edc35b6c4c24f312fe838b340227b095ac0dc01a1f0",
+  "notes": "- **Kenar çubuğu:** her sayfanın yanında küçük bir simge, etkin sayfa sol kenarda teal çizgiyle vurgulanıyor; kategoriler küçük başlıklarla ayrılıyor.\n- **İçerikteki \"sayfasına git\" butonları** artık kendi satırında, düzenli bir düğme olarak görünüyor — hem ana Wiki sayfasında hem ekranların sağ üstündeki \"?\" popup'ında.\n- **İki yeni sayfa:** \"Sözlük\" (Ajan, Alt ağ, Zone, CVE gibi terimler) ve \"Sık sorulanlar\".\n- **İçerik düzeltmeleri:** Yazılım Yönetimi ve Alt Ağlar sayfalarındaki hatalı yönlendirmeler düzeltildi; Açık Tarama sayfası artık ekrandaki 14 alt sekmenin tamamını doğru anlatıyor.\n- **Çapraz bağlantılar:** wiki sayfaları artık birbirine ve Ayarlar'ın ilgili alt sekmesine (ör. \"Ayarlar › Alt ağlar\") doğrudan bağlantı veriyor.\n- Not: içerik düzeltmeleri yalnızca **yeni kurulan** sunucularda tam olarak görünür; mevcut kurulumlar bir sonraki başlatmada yalnızca eksik olan yeni sayfaları (Sözlük, Sık sorulanlar) otomatik alır, zaten var olan sayfaların metni elle düzenlenmedikçe değişmez."
 }
