@@ -2024,7 +2024,7 @@ async function cmdHist2(h,typePrefix){
 
 /* ---------- ayarlar ---------- */
 let S=null,STAB="users",USERS=[];
-const TABS=[["users","Kullanıcılar"],["fw","Güvenlik duvarları"],["net","DNS ve ağlar"],["nets","Alt ağlar"],["scan","Tarama"],["traf","Trafik"],["alerts","Uyarılar"],["hd","BT Destek"],["ad","Active Directory"],["acc","Erişim ve yedek"],["audit","Denetim kaydı"],["upd","Güncelleme"],["lic","Lisans"],["about","Hakkında"]];
+const TABS=[["users","Kullanıcılar"],["fw","Güvenlik duvarları"],["net","DNS ve ağlar"],["nets","Alt ağlar"],["scan","Tarama"],["traf","Trafik"],["alerts","Uyarılar"],["hd","BT Destek"],["certs","Sertifikalar"],["ad","Active Directory"],["acc","Erişim ve yedek"],["audit","Denetim kaydı"],["upd","Güncelleme"],["lic","Lisans"],["about","Hakkında"]];
 function specCount(t){const seen=new Set();for(const f of t.split(/[\s,;]+/).filter(Boolean)){const m=f.match(/^(\d+)(?:-(\d+))?$/);if(!m)return -1;const a=+m[1],b=m[2]?+m[2]:a;if(a<1||b>65535||a>b)return -1;for(let i=a;i<=b;i++)seen.add(i)}return seen.size}
 const lines=v=>(v||[]).join("\n"),unl=t=>t.split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean);
 async function drawSettings(c){
@@ -2082,6 +2082,7 @@ async function drawSettings(c){
   if(STAB==="traf")T.innerHTML=`<div class="card"><h3>Trafik izleme</h3><div class="frm"><label>Trafik izleme</label><label style="color:var(--ink)"><input type="checkbox" id="s_te"${S.traffic.enabled?" checked":""}> Açık</label><label>Sorgu aralığı (sn)</label><input type="number" id="s_tp" value="${S.traffic.poll_seconds}"><label>Saklama süresi (gün)</label><input type="number" id="s_tr" value="${S.traffic.retention_days}"></div></div>${save}`;
   if(STAB==="alerts"){await setAlerts(T);return}
   if(STAB==="hd"){await setHD(T);return}
+  if(STAB==="certs"){await setCerts(T);return}
   if(STAB==="ad"){await setAD(T);return}
   if(STAB==="upd"){await setUpd(T);return}
   if(STAB==="lic"){await setLic(T);return}
@@ -2108,7 +2109,7 @@ function dlCSV(name,head,rows){
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"text/csv;charset=utf-8"}));a.download=name;document.body.appendChild(a);a.click();a.remove();
 }
 const ALV={"yüksek":"r","orta":"","bilgi":"b"};
-const KIND={fw:"Güvenlik duvarı",scan:"Tarama",new_device:"Yeni cihaz",risky_port:"Riskli port",vuln:"Açık tarama",ip_conflict:"IP çakışması",agent_offline:"Ajan",banned_sw:"Yasaklı yazılım",disk:"Disk",uptime:"Yeniden başlatma",hd_sla:"BT Destek"};
+const KIND={fw:"Güvenlik duvarı",scan:"Tarama",new_device:"Yeni cihaz",risky_port:"Riskli port",vuln:"Açık tarama",ip_conflict:"IP çakışması",agent_offline:"Ajan",banned_sw:"Yasaklı yazılım",disk:"Disk",uptime:"Yeniden başlatma",hd_sla:"BT Destek",cert:"Sertifika"};
 let ALN=0,ALS="";
 async function loadAlN(){try{const r=await fetch("/api/alerts?status=open").then(r=>r.json());ALN=(r.alerts||[]).length;drawNav()}catch(e){}}
 
@@ -2728,6 +2729,39 @@ async function setHD(T){
   $("#hdtt").onclick=async()=>{say("deneniyor…",1);const x=await(await J("POST","/api/helpdesk/test-imap",{host:$("#hd_h").value.trim(),port:+$("#hd_p").value,user:$("#hd_u").value.trim(),pass:$("#hd_w").value,tls:$("#hd_tls").value==="1",
     auth:$("#hd_auth").value,oauth_tenant_id:$("#hd_tid").value.trim(),oauth_client_id:$("#hd_cid").value.trim(),oauth_secret:$("#hd_csec").value})).json();say(x.ok?"Bağlantı başarılı":x.error,x.ok)};
   $("#hdpn").onclick=async()=>{if(!await save())return;say("kontrol ediliyor…",1);const x=await(await J("POST","/api/helpdesk/poll-now",{})).json();say(x.ok?"Kontrol edildi":x.error,x.ok)};
+}
+function certDaysTag(r){
+  if(r.err)return `<span class="tag r">hata</span>`;
+  const d=r.days_left;
+  const cls=d<0?"r":d<=7?"r":d<=30?"sv2":"g";
+  const txt=d<0?`${-d} gün önce doldu`:`${d} gün`;
+  return `<span class="tag ${cls}">${esc(txt)}</span>`;
+}
+async function setCerts(T){
+  const r=await fetch("/api/certs").then(r=>r.json()).catch(()=>({targets:[],warn_days:30,results:[]}));
+  const TG=(r.targets||[]).map(x=>({id:x.id||"",host:x.host||"",port:x.port||443,label:x.label||""}));
+  const RES=r.results||[];
+  const byId={};RES.forEach(x=>byId[x.id]=x);
+  T.innerHTML=`<div class="card"><h3>Sertifika son kullanma takibi</h3><p class="hint">İç veya dış TLS uç noktaları (ör. web paneli, mail sunucusu, VPN ağ geçidi) burada tanımlanır; sertifikalar 6 saatte bir otomatik kontrol edilir. Hedef uyarı eşiğine girmiş ya da süresi dolmuşsa Uyarılar'a düşer (Ayarlar › Uyarılar'da e-posta/webhook açıksa oradan da bildirim gider).</p>
+  <div class="frm" style="margin-bottom:10px"><label>Uyarı eşiği (gün)</label><input type="number" id="ct_wd" value="${r.warn_days||30}" style="width:90px"></div>
+  <div id="cttgs"></div><button class="btn" id="ctta">+ Hedef ekle</button>
+  <div class="sticky" style="margin-top:14px"><button class="btn pri" id="ctsv">Kaydet</button> <button class="btn" id="ctcn">Şimdi kontrol et</button> <span class="msg" id="ctm"></span></div></div>
+  <div class="card"><h3>Son kontrol sonuçları</h3><div id="ctres"></div></div>`;
+  const drawTgs=()=>{$("#cttgs").innerHTML=TG.map((x,i)=>`<div class="fw" data-i="${i}"><div class="frm"><label>Sunucu adı</label><input data-k="host" value="${esc(x.host)}" placeholder="mail.firma.com.tr"><label>Port</label><input type="number" data-k="port" value="${x.port}" style="width:90px"><label>Etiket (ops.)</label><input data-k="label" value="${esc(x.label)}" placeholder="Posta sunucusu"></div><button class="btn dng fr">Kaldır</button></div>`).join("")||'<div class="empty" style="padding:14px">Henüz hedef eklenmedi.</div>';
+    $$("#cttgs .fw").forEach(el=>el.querySelectorAll("[data-k]").forEach(i=>i.oninput=()=>{const k=i.dataset.k;TG[+el.dataset.i][k]=k==="port"?(+i.value||443):i.value}));
+    $$("#cttgs .fr").forEach(b=>b.onclick=()=>{TG.splice(+b.closest(".fw").dataset.i,1);drawTgs()})};
+  drawTgs();
+  $("#ctta").onclick=()=>{TG.push({id:"",host:"",port:443,label:""});drawTgs()};
+  const drawRes=()=>{$("#ctres").innerHTML=RES.length?`<table><thead><tr><th>Hedef</th><th>Kalan</th><th>Bitiş</th><th>Veren</th><th>Güven</th><th>Kontrol</th></tr></thead><tbody>${RES.map(x=>`<tr><td>${esc(x.label)} <small style="color:var(--mut)">(${esc(x.host)}:${x.port})</small></td><td>${certDaysTag(x)}</td><td>${x.err?esc(x.err):esc(fmtT(x.not_after))}</td><td>${esc(x.issuer||"—")}</td><td>${x.err?"—":(x.trusted?"✓ güvenilir":"⚠ doğrulanamadı")}</td><td>${esc(fmtT(x.checked_at))}</td></tr>`).join("")}</tbody></table>`:'<div class="empty">Henüz kontrol edilmedi. Hedef ekleyip kaydedin.</div>'};
+  drawRes();
+  const say=(t,ok)=>{$("#ctm").textContent=t;$("#ctm").className="msg "+(ok?"ok":"er")};
+  $("#ctsv").onclick=async()=>{
+    const x=await(await J("PUT","/api/certs",{targets:TG.filter(t=>t.host.trim()),warn_days:+$("#ct_wd").value})).json();
+    if(!x.ok){say((x.errors||[x.error]).join(" · "),0);return}
+    say("Kaydedildi, kontrol başlatıldı",1);
+  };
+  $("#ctcn").onclick=async()=>{say("kontrol ediliyor…",1);const x=await(await J("POST","/api/certs/check-now",{})).json().catch(()=>({ok:false}));
+    if(x.ok){RES.length=0;RES.push(...x.results);drawRes();say("Kontrol edildi",1)}else say("hata",0)};
 }
 async function setAudit(T){
   const L=await fetch("/api/audit").then(r=>r.json()).catch(()=>[]);

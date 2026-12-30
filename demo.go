@@ -175,6 +175,16 @@ func seedDemo(a *App) {
 	a.hd.NextNo = 105
 	a.hd.dirty = false
 	a.hd.mu.Unlock()
+	st.D.Settings.Certs = CertCfg{WarnDays: 30, Targets: []CertTarget{
+		{ID: "c1", Host: "panel.leventkimya.com.tr", Port: 443, Label: "BT Panel (bu uygulama)"},
+		{ID: "c2", Host: "mail.leventkimya.com.tr", Port: 443, Label: "Posta sunucusu"},
+		{ID: "c3", Host: "vpn.leventkimya.com.tr", Port: 443, Label: "VPN ağ geçidi"},
+		{ID: "c4", Host: "eski-portal.leventkimya.com.tr", Port: 443, Label: "Eski tedarikçi portalı"},
+	}}
+	a.ct.set(&CertResult{ID: "c1", Host: "panel.leventkimya.com.tr", Port: 443, Label: "BT Panel (bu uygulama)", CheckedAt: nowISO(), NotAfter: time.Now().AddDate(0, 0, 85).Format("2006-01-02T15:04:05"), Issuer: "R11 (Let's Encrypt)", Subject: "panel.leventkimya.com.tr", DaysLeft: 85, Trusted: true})
+	a.ct.set(&CertResult{ID: "c2", Host: "mail.leventkimya.com.tr", Port: 443, Label: "Posta sunucusu", CheckedAt: nowISO(), NotAfter: time.Now().AddDate(0, 0, 12).Format("2006-01-02T15:04:05"), Issuer: "R11 (Let's Encrypt)", Subject: "mail.leventkimya.com.tr", DaysLeft: 12, Trusted: true})
+	a.ct.set(&CertResult{ID: "c3", Host: "vpn.leventkimya.com.tr", Port: 443, Label: "VPN ağ geçidi", CheckedAt: nowISO(), NotAfter: time.Now().AddDate(0, 0, -4).Format("2006-01-02T15:04:05"), Issuer: "Dahili CA", Subject: "vpn.leventkimya.com.tr", DaysLeft: -4, Trusted: false})
+	a.ct.set(&CertResult{ID: "c4", Host: "eski-portal.leventkimya.com.tr", Port: 443, Label: "Eski tedarikçi portalı", CheckedAt: nowISO(), Err: "bağlantı zaman aşımına uğradı"})
 	a.tr.dirty = false
 	a.tr.mu.Unlock()
 	a.scan = ScanState{Phase: "Tamamlandı", Finished: nowISO(), Warnings: []string{}}

@@ -80,7 +80,8 @@ type Settings struct {
 	Software struct {
 		Banned []string `json:"banned"`
 	} `json:"software"`
-	Helpdesk HDCfg `json:"helpdesk"`
+	Helpdesk HDCfg   `json:"helpdesk"`
+	Certs    CertCfg `json:"certs"`
 }
 
 type UpdateCfg struct {

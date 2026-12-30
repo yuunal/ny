@@ -41,6 +41,11 @@ Kaldırma: `NetworkYonetimiAjan.exe /uninstall /S`. Elle deneme: `/CONSOLE` (hiz
 - Ajan verisi: `%ProgramData%\NetworkYonetimiAjan` (agent.json, agent.log).
 
 
+## 1.21.7 (Sertifika son kullanma takibi)
+- Yeni Ayarlar › Sertifikalar sekmesi: izlenecek TLS uç noktaları (ör. web paneli, mail sunucusu, VPN ağ geçidi — sunucu adı:port ve isteğe bağlı etiket) tanımlanıyor; her hedef 6 saatte bir otomatik kontrol ediliyor, "Şimdi kontrol et" ile anında da tetiklenebiliyor.
+- Her hedef için bitiş tarihi, kalan gün sayısı, sertifikayı veren ve sistem kök sertifikalarıyla güvenilir olup olmadığı (kendinden imzalı/dahili CA tespiti) görüntüleniyor.
+- Uyarı eşiğine giren (varsayılan 30 gün, Ayarlar'dan değiştirilebilir) veya süresi dolmuş sertifikalar Uyarılar'a "Sertifika" türünde düşüyor; e-posta/webhook (Teams/Slack) bildirimi açıksa oradan da bildirim gidiyor. Kontrol edilemeyen (bağlantı hatası) hedefler de ayrıca bildiriliyor.
+
 ## 1.21.6 (BT Destek: öncelik bazlı SLA/yanıt süresi takibi)
 - Eski tek ve genel "SLA süresi (saat)" alanı kaldırıldı; yerine Ayarlar › BT Destek'te her öncelik (acil/yüksek/normal/düşük) için ayrı ayrı "ilk yanıt" ve "çözüm" hedef süresi (saat) tanımlanabiliyor. Varsayılanlar: acil 1/4 saat, yüksek 4/24 saat, normal 8/72 saat, düşük 24/168 saat; 0 yazılırsa o hedef kapanır.
 - Hedef aşılan açık talepler, talep listesinde ve panelinde kırmızı "İlk yanıt gecikti" / "Çözüm süresi aşıldı" rozetiyle hemen görünüyor; liste üstüne "SLA aşıldı" sayaç kartı eklendi (tıklanınca yalnızca gecikenleri gösterir).

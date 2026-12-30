@@ -59,7 +59,7 @@ func newTestServer(t *testing.T) (*Server, *App, *httptest.Server) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	app := &App{st: st, tr: NewTraffic(t.TempDir()), ag: NewAgentStore(t.TempDir()), al: NewAlertStore(t.TempDir()), ad: NewADStore(t.TempDir()), vpn: &vpnCache{}, vu: NewVulnStore(t.TempDir()), ss: NewSessStore(t.TempDir()), ph: NewPhishStore(t.TempDir()), hd: NewHDStore(t.TempDir()), start: time.Now()}
+	app := &App{st: st, tr: NewTraffic(t.TempDir()), ag: NewAgentStore(t.TempDir()), al: NewAlertStore(t.TempDir()), ad: NewADStore(t.TempDir()), vpn: &vpnCache{}, vu: NewVulnStore(t.TempDir()), ss: NewSessStore(t.TempDir()), ph: NewPhishStore(t.TempDir()), hd: NewHDStore(t.TempDir()), ct: NewCertStore(), start: time.Now()}
 	srv := &Server{app: app, fails: map[string][]time.Time{}}
 	return srv, app, httptest.NewServer(srv.Routes())
 }
@@ -302,7 +302,7 @@ func TestActiveScanLocal(t *testing.T) {
 	go http.Serve(l, http.NotFoundHandler())
 	port := 80
 	st, _ := OpenStore(t.TempDir())
-	app := &App{st: st, tr: NewTraffic(t.TempDir()), ag: NewAgentStore(t.TempDir()), al: NewAlertStore(t.TempDir()), ad: NewADStore(t.TempDir()), vpn: &vpnCache{}, vu: NewVulnStore(t.TempDir()), ss: NewSessStore(t.TempDir()), ph: NewPhishStore(t.TempDir()), hd: NewHDStore(t.TempDir()), start: time.Now()}
+	app := &App{st: st, tr: NewTraffic(t.TempDir()), ag: NewAgentStore(t.TempDir()), al: NewAlertStore(t.TempDir()), ad: NewADStore(t.TempDir()), vpn: &vpnCache{}, vu: NewVulnStore(t.TempDir()), ss: NewSessStore(t.TempDir()), ph: NewPhishStore(t.TempDir()), hd: NewHDStore(t.TempDir()), ct: NewCertStore(), start: time.Now()}
 	st.D.Settings.Networks = []string{"127.0.0.0/29"}
 	st.D.Settings.Exclude = []string{"127.0.0.5"}
 	st.D.Settings.Scan.Ports = []int{80, 1}

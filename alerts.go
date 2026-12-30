@@ -232,6 +232,29 @@ func (a *App) evalAlerts() {
 			add("disk", "disk", lv, "Sunucu diski doluyor", fmt.Sprintf("Boş alan %%%.0f (%s)", free, fmtBytes(sy.DiskFree)))
 		}
 	}
+	// sertifika son kullanma takibi
+	if a.ct != nil {
+		cc := set.Certs
+		wd := cc.warnDays()
+		for _, r := range a.ct.list() {
+			if r.Err != "" {
+				add("cert:err:"+r.ID, "cert", "orta", r.Label+": sertifika kontrol edilemiyor", r.Err)
+				continue
+			}
+			if r.DaysLeft < 0 {
+				add("cert:exp:"+r.ID, "cert", "yüksek", r.Label+": sertifikanın süresi doldu", fmt.Sprintf("Bitiş %s idi (veren: %s)", truncate(r.NotAfter, 10), r.Issuer))
+			} else if r.DaysLeft <= wd {
+				lvl := "orta"
+				if r.DaysLeft <= 7 {
+					lvl = "yüksek"
+				}
+				add("cert:warn:"+r.ID, "cert", lvl, fmt.Sprintf("%s: sertifika %d gün içinde doluyor", r.Label, r.DaysLeft), fmt.Sprintf("Bitiş: %s (veren: %s)", truncate(r.NotAfter, 10), r.Issuer))
+			}
+			if r.Err == "" && !r.Trusted {
+				add("cert:untrust:"+r.ID, "cert", "bilgi", r.Label+": sertifika güvenilir zincirde doğrulanamadı", "Kendinden imzalı veya özel bir CA kullanılıyor olabilir; yalnızca dahili kullanım içinse normaldir.")
+			}
+		}
+	}
 	// BT Destek: SLA aşımı (ilk yanıt ve/veya çözüm hedefi) — öncelik bazlı (bkz. Ayarlar > BT Destek)
 	if sla := hdSLAResolved(set.Helpdesk); len(sla) > 0 {
 		a.hd.mu.Lock()
