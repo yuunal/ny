@@ -319,7 +319,7 @@ func (s *Server) userAdd(w http.ResponseWriter, r *http.Request, _ *User) {
 		errOut(w, 400, "Parola en az 8 karakter olmalı")
 		return
 	}
-	if b.Role != "admin" && b.Role != "viewer" {
+	if !validRole(b.Role) {
 		b.Role = "viewer"
 	}
 	st := s.app.st
@@ -333,6 +333,13 @@ func (s *Server) userAdd(w http.ResponseWriter, r *http.Request, _ *User) {
 	st.saveLocked()
 	jsonOut(w, 200, map[string]any{"ok": true})
 }
+
+// validRole: geçerli rol değerleri. "teknisyen": BT Destek'te tam yetki (yanıt/durum/atama),
+// diğer yönetici işlemlerine (Ayarlar, Envanter Takibi düzenleme, vb.) erişimi yok.
+func validRole(r string) bool { return r == "admin" || r == "viewer" || r == "teknisyen" }
+
+// hdRoles: BT Destek talep işlemlerine (oluştur/yanıtla/güncelle) erişebilecek roller.
+var hdRoles = []string{"admin", "teknisyen"}
 
 func adminCount(us []User) int {
 	n := 0
@@ -366,7 +373,7 @@ func (s *Server) userUpdate(w http.ResponseWriter, r *http.Request, _ *User) {
 		u.Hash = HashPassword(b.Password)
 	}
 	if b.Role != "" && b.Role != u.Role {
-		if b.Role != "admin" && b.Role != "viewer" {
+		if !validRole(b.Role) {
 			errOut(w, 400, "geçersiz rol")
 			return
 		}

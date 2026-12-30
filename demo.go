@@ -15,7 +15,7 @@ func seedDemo(a *App) {
 	st.mu.Lock()
 	defer st.mu.Unlock()
 	if len(st.D.Users) == 0 {
-		st.D.Users = []User{{Name: "admin", Hash: HashPassword("Demo12345"), Role: "admin", Created: nowISO()}, {Name: "izleyici", Hash: HashPassword("Demo12345"), Role: "viewer", Created: nowISO()}}
+		st.D.Users = []User{{Name: "admin", Hash: HashPassword("Demo12345"), Role: "admin", Created: nowISO()}, {Name: "izleyici", Hash: HashPassword("Demo12345"), Role: "viewer", Created: nowISO()}, {Name: "teknisyen", Hash: HashPassword("Demo12345"), Role: "teknisyen", Created: nowISO()}}
 	}
 	st.D.Settings.Firewalls = []FW{
 		{ID: "antalya", Name: "Antalya", Host: "192.168.30.2", SkipZones: []string{"untrust"}, ActiveScan: true, Traffic: true},

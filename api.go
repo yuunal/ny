@@ -114,6 +114,46 @@ func (s *Server) auth(admin bool, h func(http.ResponseWriter, *http.Request, *Us
 	}
 }
 
+// authRoles: auth()'a benzer, ancak admin yerine belirli rollerden birini ister
+// (ör. BT Destek işlemleri için "admin" veya "teknisyen"). Diğer admin-only işlemler
+// (Ayarlar, IMAP, vb.) için hâlâ auth(true, ...) kullanılır.
+func (s *Server) authRoles(roles []string, h func(http.ResponseWriter, *http.Request, *User)) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		u := s.userOf(r)
+		isAPI := strings.HasPrefix(r.URL.Path, "/api/")
+		if u == nil {
+			if isAPI {
+				errOut(w, 401, "oturum gerekli")
+			} else {
+				http.Redirect(w, r, "/login", http.StatusFound)
+			}
+			return
+		}
+		if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Header.Get("X-Requested-With") != "ag" {
+			errOut(w, 403, "geçersiz istek")
+			return
+		}
+		ok := false
+		for _, ro := range roles {
+			if u.Role == ro {
+				ok = true
+				break
+			}
+		}
+		if !ok {
+			errOut(w, 403, "bu işlem için yetkiniz yok")
+			return
+		}
+		if r.Method != http.MethodGet && r.Method != http.MethodHead && !strings.HasPrefix(r.URL.Path, "/api/license") {
+			if ls := s.app.licenseStatus(); ls.ReadOnly {
+				errOut(w, 402, "Deneme süresi doldu. Devam etmek için Ayarlar › Lisans bölümünden bir lisans anahtarı yükleyin. Mevcut veriler görüntülenmeye devam eder.")
+				return
+			}
+		}
+		h(w, r, u)
+	}
+}
+
 func secHeaders(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
@@ -224,9 +264,10 @@ func (s *Server) Routes() http.Handler {
 	m.HandleFunc("GET /api/patches/network", s.auth(true, s.patchesNetwork))
 	m.HandleFunc("GET /api/helpdesk/tickets", s.auth(false, s.hdList))
 	m.HandleFunc("GET /api/helpdesk/tickets/{id}", s.auth(false, s.hdGet))
-	m.HandleFunc("POST /api/helpdesk/tickets", s.auth(true, s.hdCreate))
-	m.HandleFunc("POST /api/helpdesk/tickets/{id}/reply", s.auth(true, s.hdReply))
-	m.HandleFunc("POST /api/helpdesk/tickets/{id}/update", s.auth(true, s.hdUpdate))
+	m.HandleFunc("POST /api/helpdesk/tickets", s.authRoles(hdRoles, s.hdCreate))
+	m.HandleFunc("POST /api/helpdesk/tickets/{id}/reply", s.authRoles(hdRoles, s.hdReply))
+	m.HandleFunc("POST /api/helpdesk/tickets/{id}/update", s.authRoles(hdRoles, s.hdUpdate))
+	m.HandleFunc("GET /api/helpdesk/technicians", s.authRoles(hdRoles, s.hdTechnicians))
 	m.HandleFunc("GET /api/helpdesk/settings", s.auth(true, s.hdSettingsGet))
 	m.HandleFunc("PUT /api/helpdesk/settings", s.auth(true, s.hdSettingsPut))
 	m.HandleFunc("POST /api/helpdesk/test-imap", s.auth(true, s.hdTestIMAP))

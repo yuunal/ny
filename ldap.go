@@ -235,6 +235,49 @@ func (a *App) adAuth(user, pass string) (sam, role string, err error) {
 	return sam, role, nil
 }
 
+// adGroupMembers: verilen AD grubundaki (iç içe gruplar dahil) kullanıcıları döner.
+// BT Destek teknisyen listesini AD'den otomatik senkronlamak için kullanılır.
+func (a *App) adGroupMembers(group string) ([]ADUser, error) {
+	c := a.adCfg()
+	if strings.TrimSpace(group) == "" {
+		return nil, fmt.Errorf("grup tanımlı değil")
+	}
+	l, err := a.adServiceConn(c)
+	if err != nil {
+		return nil, err
+	}
+	defer l.Close()
+	base := adSearchBase(c)
+	gdn, err := adGroupDN(l, c.BaseDN, group)
+	if err != nil {
+		return nil, err
+	}
+	if gdn == "" {
+		return nil, fmt.Errorf("grup bulunamadı: %s", group)
+	}
+	flt := "(&(objectCategory=person)(objectClass=user)(memberOf:1.2.840.113556.1.4.1941:=" + ldap.EscapeFilter(gdn) + "))"
+	r, err := l.SearchWithPaging(ldap.NewSearchRequest(base, ldap.ScopeWholeSubtree, ldap.NeverDerefAliases, 0, 60, false,
+		flt, []string{"sAMAccountName", "displayName", "cn", "mail", "userAccountControl"}, nil), 500)
+	if err != nil {
+		return nil, err
+	}
+	var users []ADUser
+	for _, e := range r.Entries {
+		sam := e.GetAttributeValue("sAMAccountName")
+		if sam == "" {
+			continue
+		}
+		uac, _ := strconv.Atoi(e.GetAttributeValue("userAccountControl"))
+		if uac&2 != 0 { // devre dışı hesapları atla
+			continue
+		}
+		users = append(users, ADUser{Sam: sam, Name: firstNonEmpty(e.GetAttributeValue("displayName"), e.GetAttributeValue("cn")),
+			Mail: e.GetAttributeValue("mail")})
+	}
+	sort.Slice(users, func(i, j int) bool { return strings.ToLower(users[i].Name) < strings.ToLower(users[j].Name) })
+	return users, nil
+}
+
 func winTime(s string) string {
 	n, err := strconv.ParseInt(s, 10, 64)
 	if err != nil || n <= 0 {

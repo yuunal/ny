@@ -232,6 +232,38 @@ func (a *App) evalAlerts() {
 			add("disk", "disk", lv, "Sunucu diski doluyor", fmt.Sprintf("Boş alan %%%.0f (%s)", free, fmtBytes(sy.DiskFree)))
 		}
 	}
+	// BT Destek: yanıtsız kalan taleplerde SLA aşımı (ve gerekirse öncelik yükseltme)
+	if hc := set.Helpdesk; hc.SLAHours > 0 {
+		a.hd.mu.Lock()
+		for _, t := range a.hd.Tickets {
+			if t.Status == "çözüldü" || t.Status == "kapandı" || len(t.Messages) == 0 {
+				continue
+			}
+			last := t.Messages[len(t.Messages)-1]
+			if last.Dir != "gelen" {
+				continue
+			}
+			at, err := time.ParseInLocation("2006-01-02T15:04:05", last.At, time.Local)
+			if err != nil || time.Since(at) < time.Duration(hc.SLAHours)*time.Hour {
+				continue
+			}
+			lvl := "orta"
+			if t.Priority == "yüksek" || t.Priority == "acil" {
+				lvl = "yüksek"
+			} else if t.Priority == "düşük" {
+				lvl = "bilgi"
+			}
+			add("hd_sla:"+t.ID, "hd_sla", lvl, fmt.Sprintf("%s: %d saattir yanıt bekliyor", fmtTicketNo(t.No), int(time.Since(at).Hours())),
+				fmt.Sprintf("%s — son müşteri mesajından beri yanıt verilmedi.", t.Subject))
+			if t.Priority == "düşük" || t.Priority == "normal" {
+				t.Priority = "yüksek"
+				t.Updated = nowISO()
+				a.hd.dirty = true
+			}
+		}
+		a.hd.mu.Unlock()
+		a.hd.persist()
+	}
 	// uzlaştır
 	as := a.al
 	as.mu.Lock()

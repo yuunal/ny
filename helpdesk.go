@@ -39,7 +39,8 @@ type Ticket struct {
 	Priority string      `json:"priority"` // düşük | normal | yüksek | acil
 	Status   string      `json:"status"`   // açık | işlemde | beklemede | çözüldü | kapandı
 	Assignee string      `json:"assignee,omitempty"`
-	Source   string      `json:"source"` // e-posta | manuel
+	Source   string      `json:"source"`              // e-posta | manuel
+	AssetTag string      `json:"asset_tag,omitempty"` // Envanter Takibi'ndeki demirbaş no (opsiyonel bağlantı)
 	MsgID    string      `json:"msg_id,omitempty"`
 	Created  string      `json:"created"`
 	Updated  string      `json:"updated"`
@@ -83,6 +84,8 @@ type HDCfg struct {
 	FromAddr      string       `json:"from_addr"`
 	AckOnCreate   bool         `json:"ack_on_create"`
 	NotifyOnReply bool         `json:"notify_on_reply"`
+	SLAHours      int          `json:"sla_hours"`               // 0: kapalı. Yanıtsız kalan talep bu süreyi aşınca uyarı verilir ve önceliği otomatik yükseltilir.
+	ADTechGroup   string       `json:"ad_tech_group,omitempty"` // dolu ise teknisyen listesi bu AD grubundan senkronlanır
 	Categories    []HDCategory `json:"categories"`
 	Technicians   []HDTech     `json:"technicians"`
 	LastPoll      string       `json:"last_poll,omitempty"`
@@ -93,7 +96,7 @@ type HDCfg struct {
 func defaultHDCfg() HDCfg {
 	return HDCfg{
 		IMAPPort: 993, IMAPTLS: true, IMAPFolder: "INBOX", PollMinutes: 5,
-		FromName: "BT Destek", AckOnCreate: true, NotifyOnReply: true,
+		FromName: "BT Destek", AckOnCreate: true, NotifyOnReply: true, SLAHours: 8,
 		Categories: []HDCategory{
 			{Name: "Donanım", Keywords: []string{"yazıcı", "printer", "monitör", "klavye", "fare", "bilgisayar açılmıyor", "donanım"}},
 			{Name: "Yazılım", Keywords: []string{"yazılım", "program", "office", "excel", "hata veriyor", "kurulum", "lisans"}},
@@ -533,10 +536,14 @@ type ticketOut struct {
 func toTicketOut(t *Ticket) ticketOut { return ticketOut{t, fmtTicketNo(t.No)} }
 
 func (s *Server) hdList(w http.ResponseWriter, r *http.Request, _ *User) {
+	tag := r.URL.Query().Get("asset_tag")
 	st := s.app.hd
 	st.mu.Lock()
 	list := make([]*Ticket, 0, len(st.Tickets))
 	for _, t := range st.Tickets {
+		if tag != "" && t.AssetTag != tag {
+			continue
+		}
 		list = append(list, t)
 	}
 	st.mu.Unlock()
@@ -566,7 +573,13 @@ func (s *Server) hdGet(w http.ResponseWriter, r *http.Request, _ *User) {
 
 func (s *Server) hdCreate(w http.ResponseWriter, r *http.Request, u *User) {
 	var in struct {
-		Subject, FromName, FromMail, Body, Category, Priority string
+		Subject  string `json:"subject"`
+		FromName string `json:"from_name"`
+		FromMail string `json:"from_mail"`
+		Body     string `json:"body"`
+		Category string `json:"category"`
+		Priority string `json:"priority"`
+		AssetTag string `json:"asset_tag"`
 	}
 	if readJSON(r, &in) != nil || strings.TrimSpace(in.Subject) == "" || strings.TrimSpace(in.Body) == "" {
 		errOut(w, 400, "konu ve açıklama gerekli")
@@ -590,7 +603,7 @@ func (s *Server) hdCreate(w http.ResponseWriter, r *http.Request, u *User) {
 	st.mu.Lock()
 	t := &Ticket{
 		ID: randHex(8), No: st.NextNo, Subject: cleanStr(in.Subject, 200), FromName: cleanStr(in.FromName, 120), FromMail: strings.ToLower(in.FromMail),
-		Category: cat, Priority: in.Priority, Status: "açık", Assignee: assignee, Source: "manuel", Created: nowISO(), Updated: nowISO(),
+		Category: cat, Priority: in.Priority, Status: "açık", Assignee: assignee, Source: "manuel", AssetTag: cleanStr(in.AssetTag, 60), Created: nowISO(), Updated: nowISO(),
 		Messages: []TicketMsg{{ID: randHex(6), At: nowISO(), Dir: "not", From: u.Name, Body: in.Body, By: u.Name}},
 	}
 	st.NextNo++
@@ -648,6 +661,7 @@ func (s *Server) hdReply(w http.ResponseWriter, r *http.Request, u *User) {
 func (s *Server) hdUpdate(w http.ResponseWriter, r *http.Request, u *User) {
 	var in struct {
 		Status, Category, Priority, Assignee *string
+		AssetTag                             *string `json:"asset_tag"`
 	}
 	if readJSON(r, &in) != nil {
 		errOut(w, 400, "geçersiz istek")
@@ -688,6 +702,9 @@ func (s *Server) hdUpdate(w http.ResponseWriter, r *http.Request, u *User) {
 	if in.Assignee != nil {
 		t.Assignee = cleanStr(*in.Assignee, 120)
 	}
+	if in.AssetTag != nil {
+		t.AssetTag = cleanStr(*in.AssetTag, 60)
+	}
 	t.Updated = nowISO()
 	st.dirty = true
 	tCopy := *t
@@ -704,6 +721,48 @@ func (s *Server) hdUpdate(w http.ResponseWriter, r *http.Request, u *User) {
 func (s *Server) hdSettingsGet(w http.ResponseWriter, r *http.Request, _ *User) {
 	cfg := s.app.st.D.Settings.Helpdesk
 	jsonOut(w, 200, map[string]any{"cfg": cfg, "has_pass": s.app.st.SecretHas("imap:pass")})
+}
+
+// hdTechnicians: GET /api/helpdesk/technicians — teknisyen ataması için isim listesi.
+// ?group= verilirse (Ayarlar'daki önizleme/senkronla için) o AD grubu sorgulanır; aksi halde
+// kayıtlı HDCfg.ADTechGroup kullanılır. İkisi de boşsa mevcut taleplerde daha önce kullanılmış
+// teknisyen adları döner.
+func (s *Server) hdTechnicians(w http.ResponseWriter, r *http.Request, _ *User) {
+	cfg := s.app.st.D.Settings.Helpdesk
+	g := strings.TrimSpace(r.URL.Query().Get("group"))
+	if g == "" {
+		g = strings.TrimSpace(cfg.ADTechGroup)
+	}
+	if g != "" {
+		users, err := s.app.adGroupMembers(g)
+		if err != nil {
+			jsonOut(w, 200, map[string]any{"technicians": []map[string]string{}, "source": "ad", "error": err.Error()})
+			return
+		}
+		out := make([]map[string]string, 0, len(users))
+		for _, u := range users {
+			out = append(out, map[string]string{"name": firstNonEmpty(u.Name, u.Sam), "email": u.Mail})
+		}
+		jsonOut(w, 200, map[string]any{"technicians": out, "source": "ad"})
+		return
+	}
+	st := s.app.hd
+	st.mu.Lock()
+	seen := map[string]bool{}
+	var names []string
+	for _, t := range st.Tickets {
+		if t.Assignee != "" && !seen[t.Assignee] {
+			seen[t.Assignee] = true
+			names = append(names, t.Assignee)
+		}
+	}
+	st.mu.Unlock()
+	sort.Strings(names)
+	out := make([]map[string]string, 0, len(names))
+	for _, n := range names {
+		out = append(out, map[string]string{"name": n, "email": ""})
+	}
+	jsonOut(w, 200, map[string]any{"technicians": out, "source": "manual"})
 }
 
 func (s *Server) hdSettingsPut(w http.ResponseWriter, r *http.Request, u *User) {
@@ -725,6 +784,10 @@ func (s *Server) hdSettingsPut(w http.ResponseWriter, r *http.Request, u *User) 
 	if c.IMAPPort < 1 || c.IMAPPort > 65535 {
 		errs = append(errs, "IMAP portu geçersiz")
 	}
+	if c.SLAHours < 0 || c.SLAHours > 720 {
+		errs = append(errs, "SLA süresi 0-720 saat arasında olmalı (0: kapalı)")
+	}
+	c.ADTechGroup = cleanStr(c.ADTechGroup, 200)
 	if c.Enabled {
 		if c.IMAPHost == "" || !noCRLF(c.IMAPHost) {
 			errs = append(errs, "IMAP sunucusu geçersiz")
