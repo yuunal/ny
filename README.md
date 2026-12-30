@@ -41,6 +41,11 @@ Kaldırma: `NetworkYonetimiAjan.exe /uninstall /S`. Elle deneme: `/CONSOLE` (hiz
 - Ajan verisi: `%ProgramData%\NetworkYonetimiAjan` (agent.json, agent.log).
 
 
+## 1.21.0 (BT Destek: IMAP için OAuth2/XOAUTH2 desteği)
+- Microsoft 365/Exchange Online, Basic Authentication (kullanıcı adı/parola) ile IMAP girişini kapatabiliyor ("NO Basic authentication is disabled" hatası). Bu durumda Ayarlar > BT Destek'te "Kimlik doğrulama" alanından "OAuth2 (Azure AD uygulaması)" seçilip, bir Azure AD uygulama kaydının kiracı (tenant) kimliği, istemci (client) kimliği ve istemci parolası (client secret) girilebiliyor. Uygulamaya Exchange Online'da "IMAP.AccessAsApp" izni (admin onaylı) verilip bir Application Access Policy ile ilgili kutuya kapsanması gerekiyor.
+- Sunucu, client-credentials akışıyla Azure AD'den erişim anahtarı alıp IMAP'a `AUTHENTICATE XOAUTH2` (RFC 4954) ile giriş yapıyor; istemci parolası diğer sırlar gibi şifreli olarak saklanıyor (ekrana geri gelmez).
+- "Bağlantıyı test et" ve otomatik e-posta kontrolü her iki kimlik doğrulama türünü de destekliyor.
+
 ## 1.20.0 (BT Destek genişletmeleri: SLA, demirbaş bağlantısı, wiki bağlantısı, AD teknisyen senkronu, teknisyen rolü)
 - **SLA/eskalasyon:** Ayarlar > BT Destek'e SLA süresi (saat) eklendi; bir talebe bu süre içinde yanıt verilmezse (son müşteri mesajından beri teknisyen yanıtı yoksa) Uyarılar'a "BT Destek" türünde bir uyarı düşüyor ("Talebi aç" düğmesiyle doğrudan ilgili talebe gidiliyor) ve önceliği düşük/normal ise otomatik "yüksek"e yükseltiliyor. 0: kapalı.
 - **Varlık–talep bağlantısı:** Talep oluştururken veya düzenlerken Envanter Takibi'ndeki bir demirbaşa (autocomplete ile) bağlanabiliyor; talep detayında bağlı demirbaşa tıklayınca Envanter Takibi'ndeki kaydı açılıyor. Envanter Takibi'nde ilgili demirbaşın detay panelinde artık "BT Destek talepleri" bölümü var — o demirbaşla ilişkili tüm talepler listelenip tıklanınca açılıyor.

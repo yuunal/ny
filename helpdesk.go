@@ -16,6 +16,7 @@ import (
 	"net"
 	"net/http"
 	"net/mail"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -79,6 +80,9 @@ type HDCfg struct {
 	IMAPUser      string       `json:"imap_user"`
 	IMAPTLS       bool         `json:"imap_tls"` // true: doğrudan TLS (genelde 993), false: düz bağlantı
 	IMAPFolder    string       `json:"imap_folder"`
+	IMAPAuth      string       `json:"imap_auth"` // "basic" (kullanıcı adı/parola) | "oauth2" (Azure AD uygulama, XOAUTH2 — ör. M365 Basic Auth kapalıyken)
+	OAuthTenantID string       `json:"oauth_tenant_id,omitempty"`
+	OAuthClientID string       `json:"oauth_client_id,omitempty"`
 	PollMinutes   int          `json:"poll_minutes"`
 	FromName      string       `json:"from_name"`
 	FromAddr      string       `json:"from_addr"`
@@ -95,7 +99,7 @@ type HDCfg struct {
 
 func defaultHDCfg() HDCfg {
 	return HDCfg{
-		IMAPPort: 993, IMAPTLS: true, IMAPFolder: "INBOX", PollMinutes: 5,
+		IMAPPort: 993, IMAPTLS: true, IMAPFolder: "INBOX", IMAPAuth: "basic", PollMinutes: 5,
 		FromName: "BT Destek", AckOnCreate: true, NotifyOnReply: true, SLAHours: 8,
 		Categories: []HDCategory{
 			{Name: "Donanım", Keywords: []string{"yazıcı", "printer", "monitör", "klavye", "fare", "bilgisayar açılmıyor", "donanım"}},
@@ -273,6 +277,102 @@ func (c *imapClient) cmd(format string, args ...any) ([]imapLine, error) {
 func (c *imapClient) close() {
 	c.cmd("LOGOUT")
 	c.conn.Close()
+}
+
+// authXOAuth2: RFC 4954/XOAUTH2 ile IMAP kimlik doğrulama (M365 Basic Auth kapalıyken kullanılır).
+// Sunucu hatada "+" ile base64 hata detayı döndürür; istemci RFC gereği boş satırla yanıtlar,
+// ardından etiketli (tagged) NO yanıtı gelir.
+func (c *imapClient) authXOAuth2(user, token string) error {
+	c.n++
+	tag := fmt.Sprintf("A%03d", c.n)
+	payload := fmt.Sprintf("user=%s\x01auth=Bearer %s\x01\x01", user, token)
+	b64 := base64.StdEncoding.EncodeToString([]byte(payload))
+	if _, err := c.conn.Write([]byte(tag + " AUTHENTICATE XOAUTH2 " + b64 + "\r\n")); err != nil {
+		return err
+	}
+	for {
+		l, err := imapReadLine(c.r)
+		if err != nil {
+			return err
+		}
+		if strings.HasPrefix(l.Text, "+") {
+			if _, err := c.conn.Write([]byte("\r\n")); err != nil {
+				return err
+			}
+			continue
+		}
+		if strings.HasPrefix(l.Text, tag+" ") {
+			rest := strings.TrimPrefix(l.Text, tag+" ")
+			if strings.HasPrefix(strings.ToUpper(rest), "OK") {
+				return nil
+			}
+			return errors.New(strings.TrimSpace(rest))
+		}
+	}
+}
+
+// imapLogin: HDCfg.IMAPAuth'a göre LOGIN (kullanıcı adı/parola) veya AUTHENTICATE XOAUTH2 (OAuth2) ile giriş yapar.
+func imapLogin(c *imapClient, auth, user, pass, tenantID, clientID, oauthSecret string) error {
+	if auth == "oauth2" {
+		if tenantID == "" || clientID == "" || oauthSecret == "" {
+			return errors.New("OAuth2 kiracı/istemci/parola bilgisi eksik")
+		}
+		token, err := msOAuthToken(tenantID, clientID, oauthSecret)
+		if err != nil {
+			return fmt.Errorf("OAuth2 erişim anahtarı alınamadı: %w", err)
+		}
+		return c.authXOAuth2(user, token)
+	}
+	_, err := c.cmd("LOGIN %s %s", imapQuote(user), imapQuote(pass))
+	return err
+}
+
+// msOAuthToken: Azure AD'den client-credentials akışıyla Exchange Online (IMAP.AccessAsApp) için erişim anahtarı alır.
+func msOAuthToken(tenantID, clientID, clientSecret string) (string, error) {
+	tokenURL := "https://login.microsoftonline.com/" + url.PathEscape(tenantID) + "/oauth2/v2.0/token"
+	form := url.Values{
+		"grant_type":    {"client_credentials"},
+		"client_id":     {clientID},
+		"client_secret": {clientSecret},
+		"scope":         {"https://outlook.office365.com/.default"},
+	}
+	req, err := http.NewRequest("POST", tokenURL, strings.NewReader(form.Encode()))
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	cl := &http.Client{Timeout: 15 * time.Second}
+	resp, err := cl.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if resp.StatusCode != 200 {
+		var e struct {
+			Error    string `json:"error"`
+			ErrorDes string `json:"error_description"`
+		}
+		json.Unmarshal(body, &e)
+		if e.ErrorDes != "" {
+			return "", fmt.Errorf("%s: %s", e.Error, firstLine(e.ErrorDes))
+		}
+		return "", fmt.Errorf("token isteği başarısız (HTTP %d)", resp.StatusCode)
+	}
+	var tok struct {
+		AccessToken string `json:"access_token"`
+	}
+	if err := json.Unmarshal(body, &tok); err != nil || tok.AccessToken == "" {
+		return "", errors.New("token yanıtı ayrıştırılamadı")
+	}
+	return tok.AccessToken, nil
+}
+
+func firstLine(s string) string {
+	if i := strings.IndexAny(s, "\r\n"); i >= 0 {
+		return s[:i]
+	}
+	return s
 }
 
 // ---- E-posta gövdesi ayrıştırma ----
@@ -462,7 +562,12 @@ func (a *App) hdPollOnce() error {
 		return errors.New("IMAP sunucusu tanımlı değil")
 	}
 	pass := a.st.SecretGet("imap:pass")
-	if pass == "" {
+	oauthSecret := a.st.SecretGet("imap:oauth_secret")
+	if cfg.IMAPAuth == "oauth2" {
+		if oauthSecret == "" {
+			return errors.New("OAuth2 istemci parolası tanımlı değil")
+		}
+	} else if pass == "" {
 		return errors.New("IMAP parolası tanımlı değil")
 	}
 	c, err := imapDial(cfg.IMAPHost, cfg.IMAPPort, cfg.IMAPTLS, 25*time.Second)
@@ -484,7 +589,7 @@ func (a *App) hdPollOnce() error {
 		return setErr(fmt.Errorf("bağlantı kurulamadı: %w", err))
 	}
 	defer c.close()
-	if _, err := c.cmd("LOGIN %s %s", imapQuote(cfg.IMAPUser), imapQuote(pass)); err != nil {
+	if err := imapLogin(c, cfg.IMAPAuth, cfg.IMAPUser, pass, cfg.OAuthTenantID, cfg.OAuthClientID, oauthSecret); err != nil {
 		return setErr(fmt.Errorf("giriş başarısız: %w", err))
 	}
 	folder := firstNonEmpty(cfg.IMAPFolder, "INBOX")
@@ -720,7 +825,10 @@ func (s *Server) hdUpdate(w http.ResponseWriter, r *http.Request, u *User) {
 
 func (s *Server) hdSettingsGet(w http.ResponseWriter, r *http.Request, _ *User) {
 	cfg := s.app.st.D.Settings.Helpdesk
-	jsonOut(w, 200, map[string]any{"cfg": cfg, "has_pass": s.app.st.SecretHas("imap:pass")})
+	jsonOut(w, 200, map[string]any{
+		"cfg": cfg, "has_pass": s.app.st.SecretHas("imap:pass"),
+		"has_oauth_secret": s.app.st.SecretHas("imap:oauth_secret"),
+	})
 }
 
 // hdTechnicians: GET /api/helpdesk/technicians — teknisyen ataması için isim listesi.
@@ -767,8 +875,9 @@ func (s *Server) hdTechnicians(w http.ResponseWriter, r *http.Request, _ *User) 
 
 func (s *Server) hdSettingsPut(w http.ResponseWriter, r *http.Request, u *User) {
 	var in struct {
-		Cfg  HDCfg  `json:"cfg"`
-		Pass string `json:"imap_pass"`
+		Cfg         HDCfg  `json:"cfg"`
+		Pass        string `json:"imap_pass"`
+		OAuthSecret string `json:"oauth_secret"`
 	}
 	if readJSON(r, &in) != nil {
 		errOut(w, 400, "geçersiz istek")
@@ -788,12 +897,29 @@ func (s *Server) hdSettingsPut(w http.ResponseWriter, r *http.Request, u *User) 
 		errs = append(errs, "SLA süresi 0-720 saat arasında olmalı (0: kapalı)")
 	}
 	c.ADTechGroup = cleanStr(c.ADTechGroup, 200)
+	c.IMAPAuth = strings.TrimSpace(c.IMAPAuth)
+	if c.IMAPAuth == "" {
+		c.IMAPAuth = "basic"
+	}
+	if c.IMAPAuth != "basic" && c.IMAPAuth != "oauth2" {
+		errs = append(errs, "kimlik doğrulama türü geçersiz")
+	}
+	c.OAuthTenantID = cleanStr(c.OAuthTenantID, 120)
+	c.OAuthClientID = cleanStr(c.OAuthClientID, 120)
 	if c.Enabled {
 		if c.IMAPHost == "" || !noCRLF(c.IMAPHost) {
 			errs = append(errs, "IMAP sunucusu geçersiz")
 		}
 		if c.IMAPUser == "" {
 			errs = append(errs, "IMAP kullanıcı adı gerekli")
+		}
+		if c.IMAPAuth == "oauth2" {
+			if c.OAuthTenantID == "" || c.OAuthClientID == "" {
+				errs = append(errs, "OAuth2 kiracı ve istemci kimliği gerekli")
+			}
+			if in.OAuthSecret == "" && !s.app.st.SecretHas("imap:oauth_secret") {
+				errs = append(errs, "OAuth2 istemci parolası gerekli")
+			}
 		}
 		if c.FromAddr == "" {
 			errs = append(errs, "gönderen adresi gerekli")
@@ -836,6 +962,9 @@ func (s *Server) hdSettingsPut(w http.ResponseWriter, r *http.Request, u *User) 
 	if in.Pass != "" {
 		st.SecretSet("imap:pass", in.Pass)
 	}
+	if in.OAuthSecret != "" {
+		st.SecretSet("imap:oauth_secret", in.OAuthSecret)
+	}
 	st.saveLocked()
 	st.mu.Unlock()
 	s.audit(u.Name, "helpdesk: ayarlar güncellendi", fmt.Sprintf("IMAP %s etkin=%v", c.IMAPHost, c.Enabled))
@@ -844,21 +973,34 @@ func (s *Server) hdSettingsPut(w http.ResponseWriter, r *http.Request, u *User) 
 
 func (s *Server) hdTestIMAP(w http.ResponseWriter, r *http.Request, u *User) {
 	var in struct {
-		Host string `json:"host"`
-		Port int    `json:"port"`
-		User string `json:"user"`
-		Pass string `json:"pass"`
-		TLS  bool   `json:"tls"`
+		Host          string `json:"host"`
+		Port          int    `json:"port"`
+		User          string `json:"user"`
+		Pass          string `json:"pass"`
+		TLS           bool   `json:"tls"`
+		Auth          string `json:"auth"`
+		OAuthTenantID string `json:"oauth_tenant_id"`
+		OAuthClientID string `json:"oauth_client_id"`
+		OAuthSecret   string `json:"oauth_secret"`
 	}
 	if readJSON(r, &in) != nil || in.Host == "" || in.User == "" {
 		errOut(w, 400, "sunucu ve kullanıcı adı gerekli")
 		return
 	}
 	pass := in.Pass
-	if pass == "" {
+	if pass == "" && in.Auth != "oauth2" {
 		pass = s.app.st.SecretGet("imap:pass")
 	}
-	if pass == "" {
+	oauthSecret := in.OAuthSecret
+	if oauthSecret == "" && in.Auth == "oauth2" {
+		oauthSecret = s.app.st.SecretGet("imap:oauth_secret")
+	}
+	if in.Auth == "oauth2" {
+		if in.OAuthTenantID == "" || in.OAuthClientID == "" || oauthSecret == "" {
+			errOut(w, 400, "OAuth2 kiracı/istemci/parola bilgisi gerekli")
+			return
+		}
+	} else if pass == "" {
 		errOut(w, 400, "parola gerekli")
 		return
 	}
@@ -871,7 +1013,7 @@ func (s *Server) hdTestIMAP(w http.ResponseWriter, r *http.Request, u *User) {
 		return
 	}
 	defer c.close()
-	if _, err := c.cmd("LOGIN %s %s", imapQuote(in.User), imapQuote(pass)); err != nil {
+	if err := imapLogin(c, in.Auth, in.User, pass, in.OAuthTenantID, in.OAuthClientID, oauthSecret); err != nil {
 		jsonOut(w, 200, map[string]any{"ok": false, "error": "giriş başarısız: " + err.Error()})
 		return
 	}
