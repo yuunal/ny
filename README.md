@@ -41,6 +41,9 @@ Kaldırma: `NetworkYonetimiAjan.exe /uninstall /S`. Elle deneme: `/CONSOLE` (hiz
 - Ajan verisi: `%ProgramData%\NetworkYonetimiAjan` (agent.json, agent.log).
 
 
+## 1.21.4 (BT Destek: talepleri pasife alma)
+- Hatalı/geçersiz gönderilen talepler artık yönetici tarafından "Pasife al" ile listeden kaldırılabiliyor (silinmiyor, yalnızca ana listede görünmüyor). Yöneticiler "Pasifler" düğmesiyle pasife alınmış talepleri ayrıca görüntüleyip gerekirse "Aktif et" ile geri alabilir. Bu işlem hem talep listesindeki satırdan hem de talep panelinden yapılabilir; yalnızca yöneticilere açıktır.
+
 ## 1.21.3 (BT Destek: talep ekranı yeniden tasarlandı, gövde karakter seti düzeltmesi)
 - Düzeltme: gelen e-postanın gövdesi (iç metni) de "Kimden" başlığıyla aynı karakter seti sorunundan etkileniyordu — ör. ISO-8859-9 kodlu bir gövde "Yusuf �nal" gibi bozuk görünüyordu. Gövde de artık başlıktaki gibi ilan edilen karakter setinden (charset) UTF-8'e çevriliyor.
 - Talep paneli (ve listesi) e-posta istemcisine benzer, daha düzenli bir görünüme kavuşturuldu: gönderen için renkli baş harf rozeti, listede konunun altında kısa önizleme metni, öncelik için renkli nokta, panelde durum/öncelik/kategori/teknisyen/demirbaş alanları kompakt bir araç çubuğunda, ileti geçmişi gelen/giden/iç not olarak görsel olarak ayrıştırılmış balonlarda, yanıt kutusu ayrı bir "yazma alanı" olarak gösteriliyor. Panel de daha geniş açılıyor.

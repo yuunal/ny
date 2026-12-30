@@ -48,6 +48,7 @@ type Ticket struct {
 	Created  string      `json:"created"`
 	Updated  string      `json:"updated"`
 	ClosedAt string      `json:"closed_at,omitempty"`
+	Passive  bool        `json:"passive,omitempty"` // true: yönetici tarafından pasife alındı (hatalı/geçersiz talep) — listede görünmez
 	Messages []TicketMsg `json:"messages"`
 }
 
@@ -699,13 +700,19 @@ type ticketOut struct {
 
 func toTicketOut(t *Ticket) ticketOut { return ticketOut{t, fmtTicketNo(t.No)} }
 
-func (s *Server) hdList(w http.ResponseWriter, r *http.Request, _ *User) {
+func (s *Server) hdList(w http.ResponseWriter, r *http.Request, u *User) {
 	tag := r.URL.Query().Get("asset_tag")
+	// Pasife alınmış (hatalı/geçersiz) talepler varsayılan listede görünmez.
+	// Yalnızca yöneticiler ?passive=1 ile bunları görebilir.
+	showPassive := u.Role == "admin" && r.URL.Query().Get("passive") == "1"
 	st := s.app.hd
 	st.mu.Lock()
 	list := make([]*Ticket, 0, len(st.Tickets))
 	for _, t := range st.Tickets {
 		if tag != "" && t.AssetTag != tag {
+			continue
+		}
+		if t.Passive != showPassive {
 			continue
 		}
 		list = append(list, t)
@@ -878,6 +885,38 @@ func (s *Server) hdUpdate(w http.ResponseWriter, r *http.Request, u *User) {
 		s.audit(u.Name, "helpdesk: durum değişti", fmt.Sprintf("%s — %s", fmtTicketNo(t.No), strings.Join(changes, ", ")))
 	} else {
 		s.audit(u.Name, "helpdesk: talep güncellendi", fmtTicketNo(t.No))
+	}
+	jsonOut(w, 200, toTicketOut(&tCopy))
+}
+
+// hdSetPassive: POST /api/helpdesk/tickets/{id}/passive — yalnızca yönetici.
+// Hatalı/geçersiz gelen talepleri listeden kaldırmak (pasife almak) veya geri almak için.
+func (s *Server) hdSetPassive(w http.ResponseWriter, r *http.Request, u *User) {
+	var in struct {
+		Passive bool `json:"passive"`
+	}
+	if readJSON(r, &in) != nil {
+		errOut(w, 400, "geçersiz istek")
+		return
+	}
+	st := s.app.hd
+	st.mu.Lock()
+	t, ok := st.Tickets[r.PathValue("id")]
+	if !ok {
+		st.mu.Unlock()
+		errOut(w, 404, "talep bulunamadı")
+		return
+	}
+	t.Passive = in.Passive
+	t.Updated = nowISO()
+	st.dirty = true
+	tCopy := *t
+	st.mu.Unlock()
+	st.persist()
+	if in.Passive {
+		s.audit(u.Name, "helpdesk: talep pasife alındı", fmtTicketNo(t.No))
+	} else {
+		s.audit(u.Name, "helpdesk: talep tekrar aktif edildi", fmtTicketNo(t.No))
 	}
 	jsonOut(w, 200, toTicketOut(&tCopy))
 }

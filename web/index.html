@@ -1729,7 +1729,7 @@ async function agInfo(){
 }
 
 /* ---------- BT Destek ---------- */
-let HDQF=null,HDL=[];
+let HDQF=null,HDL=[],HDShowPassive=false;
 const HDSTXT={"açık":"açık","işlemde":"işlemde","beklemede":"beklemede","çözüldü":"çözüldü","kapandı":"kapandı"};
 const HDSCLS={"açık":"r","işlemde":"","beklemede":"b","çözüldü":"g","kapandı":"g"};
 function hdTag(s){return `<span class="tag ${HDSCLS[s]||""}">${esc(HDSTXT[s]||s)}</span>`}
@@ -1754,9 +1754,9 @@ function hdSnippet(t){
 const HDPRICOL={"acil":"var(--red)","yüksek":"var(--amber)","normal":"var(--mut)","düşük":"var(--dim)"};
 function hdPriTag(p){return `<span style="display:inline-flex;align-items:center;gap:5px"><i style="width:7px;height:7px;border-radius:50%;background:${HDPRICOL[p]||"var(--mut)"};flex:none"></i>${esc(p)}</span>`}
 async function drawHD(c){
-  HDL=await fetch("/api/helpdesk/tickets").then(r=>r.json()).catch(()=>[]);if(view!=="hd")return;
+  HDL=await fetch("/api/helpdesk/tickets"+(HDShowPassive?"?passive=1":"")).then(r=>r.json()).catch(()=>[]);if(view!=="hd")return;
   const acik=HDL.filter(t=>t.status==="açık").length,islem=HDL.filter(t=>t.status==="işlemde").length,bekl=HDL.filter(t=>t.status==="beklemede").length,kapali=HDL.filter(t=>t.status==="çözüldü"||t.status==="kapandı").length;
-  c.innerHTML=head("BT Destek",`${HDL.length} talep · ${acik+islem+bekl} açık`,(admin()?`<button class="btn" id="hdPollBtn">Kontrol et</button>`:"")+(canHD()?`<button class="btn pri" id="hdNew">+ Yeni talep</button>`:"")+helpBtn("hd"))+
+  c.innerHTML=head("BT Destek",HDShowPassive?`${HDL.length} pasif talep`:`${HDL.length} talep · ${acik+islem+bekl} açık`,(admin()?`<button class="btn${HDShowPassive?" pri":""}" id="hdPassBtn">${HDShowPassive?"Aktiflere dön":"Pasifler"}</button><button class="btn" id="hdPollBtn">Kontrol et</button>`:"")+(canHD()&&!HDShowPassive?`<button class="btn pri" id="hdNew">+ Yeni talep</button>`:"")+helpBtn("hd"))+
    `<div class="svc" id="hdq" style="grid-template-columns:repeat(5,1fr)">${[["","Toplam",HDL.length,""],["açık","Açık",acik,"s3"],["işlemde","İşlemde",islem,"s2"],["beklemede","Beklemede",bekl,"s2"],["kapali","Çözüldü/Kapandı",kapali,"s1"]].map(([k,t,n,cls])=>`<div class="c ${cls}${HDQF===k?" on":""}" data-q="${k}"><b>${n}</b><small>${t}</small></div>`).join("")}</div>
    <div class="card" style="padding:0"><div id="hdt"></div></div>`;
   $$("#hdq .c").forEach(el=>el.onclick=()=>{HDQF=HDQF===el.dataset.q?null:el.dataset.q;drawHD(c)});
@@ -1770,15 +1770,26 @@ async function drawHD(c){
     {k:"asg",t:"Teknisyen",type:"sel",val:t=>t.assignee||"—"},
     {k:"st",t:"Durum",type:"sel",val:t=>t.status,cell:t=>hdTag(t.status)},
     {k:"upd",t:"Son güncelleme",val:t=>fmtT(t.updated),sortv:t=>t.updated||""}
-  ],list,{sort:"upd",dir:-1,empty:HDL.length?"Süzgeçle eşleşen talep yok":"Henüz talep yok.",count:l=>l.length+" talep",onRow:t=>hdPanel(t)});
-  if(canHD())$("#hdNew").onclick=hdNewPanel;
-  if(admin())$("#hdPollBtn").onclick=async()=>{
-    const b=$("#hdPollBtn");const t0=b.textContent;b.textContent="kontrol ediliyor…";b.disabled=true;
-    const x=await(await J("POST","/api/helpdesk/poll-now",{})).json().catch(()=>({ok:false,error:"istek başarısız"}));
-    b.textContent=x.ok?"Kontrol edildi":(x.error||"hata");b.disabled=false;
-    if(x.ok)drawHD(c);
-    setTimeout(()=>{if($("#hdPollBtn"))$("#hdPollBtn").textContent=t0},3000);
-  };
+  ].concat(admin()?[{k:"pas",t:"",val:()=>"",cell:t=>`<button class="btn hdPassAct" style="padding:3px 9px;font-size:12px" data-id="${esc(t.id)}" data-v="${HDShowPassive?0:1}">${HDShowPassive?"Aktif et":"Pasife al"}</button>`}]:[]),
+  list,{sort:"upd",dir:-1,empty:HDL.length?"Süzgeçle eşleşen talep yok":(HDShowPassive?"Pasif talep yok.":"Henüz talep yok."),count:l=>l.length+" talep",onRow:t=>hdPanel(t)});
+  if(canHD()&&!HDShowPassive)$("#hdNew").onclick=hdNewPanel;
+  if(admin()){
+    $("#hdPollBtn").onclick=async()=>{
+      const b=$("#hdPollBtn");const t0=b.textContent;b.textContent="kontrol ediliyor…";b.disabled=true;
+      const x=await(await J("POST","/api/helpdesk/poll-now",{})).json().catch(()=>({ok:false,error:"istek başarısız"}));
+      b.textContent=x.ok?"Kontrol edildi":(x.error||"hata");b.disabled=false;
+      if(x.ok)drawHD(c);
+      setTimeout(()=>{if($("#hdPollBtn"))$("#hdPollBtn").textContent=t0},3000);
+    };
+    $("#hdPassBtn").onclick=()=>{HDShowPassive=!HDShowPassive;drawHD(c)};
+    $$(".hdPassAct").forEach(b=>b.onclick=async e=>{
+      e.stopPropagation();
+      const passive=b.dataset.v==="1";
+      if(passive&&!confirm("Bu talep pasife alınsın mı? (Hatalı/geçersiz gönderim) Listeden kaldırılır, yönetici \"Pasifler\" görünümünden geri alabilir."))return;
+      await J("POST",`/api/helpdesk/tickets/${b.dataset.id}/passive`,{passive});
+      drawHD(c);
+    });
+  }
 }
 function hdMsgDiv(m){
   const lbl=m.dir==="gelen"?"Gelen":m.dir==="giden"?"Giden yanıt":"İç not";
@@ -1802,6 +1813,7 @@ async function hdPanel(row){
   const sel=(id,opts,v)=>`<select id="${id}">${opts.map(o=>`<option value="${esc(o)}"${o===v?" selected":""}>${esc(o)}</option>`).join("")}</select>`;
   p.innerHTML=`<div class="in">
   <button class="x" id="px">×</button>
+  ${admin()?`<button class="btn" id="hp_pass" style="position:absolute;right:46px;top:16px;padding:3px 9px;font-size:12px">${t.passive?"Aktif et":"Pasife al"}</button>`:""}
   <div class="hd-hd">
     ${hdAvatar(t.from_name||t.from_mail,40)}
     <div style="min-width:0;flex:1">
@@ -1825,6 +1837,12 @@ async function hdPanel(row){
   </div>`:""}
   </div>`;
   $("#px").onclick=closePanel;
+  if($("#hp_pass"))$("#hp_pass").onclick=async()=>{
+    const passive=!t.passive;
+    if(passive&&!confirm("Bu talep pasife alınsın mı? (Hatalı/geçersiz gönderim) Listeden kaldırılır, yönetici \"Pasifler\" görünümünden geri alabilir."))return;
+    await J("POST",`/api/helpdesk/tickets/${t.id}/passive`,{passive});
+    closePanel();drawHD($("#content"));
+  };
   if($("#hp_asLink"))$("#hp_asLink").onclick=()=>asPanel(asset.id);
   const say=(t2,ok)=>{$("#hp_m").textContent=t2;$("#hp_m").className="msg "+(ok?"ok":"er")};
   if(canHD()){

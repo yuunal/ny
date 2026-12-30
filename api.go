@@ -267,6 +267,7 @@ func (s *Server) Routes() http.Handler {
 	m.HandleFunc("POST /api/helpdesk/tickets", s.authRoles(hdRoles, s.hdCreate))
 	m.HandleFunc("POST /api/helpdesk/tickets/{id}/reply", s.authRoles(hdRoles, s.hdReply))
 	m.HandleFunc("POST /api/helpdesk/tickets/{id}/update", s.authRoles(hdRoles, s.hdUpdate))
+	m.HandleFunc("POST /api/helpdesk/tickets/{id}/passive", s.auth(true, s.hdSetPassive))
 	m.HandleFunc("GET /api/helpdesk/technicians", s.authRoles(hdRoles, s.hdTechnicians))
 	m.HandleFunc("GET /api/helpdesk/settings", s.auth(true, s.hdSettingsGet))
 	m.HandleFunc("PUT /api/helpdesk/settings", s.auth(true, s.hdSettingsPut))
