@@ -1,13 +1,25 @@
 name: Sürüm yayınla
 
-# Bir sürüm etiketi (ör. v1.17.0) push edildiğinde: Windows kurulum paketini ve ajanı derler,
-# bir GitHub Release oluşturup exe'leri yükler, sonra surum.json'u yeni sürüm/url/sha256 ile
-# güncelleyip main'e commit'ler. Böylece sunucudaki "Şimdi denetle" otomatik olarak yeni
-# sürümü görür. CLAUDE.md'deki kural gereği: sunucu güncellemesi yalnızca https ve
-# doğrulanmış SHA-256 ile uygulanır; bu iş akışı o SHA-256'yı burada üretir.
+# İki şekilde tetiklenir:
+#  1) main'e VERSION dosyasını artıran bir commit push edildiğinde (normal/otomatik akış —
+#     Claude veya başka biri VERSION'u artırıp main'e push ettiğinde, bu iş akışı kendisi
+#     v<sürüm> etiketini oluşturup gönderir; insanın elle etiket push etmesi GEREKMEZ).
+#  2) Bir sürüm etiketi (ör. v1.17.0) elle push edilirse veya GitHub web panelinden
+#     "Draft a new release" ile oluşturulursa (yedek/manuel yol, hâlâ çalışır).
+# Her iki durumda da: Windows kurulum paketini ve ajanı derler, bir GitHub Release oluşturup
+# exe'leri yükler, sonra surum.json'u yeni sürüm/url/sha256 ile güncelleyip main'e commit'ler.
+# Böylece sunucudaki "Şimdi denetle" otomatik olarak yeni sürümü görür. CLAUDE.md'deki kural
+# gereği: sunucu güncellemesi yalnızca https ve doğrulanmış SHA-256 ile uygulanır; bu iş akışı
+# o SHA-256'yı burada üretir.
+#
+# Not: VERSION değişmeden main'e yapılan sıradan push'larda (ör. bu sürümle ilgisiz bir kod
+# değişikliği) iş akışı birkaç saniyede "etiket zaten var" tespiti yapıp build adımlarını
+# atlar — gereksiz derleme yapılmaz.
 
 on:
   push:
+    branches:
+      - main
     tags:
       - "v*.*.*"
 
@@ -23,26 +35,61 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Sürümü etiketten al
+      - name: Sürümü belirle
         id: ver
         run: |
-          TAG="${GITHUB_REF_NAME}"
-          VER="${TAG#v}"
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            TAG="${GITHUB_REF_NAME}"
+            VER="${TAG#v}"
+            echo "$VER" > VERSION
+          else
+            VER=$(tr -d '[:space:]' < VERSION)
+            TAG="v$VER"
+          fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "ver=$VER" >> "$GITHUB_OUTPUT"
-          echo "$VER" > VERSION
+
+      - name: Bu sürüm zaten yayınlanmış mı?
+        id: chk
+        run: |
+          TAG="${{ steps.ver.outputs.tag }}"
+          EXISTS=false
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+            EXISTS=true
+          fi
+          echo "exists=$EXISTS" >> "$GITHUB_OUTPUT"
+          # Etiket push'uyla tetiklendiyse (manuel yol / web panelinden release) her zaman devam
+          # et. main'e sıradan push'ta ise yalnızca VERSION daha önce yayınlanmamışsa devam et.
+          if [ "${{ github.ref_type }}" = "tag" ] || [ "$EXISTS" = "false" ]; then
+            echo "proceed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "proceed=false" >> "$GITHUB_OUTPUT"
+            echo "$TAG zaten yayınlanmış (VERSION bu push'ta değişmedi), atlanıyor."
+          fi
+
+      - name: Etiketi oluştur ve gönder
+        if: steps.chk.outputs.proceed == 'true' && github.ref_type != 'tag'
+        run: |
+          TAG="${{ steps.ver.outputs.tag }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "Sürüm $TAG"
+          git push origin "$TAG"
 
       - name: Go kur
+        if: steps.chk.outputs.proceed == 'true'
         uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
 
       - name: Derle (build.sh)
+        if: steps.chk.outputs.proceed == 'true'
         run: |
           chmod +x build.sh
           ./build.sh
 
       - name: SHA-256 hesapla
+        if: steps.chk.outputs.proceed == 'true'
         id: sha
         run: |
           cd dist
@@ -50,6 +97,7 @@ jobs:
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
 
       - name: Sürüm notlarını README'den çıkar
+        if: steps.chk.outputs.proceed == 'true'
         id: notes
         run: |
           VER="${{ steps.ver.outputs.ver }}"
@@ -59,6 +107,7 @@ jobs:
           fi
 
       - name: GitHub Release oluştur
+        if: steps.chk.outputs.proceed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -78,6 +127,7 @@ jobs:
           fi
 
       - name: surum.json güncelle ve main'e gönder
+        if: steps.chk.outputs.proceed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
