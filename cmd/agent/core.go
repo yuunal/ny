@@ -608,6 +608,30 @@ func (a *Agent) exec(ctx context.Context, c proto.Command) (string, error) {
 		default:
 		}
 		return out, err
+	case "av_update":
+		out, err := updateAV(ctx)
+		if s := collectSec(ctx); s != nil {
+			a.mu.Lock()
+			a.sec = s
+			a.mu.Unlock()
+		}
+		select {
+		case a.wake <- struct{}{}:
+		default:
+		}
+		return out, err
+	case "fw_enable":
+		out, err := enableFirewall(ctx)
+		if h := collectHard(ctx); h != nil {
+			a.mu.Lock()
+			a.hard, a.hardSend = h, true
+			a.mu.Unlock()
+		}
+		select {
+		case a.wake <- struct{}{}:
+		default:
+		}
+		return out, err
 	}
 	return "", fmt.Errorf("bilinmeyen komut: %s", c.Type)
 }

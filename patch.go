@@ -58,16 +58,9 @@ type patchAgentOut struct {
 	InstallAt   string            `json:"install_at,omitempty"`
 }
 
-// son "patch_install" komutunun durumunu bilgisayar başına döner (en son oluşturulan, Cmds ekleme
-// sırasına göre kronolojik tutulduğu için dilimde en son rastlanan kayıttır).
+// son "patch_install" komutunun durumunu bilgisayar başına döner.
 func lastInstallByAgent(cmds []*CmdRec) map[string]*CmdRec {
-	m := map[string]*CmdRec{}
-	for _, c := range cmds {
-		if c.Type == "patch_install" {
-			m[c.AgentID] = c
-		}
-	}
-	return m
+	return lastCmdByAgent(cmds, "patch_install")
 }
 
 // patchesList: GET /api/patches — her bilgisayarın son yama taraması + özet sayılar.

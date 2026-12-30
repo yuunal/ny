@@ -80,6 +80,7 @@ type Settings struct {
 	Software struct {
 		Banned []string `json:"banned"`
 	} `json:"software"`
+	Helpdesk HDCfg `json:"helpdesk"`
 }
 
 type UpdateCfg struct {
@@ -100,21 +101,25 @@ type UpdateEvent struct {
 	Result string `json:"result"` // "Tamamlandı" | "Başarısız: ..."
 }
 
+// EmailCfg: SMTP sunucu yapılandırması. Uyarılar ve BT Destek bildirimleri aynı sunucuyu
+// (Uyarılar'da tanımlı) kullanır; BT Destek yalnızca kendi "Gönderen" adresini üzerine yazar.
+type EmailCfg struct {
+	Enabled     bool   `json:"enabled"`
+	Host        string `json:"host"`
+	Port        int    `json:"port"`
+	TLS         string `json:"tls"` // starttls | ssl | none
+	InsecureTLS bool   `json:"insecure_tls"`
+	User        string `json:"user"`
+	From        string `json:"from"`
+	To          string `json:"to"`
+}
+
 type AlertCfg struct {
-	AgentOfflineDays int    `json:"agent_offline_days"`
-	DiskWarnPct      int    `json:"disk_warn_pct"`
-	MinNotify        string `json:"min_notify"` // yüksek | orta | bilgi
-	Email            struct {
-		Enabled     bool   `json:"enabled"`
-		Host        string `json:"host"`
-		Port        int    `json:"port"`
-		TLS         string `json:"tls"` // starttls | ssl | none
-		InsecureTLS bool   `json:"insecure_tls"`
-		User        string `json:"user"`
-		From        string `json:"from"`
-		To          string `json:"to"`
-	} `json:"email"`
-	Webhook string `json:"webhook"`
+	AgentOfflineDays int      `json:"agent_offline_days"`
+	DiskWarnPct      int      `json:"disk_warn_pct"`
+	MinNotify        string   `json:"min_notify"` // yüksek | orta | bilgi
+	Email            EmailCfg `json:"email"`
+	Webhook          string   `json:"webhook"`
 }
 
 func defaultSettings() Settings {
@@ -129,6 +134,7 @@ func defaultSettings() Settings {
 	s.Alerts.AgentOfflineDays, s.Alerts.DiskWarnPct, s.Alerts.MinNotify = 3, 15, "orta"
 	s.Alerts.Email.Port, s.Alerts.Email.TLS = 587, "starttls"
 	s.Software.Banned = []string{}
+	s.Helpdesk = defaultHDCfg()
 	return s
 }
 

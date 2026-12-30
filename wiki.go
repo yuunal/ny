@@ -210,6 +210,24 @@ Yalnızca Windows güvenlik güncellemeleri (MsrcSeverity bilgisi olan Microsoft
 ## İlgili ekranlar
 [[agents|Ajanlar sayfasına git]] [[ports|Açık Tarama sayfasına git]]`)
 
+	add("hd", "BT Destek", "Yönetim", `Çalışanların BT taleplerini tek ekrandan toplayıp takip etmenizi sağlayan basit bir çağrı (ticket) sistemidir.
+
+## Nasıl çalışır
+- Çalışanlar e-postalarını **Ayarlar › BT Destek** altında tanımlı destek kutusuna (ör. destek@leventkimya.com.tr) gönderir.
+- Sistem IMAP ile bu kutuyu düzenli aralıklarla kontrol eder, okunmamış her iletiden otomatik bir talep açar (veya konu satırındaki "[Talep #...]" etiketinden mevcut bir talebe ekler).
+- Talebin konusu/metni, Ayarlar'da tanımladığınız anahtar kelimelere göre bir kategoriye ve varsa o kategorinin varsayılan teknisyenine atanır.
+- Teknisyenler taleplere buradan yanıt yazabilir (yanıt otomatik olarak talep sahibine e-posta gider), iç not düşebilir (e-posta gitmez), durumunu ve atanan kişisini değiştirebilir.
+- Talepler elle de ("Yeni talep") oluşturulabilir — e-posta gelmesi şart değildir.
+
+## Durumlar
+açık → işlemde → beklemede → çözüldü → kapandı. Müşteri çözülmüş/kapanmış bir talebe tekrar e-posta yazarsa talep otomatik olarak yeniden açılır.
+
+## Ayarlar › BT Destek
+IMAP sunucu/port/kullanıcı/parola/klasör, kontrol sıklığı, giden e-postalarda görünecek gönderen adı/adresi, kategori → anahtar kelime → varsayılan teknisyen eşlemeleri ve teknisyen listesi buradan yönetilir. "Bağlantıyı test et" IMAP girişini doğrular; "Şimdi kontrol et" zamanlamayı beklemeden kutuyu hemen tarar.
+
+## İlgili ekranlar
+[[settings|Ayarlar sayfasına git]]`)
+
 	add("settings", "Ayarlar", "Yönetim", `Sunucunun yapılandırıldığı yer: kullanıcılar ve roller, Palo Alto güvenlik duvarları, ağ/DNS ayarları, tarama zamanlaması, güncelleme ve lisans bilgisi.
 
 ## Alt sekmeler (örnek)

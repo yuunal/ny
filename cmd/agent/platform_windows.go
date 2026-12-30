@@ -459,3 +459,50 @@ func collectSec(ctx context.Context) *proto.SecInfo {
 	}
 	return s
 }
+
+const psAVUpdate = `$ErrorActionPreference='Stop'
+$m=Get-MpComputerStatus
+if(-not $m){Write-Output 'NODEF';exit 3}
+Update-MpSignature
+Write-Output 'OK'`
+
+// updateAV: yalnızca Microsoft Defender için gerçek zamanlı imza güncellemesi tetikler.
+// Üçüncü taraf uç nokta ürünleri kendi güncelleme sunucusunu kullanır; ajan bunları yönetmez.
+func updateAV(ctx context.Context) (string, error) {
+	u16 := utf16.Encode([]rune(psAVUpdate))
+	b := make([]byte, 0, len(u16)*2)
+	for _, c := range u16 {
+		b = append(b, byte(c), byte(c>>8))
+	}
+	cctx, cancel := context.WithTimeout(ctx, 90*time.Second)
+	defer cancel()
+	out, err := hidden(exec.CommandContext(cctx, "powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", base64.StdEncoding.EncodeToString(b))).Output()
+	txt := strings.TrimSpace(string(out))
+	if strings.Contains(txt, "NODEF") {
+		return "", errors.New("bu bilgisayarda Microsoft Defender bulunamadı (üçüncü taraf ürün kullanılıyorsa uzaktan imza güncellemesi desteklenmiyor, ürünün kendi konsolundan güncelleyin)")
+	}
+	if err != nil {
+		return "", fmt.Errorf("imza güncellenemedi: %v", err)
+	}
+	return "imza güncellemesi tetiklendi", nil
+}
+
+const psFwEnable = `$ErrorActionPreference='Stop'
+Set-NetFirewallProfile -Profile Domain,Private,Public -Enabled True
+Write-Output 'OK'`
+
+// enableFirewall: Windows Güvenlik Duvarı'nın her üç profilini de (Etki Alanı/Özel/Genel) etkinleştirir.
+func enableFirewall(ctx context.Context) (string, error) {
+	u16 := utf16.Encode([]rune(psFwEnable))
+	b := make([]byte, 0, len(u16)*2)
+	for _, c := range u16 {
+		b = append(b, byte(c), byte(c>>8))
+	}
+	cctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	_, err := hidden(exec.CommandContext(cctx, "powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", base64.StdEncoding.EncodeToString(b))).Output()
+	if err != nil {
+		return "", fmt.Errorf("güvenlik duvarı etkinleştirilemedi: %v", err)
+	}
+	return "güvenlik duvarı profilleri etkinleştirildi", nil
+}

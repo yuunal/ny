@@ -63,3 +63,11 @@ func restartSelf() { os.Exit(0) }
 func collectUSB(ctx context.Context) *proto.USBInfo { return nil }
 
 func collectSec(ctx context.Context) *proto.SecInfo { return nil }
+
+func updateAV(ctx context.Context) (string, error) {
+	return "", errors.New("bu platformda desteklenmiyor")
+}
+
+func enableFirewall(ctx context.Context) (string, error) {
+	return "", errors.New("bu platformda desteklenmiyor")
+}

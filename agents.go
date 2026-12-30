@@ -56,6 +56,18 @@ type CmdRec struct {
 	Updated string            `json:"updated"`
 }
 
+// lastCmdByAgent: belirli bir komut türünden bilgisayar başına en son gönderileni döner
+// (Cmds ekleme sırasına göre kronolojik tutulduğu için dilimde en son rastlanan kayıttır).
+func lastCmdByAgent(cmds []*CmdRec, typ string) map[string]*CmdRec {
+	m := map[string]*CmdRec{}
+	for _, c := range cmds {
+		if c.Type == typ {
+			m[c.AgentID] = c
+		}
+	}
+	return m
+}
+
 type AuditRec struct {
 	Time   string `json:"time"`
 	User   string `json:"user"`
@@ -548,6 +560,8 @@ func validateCommand(typ string, p map[string]string) (string, bool) {
 		if ids != "all" && !patchIDListRe.MatchString(ids) {
 			return "geçersiz güncelleme kimliği listesi", false
 		}
+	case "av_update", "fw_enable":
+		return "", true
 	default:
 		return "bilinmeyen komut türü", false
 	}

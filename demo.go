@@ -146,6 +146,35 @@ func seedDemo(a *App) {
 	a.ad.mu.Unlock()
 	st.D.Devices["00:1a:ff:00:00:01"] = &Device{ID: "00:1a:ff:00:00:01", IP: "192.168.30.120", MAC: "00:1a:ff:00:00:01", DNSName: "pc-muhasebe1.leventkimya.com", Hostname: "pc-muhasebe1", Vendor: "Dell", Subnet: "192.168.30.0/24", Sources: []string{"ARP"}, Ports: []int{21, 445, 3389}, DType: "Windows bilgisayar", Online: true, FirstSeen: nowISO(), LastSeen: nowISO(), Site: "Antalya"}
 	st.D.Settings.Software.Banned = []string{"TeamViewer", "AnyDesk"}
+	st.D.Settings.Helpdesk = defaultHDCfg()
+	st.D.Settings.Helpdesk.Enabled = true
+	st.D.Settings.Helpdesk.IMAPHost, st.D.Settings.Helpdesk.IMAPUser = "mail.leventkimya.com.tr", "destek@leventkimya.com.tr"
+	st.D.Settings.Helpdesk.FromAddr = "destek@leventkimya.com.tr"
+	st.D.Settings.Helpdesk.LastPoll = nowISO()
+	st.D.Settings.Helpdesk.Technicians = []HDTech{{Name: "Yusuf Ünal", Email: "yusuf@leventkimya.com.tr"}, {Name: "Mert Demir", Email: "mert@leventkimya.com.tr"}}
+	a.hd.mu.Lock()
+	seedHD := []*Ticket{
+		{ID: randHex(8), No: 101, Subject: "Yazıcıdan çıktı alamıyorum", FromName: "Ayşe Aktaş", FromMail: "aykinaktas@leventkimya.com", Category: "Donanım", Priority: "normal", Status: "işlemde", Assignee: "Mert Demir", Source: "e-posta",
+			Created: time.Now().Add(-26 * time.Hour).Format("2006-01-02T15:04:05"), Updated: time.Now().Add(-2 * time.Hour).Format("2006-01-02T15:04:05"),
+			Messages: []TicketMsg{{ID: randHex(6), At: time.Now().Add(-26 * time.Hour).Format("2006-01-02T15:04:05"), Dir: "gelen", From: "Ayşe Aktaş", Body: "Merhaba, muhasebedeki yazıcı kağıt sıkışması veriyor, çıktı alamıyorum."},
+				{ID: randHex(6), At: time.Now().Add(-2 * time.Hour).Format("2006-01-02T15:04:05"), Dir: "giden", From: "Mert Demir", Body: "Merhaba, yerinde kontrol için geliyorum.", By: "Mert Demir"}}},
+		{ID: randHex(8), No: 102, Subject: "VPN bağlantısı kopuyor", FromName: "Bilal Kaya", FromMail: "bilalkaya@leventkimya.com", Category: "Ağ / İnternet", Priority: "yüksek", Status: "açık", Source: "e-posta",
+			Created: time.Now().Add(-5 * time.Hour).Format("2006-01-02T15:04:05"), Updated: time.Now().Add(-5 * time.Hour).Format("2006-01-02T15:04:05"),
+			Messages: []TicketMsg{{ID: randHex(6), At: time.Now().Add(-5 * time.Hour).Format("2006-01-02T15:04:05"), Dir: "gelen", From: "Bilal Kaya", Body: "Evden bağlanırken VPN sürekli düşüyor, dosyalara erişemiyorum."}}},
+		{ID: randHex(8), No: 103, Subject: "Office lisansı etkinleştirilmiyor", FromName: "Ozan Koçeri", FromMail: "ozankoceri@leventkimya.com", Category: "Yazılım", Priority: "normal", Status: "çözüldü", Assignee: "Yusuf Ünal", Source: "e-posta", ClosedAt: time.Now().Add(-1 * 24 * time.Hour).Format("2006-01-02T15:04:05"),
+			Created: time.Now().Add(-3 * 24 * time.Hour).Format("2006-01-02T15:04:05"), Updated: time.Now().Add(-1 * 24 * time.Hour).Format("2006-01-02T15:04:05"),
+			Messages: []TicketMsg{{ID: randHex(6), At: time.Now().Add(-3 * 24 * time.Hour).Format("2006-01-02T15:04:05"), Dir: "gelen", From: "Ozan Koçeri", Body: "Yeni bilgisayarımda Office açılışta lisans istiyor."},
+				{ID: randHex(6), At: time.Now().Add(-1 * 24 * time.Hour).Format("2006-01-02T15:04:05"), Dir: "giden", From: "Yusuf Ünal", Body: "Lisans ataması yapıldı, etkinleştirme tamamlandı.", By: "Yusuf Ünal"}}},
+		{ID: randHex(8), No: 104, Subject: "Yeni personel için hesap talebi", FromName: "İK", FromMail: "ik@leventkimya.com.tr", Category: "Hesap / Yetki", Priority: "normal", Status: "beklemede", Assignee: "Yusuf Ünal", Source: "manuel",
+			Created: time.Now().Add(-8 * time.Hour).Format("2006-01-02T15:04:05"), Updated: time.Now().Add(-8 * time.Hour).Format("2006-01-02T15:04:05"),
+			Messages: []TicketMsg{{ID: randHex(6), At: time.Now().Add(-8 * time.Hour).Format("2006-01-02T15:04:05"), Dir: "not", From: "admin", Body: "1 Ocak'ta başlayacak yeni personel için AD hesabı ve e-posta açılması gerekiyor.", By: "admin"}}},
+	}
+	for _, t := range seedHD {
+		a.hd.Tickets[t.ID] = t
+	}
+	a.hd.NextNo = 105
+	a.hd.dirty = false
+	a.hd.mu.Unlock()
 	a.tr.dirty = false
 	a.tr.mu.Unlock()
 	a.scan = ScanState{Phase: "Tamamlandı", Finished: nowISO(), Warnings: []string{}}

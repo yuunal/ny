@@ -356,7 +356,7 @@ func (a *App) sendMail(cfg AlertCfg, subject, body string) error {
 	if !noCRLF(e.From) || !noCRLF(e.To) || !noCRLF(e.Host) || !noCRLF(subject) {
 		return errors.New("geçersiz karakter")
 	}
-	from, err := mail.ParseAddress(e.From)
+	fromAddr, err := mail.ParseAddress(e.From)
 	if err != nil {
 		return errors.New("gönderen adresi geçersiz")
 	}
@@ -402,7 +402,7 @@ func (a *App) sendMail(cfg AlertCfg, subject, body string) error {
 			return err
 		}
 	}
-	if err := c.Mail(from.Address); err != nil {
+	if err := c.Mail(fromAddr.Address); err != nil {
 		return err
 	}
 	for _, r := range rcpt {
@@ -414,7 +414,7 @@ func (a *App) sendMail(cfg AlertCfg, subject, body string) error {
 	if err != nil {
 		return err
 	}
-	msg := "From: " + from.String() + "\r\nTo: " + strings.Join(rcpt, ", ") + "\r\nSubject: " + mime.QEncoding.Encode("utf-8", subject) +
+	msg := "From: " + fromAddr.String() + "\r\nTo: " + strings.Join(rcpt, ", ") + "\r\nSubject: " + mime.QEncoding.Encode("utf-8", subject) +
 		"\r\nDate: " + time.Now().Format(time.RFC1123Z) + "\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n" +
 		strings.ReplaceAll(strings.ReplaceAll(body, "\r\n", "\n"), "\n", "\r\n")
 	if _, err := w.Write([]byte(msg)); err != nil {
