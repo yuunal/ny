@@ -1,6 +1,6 @@
 {
-  "version": "1.21.4",
-  "url": "https://github.com/yuunal/ny/releases/download/v1.21.4/NetworkYonetimi-Setup-1.21.4.exe",
-  "sha256": "4649c069484efef189be40995fa319202bd685199db2eb3335c0c054c5dbe489",
-  "notes": "- Hatalı/geçersiz gönderilen talepler artık yönetici tarafından \"Pasife al\" ile listeden kaldırılabiliyor (silinmiyor, yalnızca ana listede görünmüyor). Yöneticiler \"Pasifler\" düğmesiyle pasife alınmış talepleri ayrıca görüntüleyip gerekirse \"Aktif et\" ile geri alabilir. Bu işlem hem talep listesindeki satırdan hem de talep panelinden yapılabilir; yalnızca yöneticilere açıktır."
+  "version": "1.21.5",
+  "url": "https://github.com/yuunal/ny/releases/download/v1.21.5/NetworkYonetimi-Setup-1.21.5.exe",
+  "sha256": "6a1428d1cc9cb5468f856d5d8b543594195a446bb7d406becbc2e776a684060b",
+  "notes": "- Mobil/dar ekranlarda sol menü artık içeriği sıkıştırmıyor: varsayılan olarak gizli, üst çubuktaki ☰ düğmesiyle kayarak açılıyor, karartılmış arka plana veya bir menü öğesine tıklayınca otomatik kapanıyor. Masaüstü görünümü (sabit, her zaman açık sol menü) değişmedi."
 }
