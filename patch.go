@@ -45,15 +45,29 @@ func (a *App) queuePatchScanAll() {
 }
 
 type patchAgentOut struct {
-	ID        string            `json:"id"`
-	Host      string            `json:"host"`
-	Online    bool              `json:"online"`
-	OS        string            `json:"os"`
-	OSVersion string            `json:"os_version"`
-	At        string            `json:"at,omitempty"`
-	Err       string            `json:"err,omitempty"`
-	Items     []proto.PatchItem `json:"items"`
-	Critical  int               `json:"critical"`
+	ID          string            `json:"id"`
+	Host        string            `json:"host"`
+	Online      bool              `json:"online"`
+	OS          string            `json:"os"`
+	OSVersion   string            `json:"os_version"`
+	At          string            `json:"at,omitempty"`
+	Err         string            `json:"err,omitempty"`
+	Items       []proto.PatchItem `json:"items"`
+	Critical    int               `json:"critical"`
+	InstallStat string            `json:"install_status,omitempty"` // pending | sent | done | failed | timeout
+	InstallAt   string            `json:"install_at,omitempty"`
+}
+
+// son "patch_install" komutunun durumunu bilgisayar başına döner (en son oluşturulan, Cmds ekleme
+// sırasına göre kronolojik tutulduğu için dilimde en son rastlanan kayıttır).
+func lastInstallByAgent(cmds []*CmdRec) map[string]*CmdRec {
+	m := map[string]*CmdRec{}
+	for _, c := range cmds {
+		if c.Type == "patch_install" {
+			m[c.AgentID] = c
+		}
+	}
+	return m
 }
 
 // patchesList: GET /api/patches — her bilgisayarın son yama taraması + özet sayılar.
@@ -61,10 +75,14 @@ func (s *Server) patchesList(w http.ResponseWriter, r *http.Request, _ *User) {
 	ag := s.app.ag
 	ag.mu.Lock()
 	defer ag.mu.Unlock()
+	lastInstall := lastInstallByAgent(ag.Cmds)
 	out := []patchAgentOut{}
 	totalMissing, totalCritical, scanned := 0, 0, 0
 	for id, rec := range ag.Agents {
 		po := patchAgentOut{ID: id, Host: rec.Inv.Hostname, Online: s.app.agentOnline(rec), OS: rec.Inv.OS, OSVersion: rec.Inv.OSVersion}
+		if c, ok := lastInstall[id]; ok {
+			po.InstallStat, po.InstallAt = c.Status, c.Created
+		}
 		if rec.Patch != nil {
 			po.At, po.Err, po.Items = rec.Patch.At, rec.Patch.Err, rec.Patch.Items
 			if po.Items == nil {

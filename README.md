@@ -41,6 +41,10 @@ Kaldırma: `NetworkYonetimiAjan.exe /uninstall /S`. Elle deneme: `/CONSOLE` (hiz
 - Ajan verisi: `%ProgramData%\NetworkYonetimiAjan` (agent.json, agent.log).
 
 
+## 1.18.9 (Yama kurulum durumu, Açık Tarama Özetinde hızlı kazanımlar ve tıklanabilir kategori tablosu)
+- **Yama Yönetimi:** "Seçilenlere tüm yamaları yükle" veya tek bilgisayarın panelinden kurulum başlatıldığında DURUM sütununda artık **güncellenmedi / başlatıldı / devam ediyor / tamamlandı / başarısız** bilgisi gösteriliyor (komut ajana ulaşıp tamamlanana kadar otomatik güncellenir).
+- **Açık Tarama > Özet:** "Kategoriye göre hızlı bakış" artık tablo olarak gösteriliyor; satıra tıklayınca ilgili sekmeye gidiyor. Rapor sekmesindeki "Hızlı kazanımlar: önce bunları düzeltin" tablosu Özet'e de eklendi; hem Özet hem Rapor'da satıra tıklayınca ilgili sekmeye (gerekirse önem derecesine göre süzülmüş Bulgular'a) gidiliyor.
+
 ## 1.18.8 (Açılır kutu rengi düzeltmesi, Yazılım Yönetimi'nin tüm sekmeleri sütun süzmeli)
 - **Koyu temada açılır (select) kutuların beyaz görünme sorunu düzeltildi.** Sayfa hiçbir yerde `color-scheme` bildirmediği için tarayıcı, açılır kutu listelerini (ör. "Tüm türler", "Tüm durumlar" gibi süzgeçler) kendi varsayılan açık temasıyla çiziyordu — koyu arayüzün ortasında beyaz bir kutu gibi parlıyordu. Artık açık/koyu tema tercihine göre tüm açılır kutular, metin kutuları ve kaydırma çubukları uygulamanın kendi renk tonlarıyla uyumlu çiziliyor. Bu düzeltme uygulamanın tamamını (Envanter Tarama, Yama Yönetimi, Ajanlar, vb.) kapsıyor.
 - **Yazılım Yönetimi > Bilgisayar bazında:** üstte diğer sekmelerle tutarlı özet kutuları eklendi (toplam bilgisayar, yasaklı yazılımı olan, ajansız, toplam yazılım kaydı); kutulara tıklayınca liste süzülüyor.

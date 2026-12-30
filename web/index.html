@@ -961,10 +961,16 @@ async function vSum(h){
   h.innerHTML=`<div class="rp-grid"><div class="rp-c" style="text-align:center"><small>Güvenlik puanı (100 = en iyi)</small>${svgGauge(r.score,r.grade)}</div>
    <div class="rp-c"><small>Açık sorun (düşük ve üstü)</small><div class="rp-k">${open}</div><div class="rp-s">${rptSevBadges(tot,true)}</div></div>
    <div class="rp-c"><small>Son 7 gün</small><div class="rp-k">${r.new7} <span style="font-size:15px;color:var(--green)">/ ${r.res7} çözüldü</span></div><div class="rp-s">yeni / çözülen bulgu</div></div></div>
-   <div class="card" style="padding:12px"><h3 style="margin-top:0">Kategoriye göre hızlı bakış</h3><div class="vpick" id="sumcats">${cats.map(([k,t,n])=>`<label data-go="${k}" style="cursor:pointer;display:flex;justify-content:space-between"><span>${esc(t)}</span><b${n?' style="color:var(--amber)"':""}>${n}</b></label>`).join("")}</div></div>
+   <div class="card" style="padding:0"><h3 style="margin:0;padding:14px 16px 0">Kategoriye göre hızlı bakış</h3><table id="sumcats"><thead><tr><th>Kategori</th><th>Açık sorun</th></tr></thead><tbody>${cats.map(([k,t,n])=>`<tr data-go="${k}" style="cursor:pointer"><td>${esc(t)}</td><td${n?' style="color:var(--amber)"':""}><b>${n}</b></td></tr>`).join("")}</tbody></table></div>
+   <div class="card" style="padding:12px;margin-top:14px"><h3 style="margin-top:0">Hızlı kazanımlar: önce bunları düzeltin</h3><div class="rp-s" style="margin:-6px 0 8px">Düzeltildiğinde toplam risk puanını en çok azaltacak işler (etkilenen cihaz × önem). Satıra tıklayınca ilgili sekmeye gidilir.</div>${r.wins.length?`<table><thead><tr><th>#</th><th>Sorun</th><th>Cihaz</th><th>Tür</th><th>Nasıl düzeltilir</th></tr></thead><tbody>${r.wins.map((w,i)=>`<tr data-win="${i}" style="cursor:pointer"><td>${i+1}</td><td>${sevTag(w.sev)} ${esc(w.title)}</td><td>${w.hosts}</td><td>${esc(w.kind)}</td><td>${esc(w.fix||"")}</td></tr>`).join("")}</tbody></table>`:'<div class="empty">Düzeltilecek sorun yok</div>'}</div>
    <p class="sub2">Tüm açık tarama kapsamına kısa bir bakış. Ayrıntı için ilgili sekmeye geçin veya <b>Rapor</b> sekmesindeki tam raporu açın.</p>`;
   h.querySelectorAll("[data-go]").forEach(x=>x.onclick=()=>{VT=x.dataset.go;drawVuln($("#content"))});
   h.querySelectorAll(".tag[data-s]").forEach(sp=>sp.onclick=()=>{VF.sev=VF.sev===sp.dataset.s?"":sp.dataset.s;VT="find";drawVuln($("#content"))});
+  h.querySelectorAll("tr[data-win]").forEach(tr=>tr.onclick=()=>{
+    const w=r.wins[+tr.dataset.win];
+    if(w.kind==="ağ"){VF.sev=String(w.sev);VT="find"}else if(w.kind==="hizmet")VT="svc";else if(w.kind==="uyumluluk")VT="comp";
+    drawVuln($("#content"));
+  });
 }
 async function vWebPT(h){
   if(!PTCFG)await ptLoad();if(VT!=="webpt")return;
@@ -1113,7 +1119,7 @@ function rptHTML(r,interactive){
   <div class="rp-g2"><div class="rp-c"><h3>Kategoriye göre</h3>${rbars(r.cats.slice(0,9).map(x=>({k:x.k,n:x.n})),"#6e90d9")}</div>
    <div class="rp-c"><h3>Saldırı aşamasına göre (MITRE ATT&amp;CK)</h3>${rbars(r.tactics.slice(0,9).map(x=>({k:x.k,n:x.n})),"#e39058")}</div></div>
   <div class="rp-c" style="margin-bottom:12px"><h3>En riskli cihazlar</h3>${r.top_hosts.length?`<table><thead><tr><th>Cihaz</th><th style="width:160px">Risk (0-100)</th><th>Sorunlar</th><th>En önemli</th></tr></thead><tbody>${r.top_hosts.filter(h=>h.risk>0).map(hostRow).join("")}</tbody></table>`:'<div class="empty">Cihaz yok</div>'}</div>
-  <div class="rp-c" style="margin-bottom:12px"><h3>Hızlı kazanımlar: önce bunları düzeltin</h3><div class="rp-s" style="margin:-6px 0 8px">Düzeltildiğinde toplam risk puanını en çok azaltacak işler (etkilenen cihaz × önem).</div>${r.wins.length?`<table><thead><tr><th>#</th><th>Sorun</th><th>Cihaz</th><th>Tür</th><th>Nasıl düzeltilir</th></tr></thead><tbody>${r.wins.map((w,i)=>`<tr><td>${i+1}</td><td>${sevTag(w.sev)} ${esc(w.title)}</td><td>${w.hosts}</td><td>${esc(w.kind)}</td><td>${esc(w.fix||"")}</td></tr>`).join("")}</tbody></table>`:'<div class="empty">Düzeltilecek sorun yok</div>'}</div>
+  <div class="rp-c" style="margin-bottom:12px"><h3>Hızlı kazanımlar: önce bunları düzeltin</h3><div class="rp-s" style="margin:-6px 0 8px">Düzeltildiğinde toplam risk puanını en çok azaltacak işler (etkilenen cihaz × önem).${interactive?" Satıra tıklayınca ilgili sekmeye gidilir.":""}</div>${r.wins.length?`<table><thead><tr><th>#</th><th>Sorun</th><th>Cihaz</th><th>Tür</th><th>Nasıl düzeltilir</th></tr></thead><tbody>${r.wins.map((w,i)=>`<tr${interactive?` data-win="${i}" style="cursor:pointer"`:""}><td>${i+1}</td><td>${sevTag(w.sev)} ${esc(w.title)}</td><td>${w.hosts}</td><td>${esc(w.kind)}</td><td>${esc(w.fix||"")}</td></tr>`).join("")}</tbody></table>`:'<div class="empty">Düzeltilecek sorun yok</div>'}</div>
   <div class="rp-c" style="margin-bottom:12px"><h3>Kablosuz ağ durumu</h3><div class="rp-s" style="margin:-6px 0 8px">${r.wifi_adp} bilgisayarda kablosuz bağdaştırıcı tespit edildi.</div>
    ${r.wifi_nets.length?`<table><thead><tr><th>Ağ adı (SSID)</th><th>Görülen güvenlik türleri</th><th>Kaç bilgisayarda görüldü</th></tr></thead><tbody>${r.wifi_nets.slice(0,15).map(n=>`<tr><td>${n.rogue?'<span class="tag r">olası sahte AP</span> ':""}${esc(n.ssid)}</td><td>${n.auths.map(a=>`<span class="tag ${a==="open"||a==="wep"?"r":"g"}">${esc(a)}</span>`).join(" ")}</td><td>${n.agents}</td></tr>`).join("")}</tbody></table>`:'<div class="empty">Kablosuz ağ verisi yok</div>'}
    ${r.wifi.length?`<h3 style="margin-top:14px">Şu an kablosuz ağa bağlı bilgisayarlar</h3><table><thead><tr><th>Bilgisayar</th><th>Bağlı olduğu ağ</th><th>Güvenlik</th></tr></thead><tbody>${r.wifi.map(w=>`<tr><td>${esc(w.host)}</td><td>${esc(w.ssid)}</td><td><span class="tag ${w.auth==="open"||w.auth==="wep"?"r":"g"}">${esc(w.auth)}</span></td></tr>`).join("")}</tbody></table>`:""}</div>
@@ -1138,7 +1144,12 @@ async function vReport(h){
   $("#rptDoc").innerHTML=rptHTML(r,true);
   $("#rptDoc").onclick=e=>{
     const tr=e.target.closest("tr[data-ip]");if(tr){hostOpen(tr.dataset.ip,tr.dataset.name);return}
-    const sp=e.target.closest(".tag[data-s]");if(sp){VF.sev=VF.sev===sp.dataset.s?"":sp.dataset.s;VT="find";drawVuln($("#content"))}
+    const sp=e.target.closest(".tag[data-s]");if(sp){VF.sev=VF.sev===sp.dataset.s?"":sp.dataset.s;VT="find";drawVuln($("#content"));return}
+    const wr=e.target.closest("tr[data-win]");if(wr){
+      const w=RP.wins[+wr.dataset.win];
+      if(w.kind==="ağ"){VF.sev=String(w.sev);VT="find"}else if(w.kind==="hizmet")VT="svc";else if(w.kind==="uyumluluk")VT="comp";
+      drawVuln($("#content"));
+    }
   };
   const doc=()=>`<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Açık Tarama Raporu ${today()}</title><style>${RPT_EXPORT}</style></head><body>${rptHTML(RP)}</body></html>`;
   $("#rHtml").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([doc()],{type:"text/html;charset=utf-8"}));a.download="acik-tarama-raporu-"+today()+".html";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
@@ -1638,6 +1649,8 @@ async function agInfo(){
 /* ---------- yama yönetimi ---------- */
 let PATTAB="pc",PATSEL=new Set(),PATAG=null,PATQF=null;
 function patSevTag(s){const cls=(s==="Critical"||s==="Important")?"r":(s==="Moderate"||s==="Low")?"g":"";return `<span class="tag ${cls}">${esc(s||"bilinmiyor")}</span>`}
+const PATINST={pending:"başlatıldı",sent:"devam ediyor",done:"tamamlandı",failed:"başarısız",timeout:"zaman aşımı"};
+function patInstTxt(x){return PATINST[x.install_status]||(x.err?"hata":"güncellenmedi")}
 async function drawPatches(c){
   if(!admin()){c.innerHTML='<div class="empty">Bu bölüm yalnızca yöneticiler içindir.</div>';return}
   const tabs=[["pc","Bilgisayarlar"],["net","Ağ cihazları"],["hist","Geçmiş"]];
@@ -1647,8 +1660,22 @@ async function drawPatches(c){
   const b=$("#patb");
   if(PATTAB==="pc")await patPC(b);else if(PATTAB==="net")await patNet(b);else await cmdHist2(b,"patch");
 }
+let PATPOLL=null;
+async function patRefresh(){
+  const r=await fetch("/api/patches").then(r=>r.json()).catch(()=>null);
+  if(!r||view!=="patches"||PATTAB!=="pc"||!$("#patg"))return;
+  PATAG=r.agents;
+  patRenderTable();
+  patPollMaybe();
+}
+function patPollMaybe(){
+  clearTimeout(PATPOLL);
+  if(!PATAG||!PATAG.some(x=>x.install_status==="pending"||x.install_status==="sent"))return;
+  PATPOLL=setTimeout(patRefresh,5000);
+}
 async function patPC(h){
   h.innerHTML='<div class="empty">Yükleniyor…</div>';
+  clearTimeout(PATPOLL);
   const r=await fetch("/api/patches").then(r=>r.json()).catch(()=>null);
   if(view!=="patches"||PATTAB!=="pc")return;
   if(!r){h.innerHTML='<div class="empty">Yüklenemedi.</div>';return}
@@ -1664,14 +1691,17 @@ async function patPC(h){
   <div class="card" style="padding:0"><div id="patg"></div></div>`;
   $$("#patq .c").forEach(el=>el.onclick=()=>{PATQF=el.dataset.q||null;patRenderTable();$$("#patq .c").forEach(x=>x.classList.toggle("on",x===el))});
   patRenderTable();
+  patPollMaybe();
   $("#patScan").onclick=async()=>{
     const ids=[...PATSEL];if(!ids.length){$("#patc").textContent="Önce bilgisayar seçin";$("#patc").className="msg er";return}
     const r=await sendCmd(ids,"patch_scan",{});$("#patc").textContent=r.ok?`${r.n} bilgisayarda tarama başlatıldı`:r.e;$("#patc").className="msg "+(r.ok?"ok":"er");
+    if(r.ok)await patRefresh();
   };
   $("#patIns").onclick=async()=>{
     const ids=[...PATSEL];if(!ids.length){$("#patc").textContent="Önce bilgisayar seçin";$("#patc").className="msg er";return}
     if(!confirm(`${ids.length} bilgisayarda eksik tüm güvenlik güncellemeleri kurulsun mu? Gerekirse yeniden başlatma otomatik yapılmaz, yalnızca bildirilir.`))return;
     const r=await sendCmd(ids,"patch_install",{ids:"all"});$("#patc").textContent=r.ok?`${r.n} bilgisayara kurulum komutu gönderildi`:r.e;$("#patc").className="msg "+(r.ok?"ok":"er");
+    if(r.ok)await patRefresh();
   };
 }
 function patRenderTable(){
@@ -1684,13 +1714,18 @@ function patRenderTable(){
     {k:"crit",t:"Kritik/Önemli",type:"num",val:x=>x.critical,cell:x=>x.critical?`<span class="tag r">${x.critical}</span>`:"0"},
     {k:"n",t:"Eksik toplam",type:"num",val:x=>x.items.length},
     {k:"at",t:"Son tarama",val:x=>x.at||"",cell:x=>esc(x.at?fmtT(x.at):"—")},
-    {k:"err",t:"Durum",val:x=>x.err||"",cell:x=>x.err?`<span class="tag r" title="${esc(x.err)}">hata</span>`:(x.at?"":"henüz taranmadı")}
+    {k:"err",t:"Durum",type:"sel",val:patInstTxt,cell:x=>{
+      const t=patInstTxt(x);
+      if(x.err&&!x.install_status)return `<span class="tag r" title="${esc(x.err)}">hata</span>`;
+      const cls={"başlatıldı":"wn","devam ediyor":"wn","tamamlandı":"g","başarısız":"r","zaman aşımı":"r"}[t]||"";
+      return `<span class="tag ${cls}"${x.err?` title="${esc(x.err)}"`:""}>${esc(t)}</span>`;
+    }}
   ],rows,{sort:"crit",dir:-1,sel:PATSEL,idf:x=>x.id,onSel:()=>{$("#patm").textContent=PATSEL.size+" bilgisayar seçili"},onRow:x=>patPanel(x),empty:"Henüz ajan yok."});
 }
 function patPanel(x){
   const p=$("#panel");p.classList.add("open");
   const itemsHtml=x.items.length?x.items.map(it=>`<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;cursor:pointer"><input type="checkbox" class="pit" data-id="${esc(it.id)}" style="margin-top:3px"><span>${patSevTag(it.severity)} <b>${esc(it.kb||"—")}</b> ${esc(it.title)}<br><small style="color:var(--mut)">${it.size_mb?it.size_mb.toFixed(0)+" MB":""}${it.reboot?" · yeniden başlatma gerekebilir":""}</small></span></label>`).join(""):'<div class="empty">Eksik güncelleme yok.</div>';
-  p.innerHTML=`<div class="in"><button class="x" id="px">×</button><h4>${esc(x.host)}</h4><div style="color:var(--mut);font-size:12px"><span class="dot ${x.online?"":"off"}"></span>${x.online?"Çevrimiçi":"Çevrimdışı"} · Son tarama: ${esc(x.at?fmtT(x.at):"—")}${x.err?` · <span style="color:var(--red)">${esc(x.err)}</span>`:""}</div>
+  p.innerHTML=`<div class="in"><button class="x" id="px">×</button><h4>${esc(x.host)}</h4><div style="color:var(--mut);font-size:12px"><span class="dot ${x.online?"":"off"}"></span>${x.online?"Çevrimiçi":"Çevrimdışı"} · Son tarama: ${esc(x.at?fmtT(x.at):"—")} · Kurulum durumu: ${esc(patInstTxt(x))}${x.install_at?` (${esc(fmtT(x.install_at))})`:""}${x.err?` · <span style="color:var(--red)">${esc(x.err)}</span>`:""}</div>
   <div style="margin-top:12px">${itemsHtml}</div>
   ${x.items.length?`<div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn" id="piAll">Tümünü seç</button><button class="btn pri" id="piGo">Seçilenleri yükle</button></div>`:""}
   <div style="margin-top:10px;display:flex;gap:8px;align-items:center"><button class="btn" id="piScan">Şimdi tara</button><span class="msg" id="pim"></span></div></div>`;
@@ -1702,8 +1737,9 @@ function patPanel(x){
     if(!confirm(`${ids.length} güncelleme ${x.host} üzerine kurulsun mu? Gerekirse yeniden başlatma otomatik yapılmaz, yalnızca bildirilir.`))return;
     const r=await sendCmd([x.id],"patch_install",{ids:ids.join(",")});
     $("#pim").textContent=r.ok?"Kurulum komutu gönderildi":r.e;$("#pim").className="msg "+(r.ok?"ok":"er");
+    if(r.ok)await patRefresh();
   };
-  $("#piScan").onclick=async()=>{const r=await sendCmd([x.id],"patch_scan",{});$("#pim").textContent=r.ok?"Tarama başlatıldı":r.e;$("#pim").className="msg "+(r.ok?"ok":"er")};
+  $("#piScan").onclick=async()=>{const r=await sendCmd([x.id],"patch_scan",{});$("#pim").textContent=r.ok?"Tarama başlatıldı":r.e;$("#pim").className="msg "+(r.ok?"ok":"er");if(r.ok)await patRefresh()};
 }
 async function patNet(h){
   h.innerHTML='<div class="empty">Yükleniyor…</div>';
