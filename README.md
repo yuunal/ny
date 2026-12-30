@@ -41,6 +41,11 @@ Kaldırma: `NetworkYonetimiAjan.exe /uninstall /S`. Elle deneme: `/CONSOLE` (hiz
 - Ajan verisi: `%ProgramData%\NetworkYonetimiAjan` (agent.json, agent.log).
 
 
+## 1.18.8 (Açılır kutu rengi düzeltmesi, Yazılım Yönetimi'nin tüm sekmeleri sütun süzmeli)
+- **Koyu temada açılır (select) kutuların beyaz görünme sorunu düzeltildi.** Sayfa hiçbir yerde `color-scheme` bildirmediği için tarayıcı, açılır kutu listelerini (ör. "Tüm türler", "Tüm durumlar" gibi süzgeçler) kendi varsayılan açık temasıyla çiziyordu — koyu arayüzün ortasında beyaz bir kutu gibi parlıyordu. Artık açık/koyu tema tercihine göre tüm açılır kutular, metin kutuları ve kaydırma çubukları uygulamanın kendi renk tonlarıyla uyumlu çiziliyor. Bu düzeltme uygulamanın tamamını (Envanter Tarama, Yama Yönetimi, Ajanlar, vb.) kapsıyor.
+- **Yazılım Yönetimi > Bilgisayar bazında:** üstte diğer sekmelerle tutarlı özet kutuları eklendi (toplam bilgisayar, yasaklı yazılımı olan, ajansız, toplam yazılım kaydı); kutulara tıklayınca liste süzülüyor.
+- **Yazılım Yönetimi > Yazılım taraması:** elle yazılmış tablo, diğer sayfalardaki gibi sütun bazlı süzgeçli ve sıralanabilir tabloya (sütun süzme, toplu seçim) taşındı.
+
 ## 1.18.7 (Açık Tarama rapor grafiği, Ajanlar'da sütun süzme, tüm sekmelerde kutu çerçeve)
 - **Rapor eğilim grafiği düzeltildi:** az sayıda günlük kayıt olduğunda çubuklar artık ekranın kenarlarına yapışmak yerine doğal bir aralıkla soldan başlıyor.
 - **Günlük/Haftalık/Aylık görünüm** eklendi: uzun aralıklarda (ör. Son 1 yıl) grafik haftalık veya aylık olarak toplulaştırılıp okunabilir hale getirilebiliyor. (Saatlik görünüm eklenmedi — sunucu zaten günde yalnızca bir anlık görüntü tutuyor.)

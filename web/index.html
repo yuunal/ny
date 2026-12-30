@@ -4,9 +4,9 @@
 <script>try{var t=localStorage.getItem("ny-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <title>Network Yönetimi</title>
 <style>
-:root{--bg:#14171b;--side:#181b20;--panel:#1d2126;--panel2:#22272d;--line:#2b3037;--ink:#dde1e6;--mut:#8a919b;--dim:#5d646e;
+:root{color-scheme:dark;--bg:#14171b;--side:#181b20;--panel:#1d2126;--panel2:#22272d;--line:#2b3037;--ink:#dde1e6;--mut:#8a919b;--dim:#5d646e;
 --teal:#0f6e72;--teal2:#14878c;--line1:#58b4a5;--orange:#e39058;--blue:#6e90d9;--red:#e5675d;--green:#58b47c;--amber:#d9a441}
-[data-theme=light]{--bg:#eef1f4;--side:#fff;--panel:#fff;--panel2:#f5f7f9;--line:#d6dce2;--ink:#1c232b;--mut:#56626f;--dim:#8793a0;--teal:#0f6e72;--teal2:#14878c;--line1:#2a8f86;--orange:#d2691c;--blue:#3d63c4;--red:#c8372d;--green:#2c8a52;--amber:#b57d12}
+[data-theme=light]{color-scheme:light;--bg:#eef1f4;--side:#fff;--panel:#fff;--panel2:#f5f7f9;--line:#d6dce2;--ink:#1c232b;--mut:#56626f;--dim:#8793a0;--teal:#0f6e72;--teal2:#14878c;--line1:#2a8f86;--orange:#d2691c;--blue:#3d63c4;--red:#c8372d;--green:#2c8a52;--amber:#b57d12}
 [data-theme=light] nav.side a.on{background:#e6edf1;color:#111}[data-theme=light] #content input[type=date],[data-theme=light] #content input[type=time]{color-scheme:light}[data-theme=light] .btn.pri{color:#fff}
 [data-theme=light] input,[data-theme=light] select,[data-theme=light] textarea{background:#fff}
 [data-theme=light] .lg .ln{fill:#1c232b}
@@ -126,9 +126,9 @@ aside#panel h4{margin:0 0 2px;font-size:15px}
 .mdl h3{margin:0;padding:14px 16px 0}.mdl .mc{padding:4px 16px 8px;overflow:auto}.mdl .mf{display:flex;gap:8px;align-items:center;padding:10px 16px;border-top:1px solid var(--line)}
 th.sc,td.sc{width:28px;text-align:center}.nw td{white-space:nowrap}.tnode{border-bottom:1px solid var(--line)}.tpar{display:flex;gap:8px;align-items:center;padding:8px 10px;cursor:pointer}.tpar:hover{background:var(--panel2)}.tpar .sp{flex:1}.tcar{width:14px;color:var(--mut)}.tmeta{color:var(--mut);font-size:12.5px;margin-left:6px}
 .tkid{margin:0 0 8px 34px;width:calc(100% - 44px)}.tkid tbody tr{cursor:pointer}.gpg{display:none;align-items:center;gap:10px;padding:8px 2px;color:var(--mut);font-size:12.5px}.gpg .sp{flex:1}.gpg select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:3px 6px}
-#content .mc input,.mdl input,.mdl select,.mdl textarea,aside#panel input,aside#panel select,aside#panel textarea{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:5px 8px;font:inherit;font-size:13px;color-scheme:dark}
-.mdl input[type=checkbox]{width:auto}[data-theme=light] .mdl input,[data-theme=light] aside#panel input{color-scheme:light}
-#content select,#content input[type=text],#content input[type=number],#content input[type=date],#content input[type=time],#content textarea,aside#panel input[type=text]{color-scheme:dark;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:5px 8px;font:inherit;font-size:13px}
+#content .mc input,.mdl input,.mdl select,.mdl textarea,aside#panel input,aside#panel select,aside#panel textarea{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:5px 8px;font:inherit;font-size:13px}
+.mdl input[type=checkbox]{width:auto}
+#content select,#content input[type=text],#content input[type=number],#content input[type=date],#content input[type=time],#content textarea,aside#panel input[type=text]{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:5px 8px;font:inherit;font-size:13px}
 .vsec{margin-top:14px}.vsec h5{margin:0 0 4px;font-size:12.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}.vsec p,.vsec li{font-size:13px;line-height:1.55;margin:0 0 4px}.vsec ol{margin:0;padding-left:20px}
 .vsec code,.vpre{background:var(--panel2);border:1px solid var(--line);border-radius:3px;padding:1px 5px;font:12px monospace;word-break:break-all}.vpre{display:block;padding:8px;white-space:pre-wrap}
 .vsec a{color:var(--teal2)}.vpick{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:4px;padding:6px 8px;background:var(--panel2)}.vpick label{display:flex;gap:8px;align-items:center;font-size:13px;padding:2px 0}
@@ -1465,13 +1465,16 @@ function swApp(h){
   $("#swcsv").onclick=()=>dlCSV("yazilim-"+stamp()+".csv",["Yazılım","Yayıncı","Sürüm","Bilgisayar sayısı","Bilgisayarlar","Yasaklı kural"],SWL.map(x=>[x.name,x.publisher,(x.vers||[]).map(v=>v.v+" ("+v.n+")").join(", "),x.count,x.pcs.map(p=>p.host).join(", "),x.banned||""]));swPolicy();
   draw();
 }
-let SWBN=false,SWQ2="",SWX=new Set(),SWPS=50,SWPG=0;
+let SWBN=false,SWQ2="",SWX=new Set(),SWPS=50,SWPG=0,SWQF2=null;
 function swPc(h){
   const by=new Map();
   AGS.forEach(a=>by.set(a.id,{id:a.id,ag:a,host:agName(a),online:a.online,sw:[]}));
   SWPC.forEach(x=>{let c=by.get(x.id);if(!c){c={id:x.id,ag:null,host:x.host,online:x.online,sw:[]};by.set(x.id,c)}c.sw.push(x)});
   const PCS=[...by.values()].sort((a,b)=>a.host.localeCompare(b.host,"tr"));
-  h.innerHTML=`<div style="display:flex;gap:12px;align-items:center;margin-bottom:8px;flex-wrap:wrap"><input id="swq2" placeholder="Bilgisayar veya yazılım ara…" value="${esc(SWQ2)}" style="width:260px"><label class="sub2"><input type="checkbox" id="swbn"${SWBN?" checked":""}> Yalnızca yasaklı yazılımı olanlar</label><button class="btn" id="swex">Tümünü aç</button><button class="btn" id="swco">Tümünü kapat</button><span class="sub2" id="swc"></span></div><div class="card" style="padding:6px 8px"><div id="swtr"></div></div><div class="gpg" id="swpg"></div>`;
+  const banCnt=PCS.filter(c=>c.sw.some(x=>x.banned)).length,noAg=PCS.filter(c=>!c.ag).length;
+  h.innerHTML=`<div class="svc" id="swq3" style="grid-template-columns:repeat(4,1fr)">${[["","Toplam bilgisayar",PCS.length,""],["ban","Yasaklı yazılımı olan",banCnt,"s3"],["noag","Ajansız",noAg,"s2"],["","Toplam yazılım kaydı",PCS.reduce((n,c)=>n+c.sw.length,0),""]].map(([k,t,n,cls])=>`<div class="c ${cls}${k&&SWQF2===k?" on":""}" ${k?`data-q="${k}"`:""}><b>${n}</b><small>${t}</small></div>`).join("")}</div>
+  <div style="display:flex;gap:12px;align-items:center;margin-bottom:8px;flex-wrap:wrap"><input id="swq2" placeholder="Bilgisayar veya yazılım ara…" value="${esc(SWQ2)}" style="width:260px"><label class="sub2"><input type="checkbox" id="swbn"${SWBN?" checked":""}> Yalnızca yasaklı yazılımı olanlar</label><button class="btn" id="swex">Tümünü aç</button><button class="btn" id="swco">Tümünü kapat</button><span class="sub2" id="swc"></span></div><div class="card" style="padding:6px 8px"><div id="swtr"></div></div><div class="gpg" id="swpg"></div>`;
+  $$("#swq3 .c[data-q]").forEach(el=>el.onclick=()=>{SWQF2=SWQF2===el.dataset.q?null:el.dataset.q;if(SWQF2==="ban")SWBN=true;else if(SWBN&&SWQF2!=="ban")SWBN=false;swPc(h)});
   const vis=()=>{const q=SWQ2.trim().toLowerCase();
     return PCS.map(c=>{
       const hostHit=!q||c.host.toLowerCase().includes(q)||(c.ag&&((c.ag.inv.user||"")+" "+(c.ag.inv.ip||"")).toLowerCase().includes(q));
@@ -1479,6 +1482,7 @@ function swPc(h){
       if(q&&!hostHit)kids=kids.filter(x=>(x.name+" "+(x.publisher||"")).toLowerCase().includes(q));
       if(q&&!hostHit&&!kids.length)return null;
       if(SWBN&&!c.sw.some(x=>x.banned))return null;
+      if(SWQF2==="noag"&&c.ag)return null;
       return {c,kids,auto:!!q&&!hostHit}
     }).filter(Boolean)};
   const draw=()=>{
@@ -1495,17 +1499,27 @@ function swPc(h){
     $$("#swtr .tdet").forEach(b=>b.onclick=e=>{e.stopPropagation();const a=AGS.find(z=>z.id===b.dataset.id);if(a)adPanel({name:a.inv.hostname,agent_id:a.id,dns:"",os:a.inv.os,os_ver:a.inv.os_version,ip:a.inv.ip,pc:true},"sw")});
     $$("#swtr .tkid tbody tr").forEach(r=>r.onclick=()=>{const g=SWL.find(s=>s.name.toLowerCase()===r.dataset.n.toLowerCase());if(g)swPanel(g)});
   };
-  $("#swq2").oninput=e=>{SWQ2=e.target.value;SWPG=0;draw()};$("#swbn").onchange=e=>{SWBN=e.target.checked;SWPG=0;draw()};
+  $("#swq2").oninput=e=>{SWQ2=e.target.value;SWPG=0;draw()};$("#swbn").onchange=e=>{SWBN=e.target.checked;if(!SWBN&&SWQF2==="ban")SWQF2=null;SWPG=0;draw()};
   $("#swex").onclick=()=>{vis().forEach(v=>SWX.add(v.c.id));draw()};$("#swco").onclick=()=>{SWX.clear();draw()};
   $("#swcsv").onclick=()=>dlCSV("yazilim-bilgisayar-"+stamp()+".csv",["Bilgisayar","Yazılım","Yayıncı","Sürüm","Kurulum tarihi","Yasaklı kural"],vis().flatMap(v=>v.kids.map(x=>[v.c.host,x.name,x.publisher,x.version,x.date,x.banned||""])));
   draw();
 }
-function swScanRows(){
+function swScanSt(a){
   const S=SWSCAN;
-  return [...AGS].sort((a,b)=>agName(a).localeCompare(agName(b),"tr")).map(a=>{
-    let st="—";
-    if(S&&S.ids.has(a.id)){const done=a.sw_updated!==S.snap.get(a.id);st=done?'<span class="tag g">tamamlandı</span>':(Date.now()-S.t0>S.limit?'<span class="tag r">yanıt yok</span>':(a.online?'<span class="tag">bekliyor…</span>':'<span class="tag">çevrimdışı, açılınca</span>'))}
-    return `<tr><td>${admin()?`<input type="checkbox" class="sws" data-id="${a.id}"${S&&S.ids.has(a.id)?" checked":""}>`:""}</td><td><span class="dot ${a.online?"":"off"}"></span>${esc(agName(a))}</td><td>${a.sw_count}</td><td>${a.sw_updated?esc(fmtT(a.sw_updated)):"—"}</td><td>${st}</td></tr>`}).join("");
+  if(!S||!S.ids.has(a.id))return"—";
+  const done=a.sw_updated!==S.snap.get(a.id);
+  return done?"tamamlandı":(Date.now()-S.t0>S.limit?"yanıt yok":(a.online?"bekliyor…":"çevrimdışı, açılınca"));
+}
+let SWSEL=new Set();
+function swScanTable(){
+  if(!$("#swt"))return;
+  [...SWSEL].forEach(id=>{if(!AGS.find(a=>a.id===id))SWSEL.delete(id)});
+  gridTable($("#swt"),"swscan",[
+    {k:"host",t:"Bilgisayar",val:a=>agName(a),cell:a=>`<span class="dot ${a.online?"":"off"}"></span>${esc(agName(a))}`},
+    {k:"cnt",t:"Yazılım sayısı",type:"num",val:a=>a.sw_count||0},
+    {k:"seen",t:"Son yazılım taraması",val:a=>a.sw_updated?fmtT(a.sw_updated):"—",sortv:a=>a.sw_updated||""},
+    {k:"st",t:"Sonuç",type:"sel",val:swScanSt,cell:a=>{const s=swScanSt(a);return s==="—"?'<span style="color:var(--dim)">—</span>':`<span class="tag${s==="tamamlandı"?" g":s==="yanıt yok"?" r":""}">${esc(s)}</span>`}}
+  ],AGS,{sort:"host",dir:1,empty:"Henüz ajan yok.",count:l=>l.length+" bilgisayar",sel:admin()?SWSEL:null,idf:a=>a.id});
 }
 function swScan(h){
   const on=AGS.filter(a=>a.online).length;
@@ -1513,10 +1527,8 @@ function swScan(h){
   <p class="sub2">Ajan, kurulu yazılım listesini yeniler ve sunucuya gönderir. Değişiklikler yaklaşık 1-2 dakika içinde görünür. Yasaklı yazılım uyarıları tarama sonrasında kendiliğinden güncellenir. Ajan açık olmayan bilgisayarlar, açıldıklarında taranır.</p>
   ${admin()?`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0"><button class="btn pri" id="swa">Tüm çevrimiçi bilgisayarları tara (${on})</button><button class="btn" id="sws2">Seçilenleri tara</button><span class="msg" id="swm"></span></div>`:""}
   <div id="swbar"></div>
-  <div style="overflow:auto"><table><thead><tr><th>${admin()?'<input type="checkbox" id="swall">':""}</th><th>Bilgisayar</th><th>Yazılım sayısı</th><th>Son yazılım taraması</th><th>Sonuç</th></tr></thead><tbody id="swrows"></tbody></table></div>${AGS.length?"":'<div class="empty">Henüz ajan yok.</div>'}</div>`;
-  const rows=()=>{$("#swrows").innerHTML=swScanRows()};rows();
-  const bind=()=>{$$(".sws").forEach(i=>i.onchange=()=>{})};bind();
-  if($("#swall"))$("#swall").onchange=e=>$$(".sws").forEach(i=>i.checked=e.target.checked);
+  <div id="swt"></div></div>`;
+  swScanTable();
   const start=async ids=>{
     if(!ids.length){$("#swm").textContent="Bilgisayar seçilmedi";$("#swm").className="msg er";return}
     const r=await sendCmd(ids,"refresh");
@@ -1524,16 +1536,15 @@ function swScan(h){
     SWSCAN={ids:new Set(ids),snap:new Map(AGS.map(a=>[a.id,a.sw_updated])),t0:Date.now(),limit:240000};
     $("#swm").textContent=`${ids.length} bilgisayara tarama komutu gönderildi`;$("#swm").className="msg ok";poll()};
   if($("#swa"))$("#swa").onclick=()=>start(AGS.filter(a=>a.online).map(a=>a.id));
-  if($("#sws2"))$("#sws2").onclick=()=>start($$(".sws").filter(i=>i.checked).map(i=>i.dataset.id));
+  if($("#sws2"))$("#sws2").onclick=()=>start([...SWSEL]);
   let timer=null;
   const poll=()=>{clearInterval(timer);
     const tick=async()=>{
-      if(view!=="sw"||SWTAB!=="scan"||!$("#swrows")){clearInterval(timer);return}
+      if(view!=="sw"||SWTAB!=="scan"||!$("#swt")){clearInterval(timer);return}
       AGS=await fetch("/api/agents").then(r=>r.json()).catch(()=>AGS);
       const S=SWSCAN;if(!S)return;
       const ids=[...S.ids],done=ids.filter(id=>{const a=AGS.find(x=>x.id===id);return a&&a.sw_updated!==S.snap.get(id)}).length;
-      const keep=[...$$(".sws")].filter(i=>i.checked).map(i=>i.dataset.id);
-      $("#swrows").innerHTML=swScanRows();$$(".sws").forEach(i=>{if(keep.includes(i.dataset.id))i.checked=true});
+      swScanTable();
       $("#swbar").innerHTML=`<div class="sub2">${done}/${ids.length} bilgisayar tamamlandı</div><div class="vbar"><i style="width:${ids.length?Math.round(100*done/ids.length):0}%"></i></div>`;
       if(done>=ids.length||Date.now()-S.t0>S.limit){clearInterval(timer);if(done>=ids.length)loadAlN()}
     };tick();timer=setInterval(tick,5000)};
