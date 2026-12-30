@@ -1,6 +1,6 @@
 {
-  "version": "1.21.5",
-  "url": "https://github.com/yuunal/ny/releases/download/v1.21.5/NetworkYonetimi-Setup-1.21.5.exe",
-  "sha256": "6a1428d1cc9cb5468f856d5d8b543594195a446bb7d406becbc2e776a684060b",
-  "notes": "- Mobil/dar ekranlarda sol menü artık içeriği sıkıştırmıyor: varsayılan olarak gizli, üst çubuktaki ☰ düğmesiyle kayarak açılıyor, karartılmış arka plana veya bir menü öğesine tıklayınca otomatik kapanıyor. Masaüstü görünümü (sabit, her zaman açık sol menü) değişmedi."
+  "version": "1.21.6",
+  "url": "https://github.com/yuunal/ny/releases/download/v1.21.6/NetworkYonetimi-Setup-1.21.6.exe",
+  "sha256": "8e23733e11f5ac252e49ee17fe02217cbb8218cf1aba4264d66a2fc2f06aa46a",
+  "notes": "- Eski tek ve genel \"SLA süresi (saat)\" alanı kaldırıldı; yerine Ayarlar › BT Destek'te her öncelik (acil/yüksek/normal/düşük) için ayrı ayrı \"ilk yanıt\" ve \"çözüm\" hedef süresi (saat) tanımlanabiliyor. Varsayılanlar: acil 1/4 saat, yüksek 4/24 saat, normal 8/72 saat, düşük 24/168 saat; 0 yazılırsa o hedef kapanır.\n- Hedef aşılan açık talepler, talep listesinde ve panelinde kırmızı \"İlk yanıt gecikti\" / \"Çözüm süresi aşıldı\" rozetiyle hemen görünüyor; liste üstüne \"SLA aşıldı\" sayaç kartı eklendi (tıklanınca yalnızca gecikenleri gösterir).\n- Aynı aşım Uyarılar'a da düşüyor — dolayısıyla Ayarlar › Uyarılar'da e-posta/webhook (Teams/Slack) bildirimi açıksa oradan da bildirim gidiyor. İlk yanıt hedefi aşılan normal/düşük öncelikli talepler otomatik \"yüksek\"e yükseltilmeye devam ediyor.\n- Not: SLA saati takvim saati olarak işler (mesai saati/hafta sonu ayrımı yapmaz); hedefleri buna göre belirleyin."
 }
