@@ -101,8 +101,8 @@ aside#panel h4{margin:0 0 2px;font-size:15px}
 .x{float:right;cursor:pointer;color:var(--mut);font-size:18px;line-height:1;background:none;border:0}
 /* ayarlar */
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
-.tabs a{padding:7px 14px;color:var(--mut);cursor:pointer;border-radius:8px;text-decoration:none;white-space:nowrap;line-height:1.4;border:1px solid transparent}
-.tabs a:hover{color:var(--ink)}
+.tabs a{padding:7px 14px;color:var(--mut);cursor:pointer;border-radius:8px;text-decoration:none;white-space:nowrap;line-height:1.4;border:1px solid var(--line)}
+.tabs a:hover{color:var(--ink);border-color:var(--mut)}
 .tabs a.on{color:var(--teal2);background:var(--panel);border:1px solid var(--teal2);font-weight:600}
 .frm{display:grid;grid-template-columns:210px minmax(0,460px);gap:10px 14px;align-items:center;margin:8px 0}
 .frm label{color:var(--mut)}.frm .help{grid-column:2;color:var(--dim);font-size:11.5px;margin-top:-6px}
@@ -959,11 +959,12 @@ async function vSum(h){
   const tot=sevTot(r),open=tot[1]+tot[2]+tot[3]+tot[4];
   const cats=[["find","Ağ bulguları",r.sev.slice(1).reduce((a,b)=>a+b,0)],["svc","Hizmet riskleri",r.svc_sev.slice(1).reduce((a,b)=>a+b,0)],["comp","Uyumsuz kontroller",r.ctl_sev.slice(1).reduce((a,b)=>a+b,0)],["webpt","Web pentest",(V.findings||[]).filter(f=>f.proto==="web"&&f.status==="open").length],["fwpt","Güvenlik duvarı pentest",(V.findings||[]).filter(f=>f.proto==="firewall"&&f.status==="open").length],["wifi","Kablosuz",r.wifi_nets.filter(n=>n.rogue).length]];
   h.innerHTML=`<div class="rp-grid"><div class="rp-c" style="text-align:center"><small>Güvenlik puanı (100 = en iyi)</small>${svgGauge(r.score,r.grade)}</div>
-   <div class="rp-c"><small>Açık sorun (düşük ve üstü)</small><div class="rp-k">${open}</div><div class="rp-s">${[4,3,2,1].map(s=>`<span class="tag sv${s}">${tot[s]} ${SEVN[s]}</span>`).join(" ")}</div></div>
+   <div class="rp-c"><small>Açık sorun (düşük ve üstü)</small><div class="rp-k">${open}</div><div class="rp-s">${rptSevBadges(tot,true)}</div></div>
    <div class="rp-c"><small>Son 7 gün</small><div class="rp-k">${r.new7} <span style="font-size:15px;color:var(--green)">/ ${r.res7} çözüldü</span></div><div class="rp-s">yeni / çözülen bulgu</div></div></div>
    <div class="card" style="padding:12px"><h3 style="margin-top:0">Kategoriye göre hızlı bakış</h3><div class="vpick" id="sumcats">${cats.map(([k,t,n])=>`<label data-go="${k}" style="cursor:pointer;display:flex;justify-content:space-between"><span>${esc(t)}</span><b${n?' style="color:var(--amber)"':""}>${n}</b></label>`).join("")}</div></div>
    <p class="sub2">Tüm açık tarama kapsamına kısa bir bakış. Ayrıntı için ilgili sekmeye geçin veya <b>Rapor</b> sekmesindeki tam raporu açın.</p>`;
   h.querySelectorAll("[data-go]").forEach(x=>x.onclick=()=>{VT=x.dataset.go;drawVuln($("#content"))});
+  h.querySelectorAll(".tag[data-s]").forEach(sp=>sp.onclick=()=>{VF.sev=VF.sev===sp.dataset.s?"":sp.dataset.s;VT="find";drawVuln($("#content"))});
 }
 async function vWebPT(h){
   if(!PTCFG)await ptLoad();if(VT!=="webpt")return;
@@ -1027,7 +1028,14 @@ async function vDbPT(h){
 }
 /* ---------- Açık tarama: rapor, servisler, uyumluluk, zamanlama ---------- */
 const SEVC=["#8793a0","#6e90d9","#d9a441","#e5675d","#ff4fa3"],GRC={A:"#58b47c",B:"#2a8f86",C:"#d9a441",D:"#e39058",F:"#e5675d"};
-let RP=null,RDAYS=90,SVQ="",SVF="";
+let RP=null,RDAYS=90,RVIEW="day",SVQ="",SVF="";
+function aggTrend(tr,view){
+  if(view==="day"||tr.length<2)return tr;
+  const keyFn=view==="week"?d=>{const dt=new Date(d+"T00:00:00");const wd=(dt.getDay()+6)%7;dt.setDate(dt.getDate()-wd);return dt.toISOString().slice(0,10)}:d=>d.slice(0,7);
+  const buckets=new Map();
+  tr.forEach(s=>buckets.set(keyFn(s.d),s)); // tarihe göre artan sırada geldiği için her kovada en son anlık görüntü kalır
+  return [...buckets.entries()].map(([k,s])=>({...s,d:k}));
+}
 const RPT_CSS=`.rpt{font-size:13px;color:var(--ink)}.rpt h3{margin:0 0 10px;font-size:14px}.rpt h2{margin:22px 0 6px;font-size:16px}
 .rp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-bottom:12px}.rp-g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:12px;margin-bottom:12px}
 .rp-c{border:1px solid var(--line);border-radius:8px;padding:14px;background:var(--panel);break-inside:avoid}.rp-c small{color:var(--mut)}
@@ -1036,7 +1044,8 @@ const RPT_CSS=`.rpt{font-size:13px;color:var(--ink)}.rpt h3{margin:0 0 10px;font
 .rpt table{width:100%;border-collapse:collapse}.rpt th{text-align:left;font-size:11px;color:var(--mut);padding:5px 6px;border-bottom:1px solid var(--line);text-transform:uppercase}.rpt td{padding:6px;border-bottom:1px solid var(--line);vertical-align:top}
 .rp-path{border-left:3px solid var(--red);padding:6px 10px;margin:8px 0;background:var(--panel2);border-radius:0 6px 6px 0;break-inside:avoid}.rp-path ol{margin:4px 0 0 18px;padding:0;color:var(--mut)}
 .rp-lg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:6px}.rp-lg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}
-.rpt tr[data-ip]{cursor:pointer}`;
+.rpt tr[data-ip]{cursor:pointer}
+.tag.pick{cursor:pointer;user-select:none}.tag.pick:hover{filter:brightness(1.12)}.tag.pick.on{box-shadow:inset 0 0 0 2px currentColor}`;
 document.head.insertAdjacentHTML("beforeend",`<style>${RPT_CSS}</style>`);
 const RPT_EXPORT=`body{font-family:Segoe UI,Arial,sans-serif;margin:24px;background:#fff}.rpt{--ink:#1c232b;--mut:#56626f;--line:#d6dce2;--panel:#fff;--panel2:#f5f7f9;--red:#c8372d;--amber:#b57d12;--green:#2c8a52;--blue:#3d63c4;color:#1c232b}
 .tag{display:inline-block;padding:1px 7px;border-radius:9px;font-size:11px;background:#fbebdc;color:#b4560c}.tag.sv4{background:#f8dcec;color:#a3125f}.tag.sv3{background:#fbe1de;color:#b3261e}.tag.sv2{background:#fbeccb;color:#8a5d00}.tag.sv1{background:#e3ebfb;color:#2d52b3}.tag.sv0{background:#e6eaee;color:#56626f}.tag.g{background:#dcf2e5;color:#1f7a45}.tag.r{background:#fbe1de;color:#b3261e}
@@ -1050,20 +1059,23 @@ function svgGauge(score,grade){
 function svgStack(tr){
   if(!tr.length)return '<div class="empty">Henüz geçmiş kaydı yok. Her tarama sonunda ve saatte bir gün kaydı güncellenir.</div>';
   const W=760,H=210,L=34,B=26,T=8,n=tr.length,tot=tr.map(t=>[0,1,2,3,4].map(i=>(t.open[i]||0)+(t.svc[i]||0)+(t.ctl[i]||0)));
-  const mx=Math.max(4,...tot.map(a=>a[1]+a[2]+a[3]+a[4])),bw=Math.max(2,Math.min(22,(W-L)/n-2)),sx=i=>L+(n===1?(W-L)/2:i*((W-L-bw)/(n-1)))+0,sy=v=>T+(H-T-B)*(1-v/mx);
+  const mx=Math.max(4,...tot.map(a=>a[1]+a[2]+a[3]+a[4])),bw=Math.max(2,Math.min(22,(W-L)/n-2));
+  const xstep=n<=1?0:Math.min(56,(W-L-bw)/(n-1)),sx=i=>L+(n===1?(W-L)/2:i*xstep),sy=v=>T+(H-T-B)*(1-v/mx);
   let g="",bars="";
   for(let k=0;k<=4;k++){const v=Math.round(mx*k/4),y=sy(v);g+=`<line x1="${L}" x2="${W}" y1="${y}" y2="${y}" stroke="#8883"/><text x="${L-5}" y="${y+4}" text-anchor="end" font-size="10" fill="currentColor" opacity=".6">${v}</text>`}
   tr.forEach((t,i)=>{let acc=0;const x=sx(i);[1,2,3,4].forEach(s=>{const v=tot[i][s];if(!v)return;const y1=sy(acc+v),y0=sy(acc);bars+=`<rect x="${x}" y="${y1}" width="${bw}" height="${Math.max(.5,y0-y1)}" fill="${SEVC[s]}"><title>${t.d} · ${SEVN[s]}: ${v}</title></rect>`;acc+=v})});
-  const step=Math.max(1,Math.ceil(n/8));let lb="";tr.forEach((t,i)=>{if(i%step===0||i===n-1)lb+=`<text x="${sx(i)+bw/2}" y="${H-8}" text-anchor="${i===n-1&&n>8?"end":"middle"}" font-size="10" fill="currentColor" opacity=".6">${t.d.slice(5)}</text>`});
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Açık bulguların günlük eğilimi">${g}${bars}${lb}</svg><div class="rp-lg">${[4,3,2,1].map(s=>`<span><i style="background:${SEVC[s]}"></i>${SEVN[s]}</span>`).join("")}</div>`;
+  const lstep=Math.max(1,Math.ceil(n/8));let lb="";tr.forEach((t,i)=>{if(i%lstep===0||i===n-1)lb+=`<text x="${sx(i)+bw/2}" y="${H-8}" text-anchor="${i===n-1&&n>8?"end":"middle"}" font-size="10" fill="currentColor" opacity=".6">${trendLbl(t.d)}</text>`});
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Açık bulguların eğilimi">${g}${bars}${lb}</svg><div class="rp-lg">${[4,3,2,1].map(s=>`<span><i style="background:${SEVC[s]}"></i>${SEVN[s]}</span>`).join("")}</div>`;
 }
+function trendLbl(d){return d.length===7?d:d.slice(5)}
 function svgLine(tr,fn,color,max,suffix){
   if(tr.length<2)return "";
-  const W=760,H=120,L=34,B=22,T=8,n=tr.length,vals=tr.map(fn),mx=max||Math.max(1,...vals),sx=i=>L+i*((W-L-6)/(n-1)),sy=v=>T+(H-T-B)*(1-v/mx);
+  const W=760,H=120,L=34,B=22,T=8,n=tr.length,vals=tr.map(fn),mx=max||Math.max(1,...vals);
+  const xstep=Math.min(56,(W-L-6)/(n-1)),sx=i=>L+i*xstep,sy=v=>T+(H-T-B)*(1-v/mx);
   const pts=vals.map((v,i)=>`${sx(i)},${sy(v)}`).join(" ");
   const grid=[0,.5,1].map(k=>{const v=Math.round(mx*k),y=sy(v);return `<line x1="${L}" x2="${W}" y1="${y}" y2="${y}" stroke="#8883"/><text x="${L-5}" y="${y+4}" text-anchor="end" font-size="10" fill="currentColor" opacity=".6">${v}</text>`}).join("");
   const dots=vals.map((v,i)=>`<circle cx="${sx(i)}" cy="${sy(v)}" r="2.4" fill="${color}"><title>${tr[i].d}: ${v}${suffix||""}</title></circle>`).join("");
-  const step=Math.max(1,Math.ceil(n/8));let lb="";tr.forEach((t,i)=>{if(i%step===0||i===n-1)lb+=`<text x="${sx(i)}" y="${H-6}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".6">${t.d.slice(5)}</text>`});
+  const lstep=Math.max(1,Math.ceil(n/8));let lb="";tr.forEach((t,i)=>{if(i%lstep===0||i===n-1)lb+=`<text x="${sx(i)}" y="${H-6}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".6">${trendLbl(t.d)}</text>`});
   return `<svg viewBox="0 0 ${W} ${H}" width="100%">${grid}<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2"/>${dots}${lb}</svg>`;
 }
 function svgDonut(vals,cols,center){
@@ -1076,19 +1088,26 @@ function rbars(items,color,fmt){
   const mx=Math.max(1,...items.map(x=>x.n));
   return items.map(x=>`<div class="rb"><span title="${esc(x.k)}">${esc(x.k)}</span><i><b style="width:${Math.round(x.n*100/mx)}%;background:${x.c||color}"></b></i><em>${fmt?fmt(x):x.n}</em></div>`).join("")||'<div class="empty">Veri yok</div>';
 }
-function rptHTML(r){
-  const tot=sevTot(r),open=tot[1]+tot[2]+tot[3]+tot[4],tr=r.trend||[],last=tr[tr.length-1],prev=tr.length>1?tr[0]:null;
+function rptSevBadges(tot,interactive){
+  return [4,3,2,1].map(s=>{
+    const on=interactive&&VF.sev===String(s);
+    return `<span class="tag sv${s}${interactive?" pick":""}${on?" on":""}"${interactive?` data-s="${s}"`:""}>${tot[s]} ${SEVN[s]}</span>`;
+  }).join(" ");
+}
+function rptHTML(r,interactive){
+  const tot=sevTot(r),open=tot[1]+tot[2]+tot[3]+tot[4],tr=aggTrend(r.trend||[],interactive?RVIEW:"day"),prev=tr.length>1?tr[0]:null;
   const delta=prev?r.risk-prev.risk:0,dTxt=prev?(delta===0?"değişmedi":(delta<0?`▼ ${-delta} puan iyileşti`:`▲ ${delta} puan kötüleşti`))+` (${prev.d} → bugün)`:"";
   const stdc=r.std.find(x=>x.name==="CIS v8")||{pct:0};
   const kp=(t,v,s,c)=>`<div class="rp-c"><small>${t}</small><div class="rp-k"${c?` style="color:${c}"`:""}>${v}</div><div class="rp-s">${s||""}</div></div>`;
+  const rv=interactive?RVIEW:"day",vlbl={day:"Günlük",week:"Haftalık",month:"Aylık"}[rv],vunit={day:"gün",week:"hafta",month:"ay"}[rv];
   const hostRow=h=>`<tr data-ip="${esc(h.ip)}" data-name="${esc(h.name)}"><td>${esc(h.name||h.ip)}<br><small style="color:var(--mut)">${esc(h.ip)}${h.agent?" · ajan":""}</small></td><td><div class="rb" style="grid-template-columns:1fr 34px;margin:0"><i><b style="width:${h.risk}%;background:${h.risk>=60?SEVC[3]:h.risk>=30?SEVC[2]:SEVC[1]}"></b></i><em>${h.risk}</em></div></td><td>${[4,3,2,1].map(s=>h.sev[s]?`<span class="tag sv${s}">${h.sev[s]}</span> `:"").join("")}</td><td>${esc(h.top||"")}</td></tr>`;
   return `<div class="rpt"><style>${RPT_CSS}</style>
   <div style="margin-bottom:10px"><h2 style="margin-top:0;font-size:18px">Açık Tarama ve Uyumluluk Raporu</h2><small style="color:var(--mut)">Oluşturma: ${esc(fmtT(r.at))} · ${r.hosts} cihaz, ${r.agents} ajanlı bilgisayar (${r.hard_agents} tanesinde sertleştirme verisi), ${r.svc_n} hizmet incelendi</small></div>
   <div class="rp-grid"><div class="rp-c" style="text-align:center"><small>Güvenlik puanı (100 = en iyi)</small>${svgGauge(r.score,r.grade)}<div class="rp-s">${dTxt}</div></div>
-   <div class="rp-c"><small>Açık sorun (düşük ve üstü)</small><div class="rp-k">${open}</div><div class="rp-s">${[4,3,2,1].map(s=>`<span class="tag sv${s}">${tot[s]} ${SEVN[s]}</span>`).join(" ")}</div><div class="rp-s" style="margin-top:8px">ağ bulgusu ${r.sev.slice(1).reduce((a,b)=>a+b,0)} · hizmet riski ${r.svc_sev.slice(1).reduce((a,b)=>a+b,0)} · uyumsuz kontrol ${r.ctl_sev.slice(1).reduce((a,b)=>a+b,0)}</div></div>
+   <div class="rp-c"><small>Açık sorun (düşük ve üstü)${interactive?' <span style="font-weight:400">(tıklayınca Bulgular\'a süzülür)</span>':""}</small><div class="rp-k">${open}</div><div class="rp-s">${rptSevBadges(tot,interactive)}</div><div class="rp-s" style="margin-top:8px">ağ bulgusu ${r.sev.slice(1).reduce((a,b)=>a+b,0)} · hizmet riski ${r.svc_sev.slice(1).reduce((a,b)=>a+b,0)} · uyumsuz kontrol ${r.ctl_sev.slice(1).reduce((a,b)=>a+b,0)}</div></div>
    <div class="rp-c"><small>Son 7 gün (orta ve üstü)</small><div class="rp-k">${r.new7} <span style="font-size:15px;color:var(--green)">/ ${r.res7} çözüldü</span></div><div class="rp-s">yeni / çözülen · 30 günde ${r.new30} yeni, ${r.res30} çözüldü</div><div class="rp-s" style="margin-top:8px">kabul edilen risk: ${r.accepted}</div></div>
    <div class="rp-c"><small>Uyumluluk (CIS v8 eşlemesi)</small><div class="rp-k" style="color:${stdc.pct>=80?"var(--green)":stdc.pct>=60?"var(--amber)":"var(--red)"}">%${stdc.pct}</div><div class="rp-s">${r.std.map(x=>`${esc(x.name)} %${x.pct}`).join(" · ")}</div></div></div>
-  <div class="rp-c" style="margin-bottom:12px"><h3>Günlük eğilim: açık sorunlar (${tr.length} gün)</h3>${svgStack(tr)}<h3 style="margin-top:14px">Risk puanı eğilimi (düşük = iyi)</h3>${svgLine(tr,t=>t.risk,"#e5675d",100)||'<div class="rp-s">Eğilim için en az 2 günlük kayıt gerekir.</div>'}</div>
+  <div class="rp-c" style="margin-bottom:12px"><h3>${vlbl} eğilim: açık sorunlar (${tr.length} ${vunit})</h3>${svgStack(tr)}<h3 style="margin-top:14px">Risk puanı eğilimi (düşük = iyi)</h3>${svgLine(tr,t=>t.risk,"#e5675d",100)||'<div class="rp-s">Eğilim için en az 2 kayıt gerekir.</div>'}</div>
   <div class="rp-g2"><div class="rp-c"><h3>Önem dağılımı</h3><div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">${svgDonut([tot[4],tot[3],tot[2],tot[1]],[SEVC[4],SEVC[3],SEVC[2],SEVC[1]],"sorun")}<div style="flex:1;min-width:150px">${rbars([4,3,2,1].map(s=>({k:SEVN[s],n:tot[s],c:SEVC[s]})))}</div></div></div>
    <div class="rp-c"><h3>Standartlara uyum</h3>${rbars(r.std.map(x=>({k:x.name,n:x.pct,c:x.pct>=80?"#58b47c":x.pct>=60?"#d9a441":"#e5675d"})),"#58b47c",x=>"%"+x.n)}<div class="rp-s">Uyumlu / uyumsuz kontrol: ${r.std.map(x=>`${esc(x.name)} ${x.ok}/${x.fail}`).join(" · ")}. Eşleme başlık düzeyindedir; resmi benchmark sertifikasyonu değildir.</div></div></div>
   <div class="rp-g2"><div class="rp-c"><h3>Kategoriye göre</h3>${rbars(r.cats.slice(0,9).map(x=>({k:x.k,n:x.n})),"#6e90d9")}</div>
@@ -1107,15 +1126,20 @@ function rptHTML(r){
 async function vReport(h){
   const exp=(k)=>`/api/vuln/report.csv?kind=${k}`;
   h.innerHTML=`<div class="card" style="padding:10px 14px;margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>Rapor</b>
-   <label>Eğilim <select id="rdays">${[[30,"Son 30 gün"],[90,"Son 90 gün"],[365,"Son 1 yıl"]].map(([d,t])=>`<option value="${d}"${RDAYS===d?" selected":""}>${t}</option>`).join("")}</select></label><span style="flex:1"></span>
+   <label>Eğilim <select id="rdays">${[[30,"Son 30 gün"],[90,"Son 90 gün"],[365,"Son 1 yıl"]].map(([d,t])=>`<option value="${d}"${RDAYS===d?" selected":""}>${t}</option>`).join("")}</select></label>
+   <label>Görünüm <select id="rview">${[["day","Günlük"],["week","Haftalık"],["month","Aylık"]].map(([k,t])=>`<option value="${k}"${RVIEW===k?" selected":""}>${t}</option>`).join("")}</select></label><span style="flex:1"></span>
    <button class="btn" id="rHtml">HTML indir</button><button class="btn" id="rPrint">Yazdır / PDF</button><button class="btn" id="rJson">JSON</button>
    <select id="rCsv"><option value="">CSV indir…</option><option value="hosts">Bilgisayarlar ve risk</option><option value="controls">Uyumluluk kontrolleri</option><option value="services">Hizmet riskleri</option><option value="wifi">Kablosuz bağlantılar</option><option value="history">Günlük geçmiş</option><option value="findings">Ağ bulguları</option></select></div><div id="rptDoc"><div class="empty">rapor hazırlanıyor…</div></div>`;
   $("#rdays").onchange=e=>{RDAYS=+e.target.value;vReport(h)};
+  $("#rview").onchange=e=>{RVIEW=e.target.value;vReport(h)};
   $("#rCsv").onchange=e=>{const k=e.target.value;if(!k)return;location.href=k==="findings"?"/api/vuln/export":exp(k);e.target.value=""};
   $("#rJson").onclick=()=>{location.href=`/api/vuln/report?days=${RDAYS}&dl=1`};
   const r=await fetch("/api/vuln/report?days="+RDAYS).then(r=>r.json()).catch(()=>null);if(!r||VT!=="report")return;RP=r;
-  $("#rptDoc").innerHTML=rptHTML(r);
-  $("#rptDoc").onclick=e=>{const tr=e.target.closest("tr[data-ip]");if(tr)hostOpen(tr.dataset.ip,tr.dataset.name)};
+  $("#rptDoc").innerHTML=rptHTML(r,true);
+  $("#rptDoc").onclick=e=>{
+    const tr=e.target.closest("tr[data-ip]");if(tr){hostOpen(tr.dataset.ip,tr.dataset.name);return}
+    const sp=e.target.closest(".tag[data-s]");if(sp){VF.sev=VF.sev===sp.dataset.s?"":sp.dataset.s;VT="find";drawVuln($("#content"))}
+  };
   const doc=()=>`<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Açık Tarama Raporu ${today()}</title><style>${RPT_EXPORT}</style></head><body>${rptHTML(RP)}</body></html>`;
   $("#rHtml").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([doc()],{type:"text/html;charset=utf-8"}));a.download="acik-tarama-raporu-"+today()+".html";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
   $("#rPrint").onclick=()=>{const f=document.createElement("iframe");f.style.cssText="position:fixed;right:0;bottom:0;width:0;height:0;border:0";document.body.appendChild(f);f.srcdoc=doc();f.onload=()=>{f.contentWindow.focus();f.contentWindow.print();setTimeout(()=>f.remove(),60000)}};
@@ -1535,7 +1559,7 @@ async function drawAgents(c){
   const list=AGS.filter(a=>AGQF==="online"?a.online:AGQF==="offline"?!a.online:AGQF==="old"?(a.inv.agent_version&&verLess(a.inv.agent_version,lat)):true);
   c.innerHTML=head("Ajanlar",`${AGS.length} bilgisayar · ${on} çevrimiçi`,`<button class="btn" id="aIn">Kurulum bilgisi</button> <button class="btn" id="aRf">Yenile</button>`+helpBtn("agents"))+
    `<div class="svc" id="agq" style="grid-template-columns:repeat(4,1fr)">${[["","Toplam ajan",AGS.length,""],["online","Çevrimiçi",on,"s1"],["offline","Çevrimdışı",AGS.length-on,"s3"],["old","Eski sürüm",old,"s2"]].map(([k,t,n,cls])=>`<div class="c ${cls}${AGQF===k?" on":""}" data-q="${k}"><b>${n}</b><small>${t}</small></div>`).join("")}</div>
-   <div class="card" style="padding:0;overflow:auto"><table class="tb"><thead><tr><th><input type="checkbox" id="aAll"></th><th>Bilgisayar</th><th>IP</th><th>İşletim sistemi</th><th>Kullanıcı</th><th>Yazılım</th><th>Son görülme</th><th>Sürüm</th></tr></thead><tbody>${list.length?list.map(a=>`<tr data-id="${a.id}"><td><input type="checkbox" class="as" data-id="${a.id}" ${ASEL.has(a.id)?"checked":""}></td><td style="cursor:pointer" class="an"><span class="dot ${a.online?"":"off"}"></span>${esc(agName(a))}</td><td>${esc(a.inv.ip||a.remote_ip)}</td><td>${esc(a.inv.os||"—")}</td><td>${esc(a.inv.user||"—")}</td><td>${a.sw_count}</td><td>${esc(fmtT(a.last_seen))}</td><td>${esc(a.inv.agent_version||"")}</td></tr>`).join(""):`<tr><td colspan="8" class="empty">${AGS.length?"Süzgeçle eşleşen ajan yok":'Henüz ajan yok. "Kurulum bilgisi" düğmesinden kurulum komutunu alın.'}</td></tr>`}</tbody></table></div>
+   <div class="card" style="padding:0"><div id="agt"></div></div>
    <div class="card" id="aupd"></div>
    <div class="card"><h3>Seçilenlere işlem</h3><div class="msg" id="sel" style="margin:0 0 8px">0 bilgisayar seçili</div>
    <div class="frm"><label>Kurulum dosyası (http/https/UNC)</label><input id="iu" placeholder="https://… veya \\\\sunucu\\paylasim\\x.msi"><label>SHA-256 (zorunlu)</label><input id="ih" placeholder="64 karakter"><label>Tür</label><select id="ik"><option value="msi">MSI</option><option value="exe">EXE</option></select><label>Bağımsız değişken</label><input id="ia" placeholder="EXE için sessiz kurulum anahtarı, ör. /S"></div>
@@ -1543,9 +1567,16 @@ async function drawAgents(c){
    <div class="card"><h3>Komut geçmişi</h3><div id="ch"></div></div>`;
   $$("#agq .c").forEach(el=>el.onclick=()=>{AGQF=AGQF===el.dataset.q?null:el.dataset.q;drawAgents(c)});
   const upd=()=>{$("#sel").textContent=ASEL.size+" bilgisayar seçili"};upd();
-  $("#aAll").onchange=e=>{ASEL=new Set(e.target.checked?list.map(a=>a.id):[]);$$(".as").forEach(i=>i.checked=e.target.checked);upd()};
-  $$(".as").forEach(i=>i.onchange=()=>{i.checked?ASEL.add(i.dataset.id):ASEL.delete(i.dataset.id);upd()});
-  $$(".an").forEach(td=>td.onclick=()=>agPanel(AGS.find(a=>a.id===td.parentNode.dataset.id)));
+  [...ASEL].forEach(id=>{if(!AGS.find(a=>a.id===id))ASEL.delete(id)});
+  gridTable($("#agt"),"agt",[
+    {k:"host",t:"Bilgisayar",val:a=>agName(a),cell:a=>`<span class="dot ${a.online?"":"off"}"></span>${esc(agName(a))}`},
+    {k:"ip",t:"IP",val:a=>a.inv.ip||a.remote_ip||"",sortv:a=>ipKey(a.inv.ip||a.remote_ip||"")},
+    {k:"os",t:"İşletim sistemi",type:"sel",val:a=>a.inv.os||"—"},
+    {k:"user",t:"Kullanıcı",val:a=>a.inv.user||"—"},
+    {k:"sw",t:"Yazılım",type:"num",val:a=>a.sw_count||0},
+    {k:"seen",t:"Son görülme",val:a=>fmtT(a.last_seen),sortv:a=>a.last_seen||""},
+    {k:"ver",t:"Sürüm",type:"sel",val:a=>a.inv.agent_version||"—"}
+  ],list,{sort:"host",dir:1,empty:AGS.length?"Süzgeçle eşleşen ajan yok":'Henüz ajan yok. "Kurulum bilgisi" düğmesinden kurulum komutunu alın.',count:l=>l.length+" bilgisayar",sel:ASEL,idf:a=>a.id,onSel:upd,onRow:a=>agPanel(a)});
   $("#aRf").onclick=()=>drawAgents(c);$("#aIn").onclick=agInfo;
   const run=async(t,p)=>{if(!ASEL.size){$("#cm").textContent="Önce bilgisayar seçin";$("#cm").className="msg er";return}
     const r=await sendCmd([...ASEL],t,p);$("#cm").textContent=r.ok?`${r.n} bilgisayara komut gönderildi`:r.e;$("#cm").className="msg "+(r.ok?"ok":"er");if(r.ok)cmdHist()};

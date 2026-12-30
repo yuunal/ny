@@ -41,6 +41,13 @@ Kaldırma: `NetworkYonetimiAjan.exe /uninstall /S`. Elle deneme: `/CONSOLE` (hiz
 - Ajan verisi: `%ProgramData%\NetworkYonetimiAjan` (agent.json, agent.log).
 
 
+## 1.18.7 (Açık Tarama rapor grafiği, Ajanlar'da sütun süzme, tüm sekmelerde kutu çerçeve)
+- **Rapor eğilim grafiği düzeltildi:** az sayıda günlük kayıt olduğunda çubuklar artık ekranın kenarlarına yapışmak yerine doğal bir aralıkla soldan başlıyor.
+- **Günlük/Haftalık/Aylık görünüm** eklendi: uzun aralıklarda (ör. Son 1 yıl) grafik haftalık veya aylık olarak toplulaştırılıp okunabilir hale getirilebiliyor. (Saatlik görünüm eklenmedi — sunucu zaten günde yalnızca bir anlık görüntü tutuyor.)
+- **"Açık sorun" kutusundaki önem rozetleri** (kritik/yüksek/orta/düşük) artık tıklanabilir: tıklayınca Bulgular sekmesine o önemle süzülmüş geçiliyor, tekrar tıklayınca süzgeç kalkıyor. Hem Özet hem Rapor sekmesinde.
+- **Ajanlar sayfasına sütun bazlı süzme** eklendi (Bilgisayar, IP, İşletim sistemi, Kullanıcı, Yazılım, Son görülme, Sürüm) — üstteki özet kutuları korunarak.
+- **Tüm sekmeler artık her zaman ince bir çerçeveyle kutu gibi görünüyor** (önceden yalnızca etkin sekme çerçeveliydi).
+
 ## 1.18.6 (Wiki yeniden tasarımı ve içerik güncellemesi)
 - **Kenar çubuğu:** her sayfanın yanında küçük bir simge, etkin sayfa sol kenarda teal çizgiyle vurgulanıyor; kategoriler küçük başlıklarla ayrılıyor.
 - **İçerikteki "sayfasına git" butonları** artık kendi satırında, düzenli bir düğme olarak görünüyor — hem ana Wiki sayfasında hem ekranların sağ üstündeki "?" popup'ında.
