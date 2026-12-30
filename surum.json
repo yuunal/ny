@@ -1,6 +1,6 @@
 {
-  "version": "1.21.2",
-  "url": "https://github.com/yuunal/ny/releases/download/v1.21.2/NetworkYonetimi-Setup-1.21.2.exe",
-  "sha256": "9d5de214ea0a1269a01c0fdea36f183354792a1ee18407cc99cac8353f69dc6b",
-  "notes": "- Düzeltme: gelen e-postanın \"Kimden\" başlığındaki gösterim adı eski e-posta istemcilerinin sıkça kullandığı bir karakter setiyle (ör. `iso-8859-9`/Türkçe) kodlanmışsa, Go'nun varsayılan ayrıştırıcısı bunu tanımayıp hata veriyor ve e-posta adresi boş kaldığı için talep **sessizce** oluşturulmuyordu (IMAP bağlantısı ve arama tamamen başarılı görünse de). Artık `iso-8859-9`, `windows-1254` dahil geniş bir karakter seti listesi destekleniyor; tanınmayan bir set olsa bile hataya düşülmeyip veri olduğu gibi işleniyor.\n- BT Destek ana sayfasına (yöneticiler için) doğrudan \"Kontrol et\" düğmesi eklendi; Ayarlar > BT Destek'e gitmeden posta kutusu elle kontrol edilebiliyor."
+  "version": "1.21.3",
+  "url": "https://github.com/yuunal/ny/releases/download/v1.21.3/NetworkYonetimi-Setup-1.21.3.exe",
+  "sha256": "a37917ffeaf7920b7c2eb3298651aeec5364d04f140f76c69bc3c4fb91bbcf83",
+  "notes": "- Düzeltme: gelen e-postanın gövdesi (iç metni) de \"Kimden\" başlığıyla aynı karakter seti sorunundan etkileniyordu — ör. ISO-8859-9 kodlu bir gövde \"Yusuf �nal\" gibi bozuk görünüyordu. Gövde de artık başlıktaki gibi ilan edilen karakter setinden (charset) UTF-8'e çevriliyor.\n- Talep paneli (ve listesi) e-posta istemcisine benzer, daha düzenli bir görünüme kavuşturuldu: gönderen için renkli baş harf rozeti, listede konunun altında kısa önizleme metni, öncelik için renkli nokta, panelde durum/öncelik/kategori/teknisyen/demirbaş alanları kompakt bir araç çubuğunda, ileti geçmişi gelen/giden/iç not olarak görsel olarak ayrıştırılmış balonlarda, yanıt kutusu ayrı bir \"yazma alanı\" olarak gösteriliyor. Panel de daha geniş açılıyor."
 }
