@@ -180,11 +180,22 @@ th.sc,td.sc{width:28px;text-align:center}.nw td{white-space:nowrap}.tnode{border
 .op{color:var(--red)}
 .empty{color:var(--mut);padding:50px 10px;text-align:center}
 svg.ch text{fill:#8a919b;font-size:10.5px}
-@media(max-width:800px){nav.side{width:150px}#content{padding:14px}.grid2,.grid4{grid-template-columns:1fr 1fr}.chips .chip:nth-child(1){display:none}aside#panel.open{position:absolute;right:0;top:0;bottom:0;z-index:5}.frm{grid-template-columns:1fr}.frm .help{grid-column:1}}
+.navTog{display:none}
+@media(max-width:800px){
+  #content{padding:14px}.grid2,.grid4{grid-template-columns:1fr 1fr}.chips .chip:nth-child(1){display:none}
+  aside#panel.open{position:absolute;right:0;top:0;bottom:0;z-index:5}.frm{grid-template-columns:1fr}.frm .help{grid-column:1}
+  .navTog{display:inline-flex;align-items:center;justify-content:center}
+  .wrap{position:relative}
+  nav.side{position:absolute;left:0;top:0;bottom:0;width:240px;max-width:82vw;z-index:21;transform:translateX(-100%);transition:transform .2s ease;box-shadow:2px 0 18px rgba(0,0,0,.4)}
+  body.nav-open nav.side{transform:translateX(0)}
+  #navBd{display:none;position:absolute;inset:0;background:rgba(0,0,0,.45);z-index:20}
+  body.nav-open #navBd{display:block}
+}
 @media print{header,nav.side{display:none}}
 </style></head>
 <body>
 <header>
+  <button class="btn navTog" id="navTog" title="Menü" aria-label="Menü">☰</button>
   <div class="brand"><svg class="lg" viewBox="0 0 64 28" aria-label="NY"><path d="M3 26V2h6.2l9.6 15V2H25v24h-6.2L9.2 11v15z" fill="#fff" class="ln"/><path d="M27 2h6.6l5.4 9.4L44.4 2H51l-9.2 15.4V26h-6V17.4z" fill="#3aa7a0"/></svg><i class="vl"></i><span>Network Yönetimi</span></div>
   <div class="chips">
     <div class="chip" id="cSrv"><i></i>Sunucu · Çevrim içi</div>
@@ -196,6 +207,7 @@ svg.ch text{fill:#8a919b;font-size:10.5px}
 <div id="licBanner" style="display:none"></div>
 <div class="wrap">
 <nav class="side" id="nav"></nav>
+<div id="navBd"></div>
 <main><div id="content"></div><aside id="panel"></aside></main>
 </div>
 <script src="/assets/vis-network.min.js"></script>
@@ -242,9 +254,10 @@ const canHD=()=>ME.role==="admin"||ME.role==="teknisyen"; // BT Destek: yanıt/d
 /* ---------- iskelet ---------- */
 function drawNav(){
   $("#nav").innerHTML=NAV.map(n=>n.length===1?`<h6>${n[0]}</h6>`:((n[2]==="settings"||n[2]==="agents"||n[2]==="patches")&&!admin()?"":`<a data-v="${n[2]}" class="${view===n[2]?"on":""}">${ICON[n[1]]}${n[0]}${n[2]==="alerts"&&ALN?`<span class="bd">${ALN}</span>`:""}${n[2]==="list"&&DEV.some(d=>d.new)?`<span class="bd">${DEV.filter(d=>d.new).length}</span>`:""}</a>`)).join("");
-  $$("#nav a").forEach(a=>a.onclick=()=>setView(a.dataset.v));
+  $$("#nav a").forEach(a=>a.onclick=()=>{setView(a.dataset.v);closeNav()});
 }
 function setView(v){view=v;closePanel();location.hash=v;drawNav();render()}
+function closeNav(){document.body.classList.remove("nav-open")}
 async function loadAll(){
   const [s,t,ags]=await Promise.all([fetch("/api/state").then(r=>r.json()),fetch("/api/traffic?minutes="+WIN).then(r=>r.json()),fetch("/api/agents").then(r=>r.ok?r.json():[]).catch(()=>[])]);
   DEV=s.devices;META=s.meta;TRAF=t;AGS=ags;
@@ -3017,6 +3030,8 @@ async function init(){
   setTh(document.documentElement.dataset.theme||"dark");
   $("#thm").onclick=()=>{setTh(document.documentElement.dataset.theme==="light"?"dark":"light");render()};
   $("#logout").onclick=async()=>{await J("POST","/logout");location.href="/login"};
+  $("#navTog").onclick=()=>document.body.classList.toggle("nav-open");
+  $("#navBd").onclick=closeNav;
   const v=location.hash.slice(1);if(["dash","map","list","traffic","settings","sw","agents","schema","vpn","ports","alerts","ad","sess","assets","phish","patches","wiki","hd"].includes(v))view=v;
   try{PCAT=await fetch("/api/ports/catalog").then(r=>r.json());Object.entries(PCAT.ports).forEach(([p,i])=>{PORTN[p]=i.n;if(i.r)PORTR[p]=[i.r,i.t||""]})}catch(e){}
   await loadAll();loadAlN();drawNav();render();poll();

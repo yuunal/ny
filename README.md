@@ -41,6 +41,9 @@ Kaldırma: `NetworkYonetimiAjan.exe /uninstall /S`. Elle deneme: `/CONSOLE` (hiz
 - Ajan verisi: `%ProgramData%\NetworkYonetimiAjan` (agent.json, agent.log).
 
 
+## 1.21.5 (Mobil: sol menü gizlenebilir)
+- Mobil/dar ekranlarda sol menü artık içeriği sıkıştırmıyor: varsayılan olarak gizli, üst çubuktaki ☰ düğmesiyle kayarak açılıyor, karartılmış arka plana veya bir menü öğesine tıklayınca otomatik kapanıyor. Masaüstü görünümü (sabit, her zaman açık sol menü) değişmedi.
+
 ## 1.21.4 (BT Destek: talepleri pasife alma)
 - Hatalı/geçersiz gönderilen talepler artık yönetici tarafından "Pasife al" ile listeden kaldırılabiliyor (silinmiyor, yalnızca ana listede görünmüyor). Yöneticiler "Pasifler" düğmesiyle pasife alınmış talepleri ayrıca görüntüleyip gerekirse "Aktif et" ile geri alabilir. Bu işlem hem talep listesindeki satırdan hem de talep panelinden yapılabilir; yalnızca yöneticilere açıktır.
 
