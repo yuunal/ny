@@ -2573,7 +2573,7 @@ async function setHD(T){
   <div id="hd_oauthwrap" style="grid-column:1/3"><div class="frm"><label>Kiracı (tenant) kimliği</label><input id="hd_tid" value="${esc(c.oauth_tenant_id||"")}" placeholder="Azure AD kiracı GUID'i veya alan adı">
   <label>İstemci (client) kimliği</label><input id="hd_cid" value="${esc(c.oauth_client_id||"")}" placeholder="Uygulama kaydı GUID'i">
   <label>İstemci parolası</label><input id="hd_csec" type="password" autocomplete="new-password" placeholder="${r.has_oauth_secret?"kayıtlı (değiştirmek için yazın)":""}"></div>
-  <p class="hint">Azure AD'de Exchange Online "IMAP.AccessAsApp" uygulama izni (admin onaylı) ve bu kutuyu kapsayan bir Application Access Policy gerekir.</p></div>
+  <p class="hint">Azure AD'de Exchange Online "IMAP.AccessAsApp" uygulama izni (admin onaylı) ve Exchange Online PowerShell'de New-ServicePrincipal + Add-MailboxPermission ile bu kutuya özel yetkilendirme gerekir.</p></div>
   <label>Kontrol aralığı (dk)</label><input type="number" id="hd_m" value="${c.poll_minutes||5}"></div></div>
   <div class="card"><h3>SLA (yanıt süresi)</h3><p class="hint">Bir talebe bu süre içinde yanıt verilmezse Uyarılar'a düşer ve önceliği (normal/düşük ise) otomatik "yüksek"e yükseltilir. 0: kapalı.</p><div class="frm"><label>SLA süresi (saat)</label><input type="number" id="hd_sla" value="${c.sla_hours||0}"></div></div>
   <div class="card"><h3>Giden e-posta</h3><p class="hint">Bildirimler Ayarlar › Uyarılar'da tanımlı SMTP sunucusu üzerinden gönderilir; burada yalnızca görünen gönderen bilgisi değişir.</p>

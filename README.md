@@ -41,8 +41,12 @@ Kaldırma: `NetworkYonetimiAjan.exe /uninstall /S`. Elle deneme: `/CONSOLE` (hiz
 - Ajan verisi: `%ProgramData%\NetworkYonetimiAjan` (agent.json, agent.log).
 
 
+## 1.21.1 (OAuth2 IMAP: zaman aşımı düzeltmesi)
+- Düzeltme: OAuth2 kimlik doğrulamasında Azure AD'den token alma isteği, IMAP bağlantısı açılırken konan tek seferlik zaman aşımı (deadline) bütçesini tüketip "giriş başarısız: ... i/o timeout" hatasına yol açabiliyordu (ağ/güvenlik duvarı sorunu değildi). Artık her IMAP komutundan (ve XOAUTH2 kimlik doğrulamasından) önce zaman aşımı tazeleniyor.
+- Ayarlar > BT Destek'teki OAuth2 açıklama metni, gerçek yetkilendirme yöntemini (Exchange Online PowerShell'de `New-ServicePrincipal` + `Add-MailboxPermission` ile kutuya özel erişim) doğru şekilde yansıtacak şekilde düzeltildi — önceki sürümde yanlışlıkla "Application Access Policy" yazıyordu.
+
 ## 1.21.0 (BT Destek: IMAP için OAuth2/XOAUTH2 desteği)
-- Microsoft 365/Exchange Online, Basic Authentication (kullanıcı adı/parola) ile IMAP girişini kapatabiliyor ("NO Basic authentication is disabled" hatası). Bu durumda Ayarlar > BT Destek'te "Kimlik doğrulama" alanından "OAuth2 (Azure AD uygulaması)" seçilip, bir Azure AD uygulama kaydının kiracı (tenant) kimliği, istemci (client) kimliği ve istemci parolası (client secret) girilebiliyor. Uygulamaya Exchange Online'da "IMAP.AccessAsApp" izni (admin onaylı) verilip bir Application Access Policy ile ilgili kutuya kapsanması gerekiyor.
+- Microsoft 365/Exchange Online, Basic Authentication (kullanıcı adı/parola) ile IMAP girişini kapatabiliyor ("NO Basic authentication is disabled" hatası). Bu durumda Ayarlar > BT Destek'te "Kimlik doğrulama" alanından "OAuth2 (Azure AD uygulaması)" seçilip, bir Azure AD uygulama kaydının kiracı (tenant) kimliği, istemci (client) kimliği ve istemci parolası (client secret) girilebiliyor. Uygulamaya Exchange Online'da "IMAP.AccessAsApp" izni (admin onaylı) verilip Exchange Online PowerShell'de bir servis sorumlusu (`New-ServicePrincipal`) kaydedilip yalnızca ilgili kutuya `Add-MailboxPermission` ile erişim verilmesi gerekiyor.
 - Sunucu, client-credentials akışıyla Azure AD'den erişim anahtarı alıp IMAP'a `AUTHENTICATE XOAUTH2` (RFC 4954) ile giriş yapıyor; istemci parolası diğer sırlar gibi şifreli olarak saklanıyor (ekrana geri gelmez).
 - "Bağlantıyı test et" ve otomatik e-posta kontrolü her iki kimlik doğrulama türünü de destekliyor.
 

@@ -223,9 +223,21 @@ func imapQuote(s string) string {
 }
 
 type imapClient struct {
-	conn net.Conn
-	r    *bufio.Reader
-	n    int
+	conn    net.Conn
+	r       *bufio.Reader
+	n       int
+	timeout time.Duration // her komuttan önce bağlantı zaman aşımını tazelemek için (ör. OAuth2 token isteği soket bütçesini tüketmesin diye)
+}
+
+// refreshDeadline: bir sonraki okuma/yazma için zaman aşımını şimdiden itibaren yeniden başlatır.
+// OAuth2 akışında IMAP komutundan önce ayrı bir HTTP isteği (token alma) devreye girdiği için,
+// bağlantı açılışında konan tek seferlik deadline'a güvenmek "giriş başarısız: i/o timeout" hatasına yol açabilir.
+func (c *imapClient) refreshDeadline() {
+	d := c.timeout
+	if d <= 0 {
+		d = 30 * time.Second
+	}
+	c.conn.SetDeadline(time.Now().Add(d))
 }
 
 func imapDial(host string, port int, useTLS bool, timeout time.Duration) (*imapClient, error) {
@@ -242,7 +254,7 @@ func imapDial(host string, port int, useTLS bool, timeout time.Duration) (*imapC
 		return nil, err
 	}
 	conn.SetDeadline(time.Now().Add(timeout))
-	c := &imapClient{conn: conn, r: bufio.NewReader(conn)}
+	c := &imapClient{conn: conn, r: bufio.NewReader(conn), timeout: timeout}
 	if _, err := imapReadLine(c.r); err != nil { // sunucu karşılama satırı
 		conn.Close()
 		return nil, err
@@ -251,6 +263,7 @@ func imapDial(host string, port int, useTLS bool, timeout time.Duration) (*imapC
 }
 
 func (c *imapClient) cmd(format string, args ...any) ([]imapLine, error) {
+	c.refreshDeadline()
 	c.n++
 	tag := fmt.Sprintf("A%03d", c.n)
 	line := tag + " " + fmt.Sprintf(format, args...) + "\r\n"
@@ -283,6 +296,7 @@ func (c *imapClient) close() {
 // Sunucu hatada "+" ile base64 hata detayı döndürür; istemci RFC gereği boş satırla yanıtlar,
 // ardından etiketli (tagged) NO yanıtı gelir.
 func (c *imapClient) authXOAuth2(user, token string) error {
+	c.refreshDeadline()
 	c.n++
 	tag := fmt.Sprintf("A%03d", c.n)
 	payload := fmt.Sprintf("user=%s\x01auth=Bearer %s\x01\x01", user, token)
