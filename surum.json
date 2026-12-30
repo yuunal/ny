@@ -1,6 +1,6 @@
 {
-  "version": "1.21.6",
-  "url": "https://github.com/yuunal/ny/releases/download/v1.21.6/NetworkYonetimi-Setup-1.21.6.exe",
-  "sha256": "8e23733e11f5ac252e49ee17fe02217cbb8218cf1aba4264d66a2fc2f06aa46a",
-  "notes": "- Eski tek ve genel \"SLA süresi (saat)\" alanı kaldırıldı; yerine Ayarlar › BT Destek'te her öncelik (acil/yüksek/normal/düşük) için ayrı ayrı \"ilk yanıt\" ve \"çözüm\" hedef süresi (saat) tanımlanabiliyor. Varsayılanlar: acil 1/4 saat, yüksek 4/24 saat, normal 8/72 saat, düşük 24/168 saat; 0 yazılırsa o hedef kapanır.\n- Hedef aşılan açık talepler, talep listesinde ve panelinde kırmızı \"İlk yanıt gecikti\" / \"Çözüm süresi aşıldı\" rozetiyle hemen görünüyor; liste üstüne \"SLA aşıldı\" sayaç kartı eklendi (tıklanınca yalnızca gecikenleri gösterir).\n- Aynı aşım Uyarılar'a da düşüyor — dolayısıyla Ayarlar › Uyarılar'da e-posta/webhook (Teams/Slack) bildirimi açıksa oradan da bildirim gidiyor. İlk yanıt hedefi aşılan normal/düşük öncelikli talepler otomatik \"yüksek\"e yükseltilmeye devam ediyor.\n- Not: SLA saati takvim saati olarak işler (mesai saati/hafta sonu ayrımı yapmaz); hedefleri buna göre belirleyin."
+  "version": "1.21.7",
+  "url": "https://github.com/yuunal/ny/releases/download/v1.21.7/NetworkYonetimi-Setup-1.21.7.exe",
+  "sha256": "f79fda8933a255bc6cdca606c45301461263bb5bd39b0b9ba46232b5d267c99a",
+  "notes": "- Yeni Ayarlar › Sertifikalar sekmesi: izlenecek TLS uç noktaları (ör. web paneli, mail sunucusu, VPN ağ geçidi — sunucu adı:port ve isteğe bağlı etiket) tanımlanıyor; her hedef 6 saatte bir otomatik kontrol ediliyor, \"Şimdi kontrol et\" ile anında da tetiklenebiliyor.\n- Her hedef için bitiş tarihi, kalan gün sayısı, sertifikayı veren ve sistem kök sertifikalarıyla güvenilir olup olmadığı (kendinden imzalı/dahili CA tespiti) görüntüleniyor.\n- Uyarı eşiğine giren (varsayılan 30 gün, Ayarlar'dan değiştirilebilir) veya süresi dolmuş sertifikalar Uyarılar'a \"Sertifika\" türünde düşüyor; e-posta/webhook (Teams/Slack) bildirimi açıksa oradan da bildirim gidiyor. Kontrol edilemeyen (bağlantı hatası) hedefler de ayrıca bildiriliyor."
 }
