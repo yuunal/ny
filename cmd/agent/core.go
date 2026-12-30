@@ -66,11 +66,12 @@ type Agent struct {
 	wifiSend  bool
 	patch     *proto.PatchInfo
 	patchSend bool
-	sessNext  string    // bekleyenler iletilince imlece yazılacak zaman
-	updating  bool      // kendini güncelleme sürüyor
-	updTry    time.Time // son güncelleme denemesi
-	updErr    string    // son güncelleme hatası (check-in ile bildirilir)
-	sessDays  int       // sunucudan: ilk okumada geriye kaç gün (0 bilinmiyor, <0 kapalı)
+	backup    *proto.BackupInfo // son okunan yedekleme durumu sinyali
+	sessNext  string            // bekleyenler iletilince imlece yazılacak zaman
+	updating  bool              // kendini güncelleme sürüyor
+	updTry    time.Time         // son güncelleme denemesi
+	updErr    string            // son güncelleme hatası (check-in ile bildirilir)
+	sessDays  int               // sunucudan: ilk okumada geriye kaç gün (0 bilinmiyor, <0 kapalı)
 }
 
 func NewAgent(dir string, cfg Config) *Agent {
@@ -249,6 +250,7 @@ func (a *Agent) checkin(withSW bool) (*proto.CheckInResp, error) {
 	if patchSent {
 		in.Patch = a.patch
 	}
+	in.Backup = a.backup
 	nSess := len(a.sessPend)
 	if nSess > 3000 {
 		nSess = 3000
@@ -363,6 +365,28 @@ func (a *Agent) secLoop(ctx context.Context) {
 	}
 }
 
+// backupLoop: yedekleme durumu sinyalini 3 saatte bir okur (açılıştan 2.5 dk sonra ilk okuma).
+// Bu, az değişen ve ucuz bir kontrol olduğundan sık okumaya gerek yoktur.
+func (a *Agent) backupLoop(ctx context.Context) {
+	select {
+	case <-ctx.Done():
+		return
+	case <-time.After(150 * time.Second):
+	}
+	for ctx.Err() == nil {
+		if b := collectBackup(ctx); b != nil {
+			a.mu.Lock()
+			a.backup = b
+			a.mu.Unlock()
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(3*time.Hour + time.Duration(rand.Intn(600))*time.Second):
+		}
+	}
+}
+
 // svcLoop: hizmet listesini 30 dakikada bir, sertleştirme verisini 6 saatte bir okur (açılıştan 3 dk sonra ilk okuma).
 func (a *Agent) svcLoop(ctx context.Context) {
 	select {
@@ -447,6 +471,7 @@ func (a *Agent) Run(ctx context.Context) {
 	go a.usbLoop(ctx)
 	go a.secLoop(ctx)
 	go a.svcLoop(ctx)
+	go a.backupLoop(ctx)
 	needSW := false
 	fails := 0
 	for ctx.Err() == nil {
@@ -576,7 +601,12 @@ func (a *Agent) exec(ctx context.Context, c proto.Command) (string, error) {
 			a.wifi, a.wifiSend = w, true
 			a.mu.Unlock()
 		}
-		return "hizmetler, güvenlik yapılandırması ve kablosuz durum yeniden okunuyor", nil
+		if b := collectBackup(ctx); b != nil {
+			a.mu.Lock()
+			a.backup = b
+			a.mu.Unlock()
+		}
+		return "hizmetler, güvenlik yapılandırması, kablosuz ve yedekleme durumu yeniden okunuyor", nil
 	case "blockport", "unblockport":
 		n, err := strconv.Atoi(c.Params["port"])
 		if err != nil {

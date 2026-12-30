@@ -64,6 +64,8 @@ func collectUSB(ctx context.Context) *proto.USBInfo { return nil }
 
 func collectSec(ctx context.Context) *proto.SecInfo { return nil }
 
+func collectBackup(ctx context.Context) *proto.BackupInfo { return nil }
+
 func updateAV(ctx context.Context) (string, error) {
 	return "", errors.New("bu platformda desteklenmiyor")
 }

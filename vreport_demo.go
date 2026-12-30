@@ -90,6 +90,17 @@ func demoPatch(i int) *proto.PatchInfo {
 	return &proto.PatchInfo{At: nowISO()} // güncel, eksik yama yok
 }
 
+func demoBackup(i int) *proto.BackupInfo {
+	now := time.Now()
+	switch i {
+	case 0:
+		return &proto.BackupInfo{At: nowISO(), Found: true, Source: "Acronis Agent", Last: now.AddDate(0, 0, -1).Format("2006-01-02T15:04:05")}
+	case 1:
+		return &proto.BackupInfo{At: nowISO(), Found: true, Source: "Acronis Agent", Last: now.AddDate(0, 0, -9).Format("2006-01-02T15:04:05"), LastErr: now.AddDate(0, 0, -1).Format("2006-01-02T15:04:05")}
+	}
+	return &proto.BackupInfo{At: nowISO(), Found: false} // bu bilgisayarda bilinen bir yedekleme ürünü tespit edilmedi
+}
+
 // seedDemoHistory: deneme için 45 günlük geçmiş ve örnek zamanlama.
 func seedDemoHistory(a *App) {
 	rnd := rand.New(rand.NewSource(7))

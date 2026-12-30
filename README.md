@@ -41,6 +41,11 @@ Kaldırma: `NetworkYonetimiAjan.exe /uninstall /S`. Elle deneme: `/CONSOLE` (hiz
 - Ajan verisi: `%ProgramData%\NetworkYonetimiAjan` (agent.json, agent.log).
 
 
+## 1.21.8 (Yedekleme durumu izleme)
+- Ajan, bilgisayarda yedekleme yapılıp yapılmadığına dair basit bir sinyal okumaya başladı: önce Windows Server Backup'ın kendi özetine, yoksa Uygulama olay günlüğünde bilinen yedekleme ürünlerinin (Acronis, Veeam, Backup Exec, NetBackup, ShadowProtect, EaseUS Todo Backup vb.) olaylarına bakıyor; bu her ~3 saatte bir, hafif ve salt okunur şekilde yapılıyor. Bu, yedeklerin bütünlüğünü veya geri yüklenebilirliğini doğrulayan bir entegrasyon değil — yalnızca "son ne zaman başarılı göründü" sinyalidir.
+- Açık tarama sayfasına yeni "Yedekleme" sekmesi eklendi: ajanlı her bilgisayar için tespit edilen kaynak, son başarılı yedeklemenin üzerinden geçen gün sayısı (renkli), son başarısız deneme ve bilinen bir yedekleme ürünü hiç tespit edilmediği durumlar listeleniyor.
+- Ayarlar › Uyarılar'a "Son yedekleme kaç gün eskiyse uyarı" eşiği eklendi (varsayılan 2 gün). Eşik aşıldığında, hiç başarılı yedekleme görülmediğinde veya son deneme başarısız olduğunda Uyarılar'a "Yedekleme" türünde düşüyor; e-posta/webhook (Teams/Slack) bildirimi açıksa oradan da bildirim gidiyor.
+
 ## 1.21.7 (Sertifika son kullanma takibi)
 - Yeni Ayarlar › Sertifikalar sekmesi: izlenecek TLS uç noktaları (ör. web paneli, mail sunucusu, VPN ağ geçidi — sunucu adı:port ve isteğe bağlı etiket) tanımlanıyor; her hedef 6 saatte bir otomatik kontrol ediliyor, "Şimdi kontrol et" ile anında da tetiklenebiliyor.
 - Her hedef için bitiş tarihi, kalan gün sayısı, sertifikayı veren ve sistem kök sertifikalarıyla güvenilir olup olmadığı (kendinden imzalı/dahili CA tespiti) görüntüleniyor.

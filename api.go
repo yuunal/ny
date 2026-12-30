@@ -314,6 +314,7 @@ func (s *Server) Routes() http.Handler {
 	m.HandleFunc("PUT /api/assets/item/{id}", s.auth(true, s.assetUpdate))
 	m.HandleFunc("DELETE /api/assets/item/{id}", s.auth(true, s.assetDelete))
 	m.HandleFunc("GET /api/usb", s.auth(false, s.usbList))
+	m.HandleFunc("GET /api/backup-status", s.auth(false, s.backupList))
 	m.HandleFunc("POST /api/usb/mark", s.auth(true, s.usbMark))
 	m.HandleFunc("GET /api/software/removed", s.auth(false, s.swRemoved))
 	m.HandleFunc("GET /api/agents/update", s.auth(true, s.agentUpdateGet))

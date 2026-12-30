@@ -65,9 +65,10 @@ type CheckIn struct {
 	Sec       *SecInfo    `json:"sec,omitempty"`        // uç nokta güvenliği (antivirüs / EDR) durumu
 	Svc       []Svc       `json:"svc,omitempty"`        // Windows hizmetleri (yalnızca değişince / istenince gönderilir)
 	SvcAt     string      `json:"svc_at,omitempty"`
-	Hard      *HardInfo   `json:"hard,omitempty"`  // yerel sertleştirme (güvenlik yapılandırması) ham verileri
-	Wifi      *WifiInfo   `json:"wifi,omitempty"`  // kablosuz ağ durumu
-	Patch     *PatchInfo  `json:"patch,omitempty"` // eksik Windows güvenlik güncellemeleri (son tarama)
+	Hard      *HardInfo   `json:"hard,omitempty"`   // yerel sertleştirme (güvenlik yapılandırması) ham verileri
+	Wifi      *WifiInfo   `json:"wifi,omitempty"`   // kablosuz ağ durumu
+	Patch     *PatchInfo  `json:"patch,omitempty"`  // eksik Windows güvenlik güncellemeleri (son tarama)
+	Backup    *BackupInfo `json:"backup,omitempty"` // tespit edilen yedekleme durumu
 }
 
 // USBInfo: bilgisayarın harici (USB) depolama durumu. State: acik | salt-okunur | kapali.
@@ -177,4 +178,16 @@ type PatchInfo struct {
 	At    string      `json:"at"`
 	Items []PatchItem `json:"items"`
 	Err   string      `json:"err,omitempty"` // tarama başarısız olduysa neden
+}
+
+// BackupInfo: bilgisayarda tespit edilen yedekleme durumu (basit, salt okunur sinyal).
+// Windows Server Backup varsa doğrudan ondan, yoksa Uygulama olay günlüğünde bilinen
+// yedekleme yazılımlarının (Acronis, Veeam, vb.) olaylarından okunur. Hangi ürünün fiilen
+// çalıştığını/başarılı olduğunu kesin biçimde doğrulamaz — yalnızca bir sinyaldir.
+type BackupInfo struct {
+	At      string `json:"at"`                 // bu bilginin okunduğu zaman
+	Found   bool   `json:"found"`              // bilinen bir yedekleme kaynağı/ürünü tespit edildi mi
+	Source  string `json:"source,omitempty"`   // eşleşen kaynak (ör. "Windows Server Backup", "Acronis Agent")
+	Last    string `json:"last,omitempty"`     // son başarılı yedeklemenin zamanı
+	LastErr string `json:"last_err,omitempty"` // son başarısız yedekleme denemesinin zamanı (varsa)
 }

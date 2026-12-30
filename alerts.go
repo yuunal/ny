@@ -88,6 +88,9 @@ func (a *App) alertCfg() AlertCfg {
 	if c.DiskWarnPct <= 0 {
 		c.DiskWarnPct = 15
 	}
+	if c.BackupWarnDays <= 0 {
+		c.BackupWarnDays = 2
+	}
 	if c.MinNotify == "" {
 		c.MinNotify = "orta"
 	}
@@ -213,6 +216,25 @@ func (a *App) evalAlerts() {
 		host := firstNonEmpty(ag.Inv.Hostname, ag.ID)
 		if t, err := time.ParseInLocation("2006-01-02T15:04:05", ag.LastSeen, time.Local); err == nil && time.Since(t) > time.Duration(cfg.AgentOfflineDays)*24*time.Hour {
 			add("agentoff:"+ag.ID, "agent_offline", "orta", host+": ajan görünmüyor", fmt.Sprintf("Son görülme %s (%d günden uzun)", ag.LastSeen[:16], cfg.AgentOfflineDays))
+		}
+		// yedekleme: yalnızca bir yedekleme ürünü/kaynağı tespit edilmişse değerlendirilir
+		// (hiç tespit edilmemesi, bu bilgisayarda yedekleme beklenmediği anlamına da gelebilir — gürültü yapmamak için alarm üretilmez).
+		if bk := ag.Backup; bk != nil && bk.Found {
+			if bk.Last == "" {
+				add("backup:none:"+ag.ID, "backup", "yüksek", host+": başarılı yedekleme görülmedi", fmt.Sprintf("Yedekleme ürünü/kaynağı (%s) tespit edildi ama başarılı bir yedekleme bulunamadı.", bk.Source))
+			} else if t, err := time.ParseInLocation("2006-01-02T15:04:05", bk.Last, time.Local); err == nil {
+				days := int(time.Since(t).Hours() / 24)
+				if days > cfg.BackupWarnDays {
+					lvl := "orta"
+					if days > cfg.BackupWarnDays*3 {
+						lvl = "yüksek"
+					}
+					add("backup:stale:"+ag.ID, "backup", lvl, host+": son yedekleme eskimiş", fmt.Sprintf("Son başarılı yedekleme (%s): %s (%d gün önce)", bk.Source, bk.Last[:16], days))
+				}
+			}
+			if bk.LastErr != "" && bk.LastErr > bk.Last {
+				add("backup:err:"+ag.ID, "backup", "orta", host+": son yedekleme denemesi başarısız", fmt.Sprintf("%s: %s", bk.Source, bk.LastErr[:16]))
+			}
 		}
 		for _, x := range ag.Software {
 			if p := bannedMatch(set.Software.Banned, x.Name); p != "" {
@@ -708,6 +730,9 @@ func (s *Server) alertSettingsPut(w http.ResponseWriter, r *http.Request, u *Use
 	}
 	if c.DiskWarnPct < 1 || c.DiskWarnPct > 90 {
 		errs = append(errs, "Disk eşiği %1-90 olmalı")
+	}
+	if c.BackupWarnDays < 1 || c.BackupWarnDays > 90 {
+		errs = append(errs, "Yedekleme uyarı süresi 1-90 gün olmalı")
 	}
 	if c.MinNotify != "yüksek" && c.MinNotify != "orta" && c.MinNotify != "bilgi" {
 		errs = append(errs, "Bildirim düzeyi geçersiz")

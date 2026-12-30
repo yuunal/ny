@@ -460,6 +460,79 @@ func collectSec(ctx context.Context) *proto.SecInfo {
 	return s
 }
 
+// psBackup: önce Windows Server Backup'ın kendi özetine bakar (varsa en güvenilir kaynak);
+// yoksa Uygulama olay günlüğünde bilinen yedekleme ürünlerinin olaylarını arar ve en güncel
+// başarılı/başarısız olayın zamanını döner. Bu kesin bir doğrulama değil, basit bir sinyaldir.
+const psBackup = `$ErrorActionPreference='SilentlyContinue'
+[Console]::OutputEncoding=[Text.Encoding]::UTF8
+$res=@{found=$false;last=$null;source=$null;last_err=$null}
+try{
+  Import-Module WindowsServerBackup -ErrorAction Stop
+  $sum=Get-WBSummary -ErrorAction Stop
+  if($sum -and $sum.LastSuccessfulBackupTime){
+    $res.found=$true;$res.source='Windows Server Backup';$res.last=$sum.LastSuccessfulBackupTime.ToString('s')
+  }
+}catch{}
+if(-not $res.found){
+  $srcs=@('Microsoft-Windows-Backup','Acronis Agent','Acronis VSS Provider','Acronis Cyber Protect','Veeam Agent','Veeam Backup','VeritasBackupExec','NetBackup','ShadowProtect','EaseUS Todo Backup')
+  foreach($s in $srcs){
+    $ev=$null
+    try{$ev=Get-WinEvent -FilterHashtable @{LogName='Application';ProviderName=$s} -MaxEvents 80 -ErrorAction Stop}catch{continue}
+    if(-not $ev){continue}
+    $ok=$ev|Where-Object{$_.LevelDisplayName -notin @('Error','Critical')}|Select-Object -First 1
+    $bad=$ev|Where-Object{$_.LevelDisplayName -in @('Error','Critical')}|Select-Object -First 1
+    if($ok){
+      $t=$ok.TimeCreated.ToString('s')
+      if(-not $res.last -or $t -gt $res.last){$res.found=$true;$res.source=$s;$res.last=$t}
+    }
+    if($bad){
+      $t=$bad.TimeCreated.ToString('s')
+      if(-not $res.last_err -or $t -gt $res.last_err){$res.last_err=$t}
+    }
+  }
+}
+$res|ConvertTo-Json -Compress`
+
+// collectBackup: bu bilgisayarda tespit edilebilen yedekleme durumu sinyalini okur.
+// Hafif ve salt okunurdur; Windows olmayan sistemlerde platform_other.go'daki karşılığı nil döner.
+func collectBackup(ctx context.Context) *proto.BackupInfo {
+	u16 := utf16.Encode([]rune(psBackup))
+	b := make([]byte, 0, len(u16)*2)
+	for _, c := range u16 {
+		b = append(b, byte(c), byte(c>>8))
+	}
+	cctx, cancel := context.WithTimeout(ctx, 60*time.Second)
+	defer cancel()
+	out, err := hidden(exec.CommandContext(cctx, "powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", base64.StdEncoding.EncodeToString(b))).Output()
+	info := &proto.BackupInfo{At: time.Now().UTC().Format(time.RFC3339)}
+	if err != nil {
+		logf("yedekleme durumu okunamadı: %v", err)
+		return info
+	}
+	out = bytes.TrimSpace(bytes.TrimPrefix(bytes.TrimSpace(out), []byte("\xef\xbb\xbf")))
+	if len(out) == 0 {
+		return info
+	}
+	var r struct {
+		Found   bool   `json:"found"`
+		Last    string `json:"last"`
+		Source  string `json:"source"`
+		LastErr string `json:"last_err"`
+	}
+	if json.Unmarshal(out, &r) != nil {
+		logf("yedekleme çıktısı okunamadı")
+		return info
+	}
+	info.Found, info.Source = r.Found, truncStr(r.Source, 80)
+	if t, perr := time.Parse("2006-01-02T15:04:05", r.Last); perr == nil {
+		info.Last = t.Format("2006-01-02T15:04:05")
+	}
+	if t, perr := time.Parse("2006-01-02T15:04:05", r.LastErr); perr == nil {
+		info.LastErr = t.Format("2006-01-02T15:04:05")
+	}
+	return info
+}
+
 const psAVUpdate = `$ErrorActionPreference='Stop'
 $m=Get-MpComputerStatus
 if(-not $m){Write-Output 'NODEF';exit 3}

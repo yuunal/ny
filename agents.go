@@ -21,25 +21,26 @@ import (
 )
 
 type AgentRec struct {
-	ID         string           `json:"id"`
-	TokenHash  string           `json:"token_hash"`
-	Inv        proto.Inventory  `json:"inv"`
-	RemoteIP   string           `json:"remote_ip"`
-	Software   []proto.SW       `json:"software"`
-	SWHash     string           `json:"sw_hash"`
-	SWUpdated  string           `json:"sw_updated"`
-	FirstSeen  string           `json:"first_seen"`
-	LastSeen   string           `json:"last_seen"`
-	UpdErr     string           `json:"upd_err,omitempty"`
-	USB        *proto.USBInfo   `json:"usb,omitempty"`
-	USBMan     string           `json:"usb_man,omitempty"`      // elle işaretlenen durum: acik | salt-okunur | kapali
-	USBManNote string           `json:"usb_man_note,omitempty"` // elle işaretin açıklaması
-	Sec        *proto.SecInfo   `json:"sec,omitempty"`
-	Svc        []proto.Svc      `json:"svc,omitempty"`
-	SvcAt      string           `json:"svc_at,omitempty"`
-	Hard       *proto.HardInfo  `json:"hard,omitempty"`
-	Wifi       *proto.WifiInfo  `json:"wifi,omitempty"`
-	Patch      *proto.PatchInfo `json:"patch,omitempty"`
+	ID         string            `json:"id"`
+	TokenHash  string            `json:"token_hash"`
+	Inv        proto.Inventory   `json:"inv"`
+	RemoteIP   string            `json:"remote_ip"`
+	Software   []proto.SW        `json:"software"`
+	SWHash     string            `json:"sw_hash"`
+	SWUpdated  string            `json:"sw_updated"`
+	FirstSeen  string            `json:"first_seen"`
+	LastSeen   string            `json:"last_seen"`
+	UpdErr     string            `json:"upd_err,omitempty"`
+	USB        *proto.USBInfo    `json:"usb,omitempty"`
+	USBMan     string            `json:"usb_man,omitempty"`      // elle işaretlenen durum: acik | salt-okunur | kapali
+	USBManNote string            `json:"usb_man_note,omitempty"` // elle işaretin açıklaması
+	Sec        *proto.SecInfo    `json:"sec,omitempty"`
+	Svc        []proto.Svc       `json:"svc,omitempty"`
+	SvcAt      string            `json:"svc_at,omitempty"`
+	Hard       *proto.HardInfo   `json:"hard,omitempty"`
+	Wifi       *proto.WifiInfo   `json:"wifi,omitempty"`
+	Patch      *proto.PatchInfo  `json:"patch,omitempty"`
+	Backup     *proto.BackupInfo `json:"backup,omitempty"`
 }
 
 type CmdRec struct {
@@ -278,6 +279,9 @@ func (s *Server) agentCheckin(w http.ResponseWriter, r *http.Request) {
 	}
 	if in.Patch != nil {
 		rec.Patch = cleanPatch(in.Patch)
+	}
+	if in.Backup != nil {
+		rec.Backup = cleanBackup(in.Backup)
 	}
 	need, rescan := false, false
 	if in.Software != nil {
@@ -749,6 +753,28 @@ func (s *Server) usbList(w http.ResponseWriter, r *http.Request, _ *User) {
 	jsonOut(w, 200, out)
 }
 
+type backupRow struct {
+	ID     string            `json:"id"`
+	Host   string            `json:"host"`
+	IP     string            `json:"ip"`
+	Model  string            `json:"model"`
+	Seen   string            `json:"last_seen"`
+	Onl    bool              `json:"online"`
+	Backup *proto.BackupInfo `json:"backup"`
+}
+
+func (s *Server) backupList(w http.ResponseWriter, r *http.Request, _ *User) {
+	ag := s.app.ag
+	ag.mu.Lock()
+	out := []backupRow{}
+	for _, x := range ag.Agents {
+		out = append(out, backupRow{x.ID, x.Inv.Hostname, x.Inv.IP, x.Inv.Model, x.LastSeen, s.app.agentOnline(x), x.Backup})
+	}
+	ag.mu.Unlock()
+	sort.Slice(out, func(i, j int) bool { return strings.ToLower(out[i].Host) < strings.ToLower(out[j].Host) })
+	jsonOut(w, 200, out)
+}
+
 // cleanSec: ajandan gelen uç nokta güvenliği bilgisini doğrular ve sınırlar.
 func cleanSec(s *proto.SecInfo) *proto.SecInfo {
 	o := &proto.SecInfo{At: truncate(s.At, 40), Prods: []proto.SecProd{}}
@@ -766,6 +792,19 @@ func cleanSec(s *proto.SecInfo) *proto.SecInfo {
 		}
 		o.Prods = append(o.Prods, proto.SecProd{Name: truncate(p.Name, 100), Kind: k, On: p.On, RT: p.RT, Ver: truncate(p.Ver, 40), Sig: truncate(p.Sig, 40), SigAt: truncate(p.SigAt, 40), Upd: u})
 	}
+	return o
+}
+
+// cleanBackup: ajandan gelen yedekleme durumu sinyalini doğrular ve sınırlar.
+func cleanBackup(b *proto.BackupInfo) *proto.BackupInfo {
+	o := &proto.BackupInfo{At: truncate(b.At, 40), Found: b.Found, Source: truncate(b.Source, 80)}
+	validT := func(s string) string {
+		if _, err := time.Parse("2006-01-02T15:04:05", s); err != nil {
+			return ""
+		}
+		return s
+	}
+	o.Last, o.LastErr = validT(b.Last), validT(b.LastErr)
 	return o
 }
 

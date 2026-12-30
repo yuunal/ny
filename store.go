@@ -118,7 +118,8 @@ type EmailCfg struct {
 type AlertCfg struct {
 	AgentOfflineDays int      `json:"agent_offline_days"`
 	DiskWarnPct      int      `json:"disk_warn_pct"`
-	MinNotify        string   `json:"min_notify"` // yüksek | orta | bilgi
+	BackupWarnDays   int      `json:"backup_warn_days"` // tespit edilen son başarılı yedeklemeden bu gün geçince uyarı
+	MinNotify        string   `json:"min_notify"`       // yüksek | orta | bilgi
 	Email            EmailCfg `json:"email"`
 	Webhook          string   `json:"webhook"`
 }
@@ -132,7 +133,7 @@ func defaultSettings() Settings {
 	s.Schedule.Enabled, s.Schedule.ScanMinutes = true, 30
 	s.Traffic.Enabled, s.Traffic.PollSeconds, s.Traffic.RetentionDays = true, 30, 7
 	s.Auth.SessionHours, s.Auth.MaxFailures = 12, 5
-	s.Alerts.AgentOfflineDays, s.Alerts.DiskWarnPct, s.Alerts.MinNotify = 3, 15, "orta"
+	s.Alerts.AgentOfflineDays, s.Alerts.DiskWarnPct, s.Alerts.BackupWarnDays, s.Alerts.MinNotify = 3, 15, 2, "orta"
 	s.Alerts.Email.Port, s.Alerts.Email.TLS = 587, "starttls"
 	s.Software.Banned = []string{}
 	s.Helpdesk = defaultHDCfg()

@@ -125,6 +125,7 @@ func seedDemo(a *App) {
 		a.ag.Agents[id].Hard = demoHard(i)
 		a.ag.Agents[id].Wifi = demoWifi(i)
 		a.ag.Agents[id].Patch = demoPatch(i)
+		a.ag.Agents[id].Backup = demoBackup(i)
 	}
 	a.ag.mu.Unlock()
 	a.ad.mu.Lock()
