@@ -142,6 +142,7 @@ Toplam yazılım, yasaklı, birden fazla sürüm ve tek bilgisayarda kurulu say�
 - **Uyumluluk:** bilinen güvenlik standartlarına (CIS benzeri) göre kontrol sonuçları.
 - **Kablosuz:** ajanlı bilgisayarların gördüğü kablosuz ağların (SSID, şifreleme türü) listesi.
 - **Harici aygıtlar:** ajanlı bilgisayarlara takılan USB/harici depolama aygıtlarının kaydı.
+- **Yedekleme durumu:** ajanlı bilgisayarlarda tespit edilen basit "son yedekleme zamanı" sinyali (Windows Server Backup özeti veya Uygulama olay günlüğündeki bilinen yedekleme ürünü olayları — Acronis, Veeam, vb.). Yedeklerin bütünlüğünü doğrulamaz, yalnızca bir sinyaldir; eşik [[settings|Ayarlar › Uyarılar]]'da ayarlanır. Bunu, Ayarlar › Erişim ve yedek'teki sunucunun **kendi** yapılandırma yedeğiyle (Yedeği indir) karıştırmayın — ikisi tamamen farklı şeylerdir.
 
 ## Pentest sekmeleri
 **Web pentest**, **Güvenlik duvarı pentest**, **Wifi Ağı pentest** ve **SQL DB pentest**: seçtiğiniz hedefe karşı daha kapsamlı, özel bir tarama başlatmanızı sağlayan ayrı modüllerdir; sonuçları kendi alt sekmelerinde listelenir.
@@ -222,8 +223,14 @@ Yalnızca Windows güvenlik güncellemeleri (MsrcSeverity bilgisi olan Microsoft
 ## Durumlar
 açık → işlemde → beklemede → çözüldü → kapandı. Müşteri çözülmüş/kapanmış bir talebe tekrar e-posta yazarsa talep otomatik olarak yeniden açılır.
 
+## SLA / yanıt süresi takibi
+Her öncelik (acil/yüksek/normal/düşük) için ayrı "ilk yanıt" ve "çözüm" hedef süresi (saat) **Ayarlar › BT Destek**'te tanımlanır (0 = o hedef kapalı). Hedef aşılan açık talepler listede/panelde kırmızı rozetle işaretlenir ve Uyarılar'a düşer; ilk yanıt hedefi aşılan normal/düşük öncelikli talepler otomatik "yüksek"e yükseltilir.
+
+## Hatalı talepleri pasife alma
+Yanlışlıkla veya hatalı gönderilmiş talepler yönetici tarafından "Pasife al" ile ana listeden kaldırılabilir (silinmez). "Pasifler" düğmesiyle bu talepler ayrıca görüntülenip gerekirse "Aktif et" ile geri alınabilir.
+
 ## Ayarlar › BT Destek
-IMAP sunucu/port/kullanıcı/parola/klasör, kontrol sıklığı, giden e-postalarda görünecek gönderen adı/adresi, kategori → anahtar kelime → varsayılan teknisyen eşlemeleri ve teknisyen listesi buradan yönetilir. "Bağlantıyı test et" IMAP girişini doğrular; "Şimdi kontrol et" zamanlamayı beklemeden kutuyu hemen tarar.
+IMAP sunucu/port/kullanıcı/parola/klasör, kontrol sıklığı, giden e-postalarda görünecek gönderen adı/adresi, kategori → anahtar kelime → varsayılan teknisyen eşlemeleri, teknisyen listesi ve SLA hedefleri buradan yönetilir. "Bağlantıyı test et" IMAP girişini doğrular; "Şimdi kontrol et" zamanlamayı beklemeden kutuyu hemen tarar.
 
 ## İlgili ekranlar
 [[settings|Ayarlar sayfasına git]]`)
@@ -233,6 +240,9 @@ IMAP sunucu/port/kullanıcı/parola/klasör, kontrol sıklığı, giden e-postal
 ## Alt sekmeler (örnek)
 - **Kullanıcılar:** hesap oluşturma, rol atama (admin/izleyici), profil resimleri.
 - **Güvenlik duvarları:** Palo Alto API bağlantı bilgileri (yalnızca okuma; Commit kapalı).
+- **Uyarılar:** ajan/disk/yedekleme uyarı eşikleri, e-posta (SMTP) ve webhook (Teams/Slack/Mattermost) bildirimleri.
+- **BT Destek:** IMAP, kategori/teknisyen eşlemeleri ve SLA/yanıt süresi hedefleri. [[hd|BT Destek sayfasına git]]
+- **Sertifikalar:** izlenecek TLS uç noktaları (host:port) ve bitiş tarihi uyarı eşiği.
 - **Güncelleme:** sunucu/ajan sürüm durumu, geçmiş güncellemeler.
 - **Lisans:** deneme süresi durumu, lisans anahtarı yükleme.
 
@@ -240,7 +250,7 @@ IMAP sunucu/port/kullanıcı/parola/klasör, kontrol sıklığı, giden e-postal
 Palo Alto API erişimi her zaman salt okunur tutulur — bu sunucu üzerinden güvenlik duvarı yapılandırması değiştirilemez (Commit işlemi kapalıdır).
 
 ## Sekmeler
-Kullanıcılar · Güvenlik duvarları · DNS ve ağlar · Alt ağlar · Tarama · Trafik · Uyarılar · Active Directory · Erişim ve yedek · Denetim kaydı · Güncelleme · Lisans · Hakkında.`)
+Kullanıcılar · Güvenlik duvarları · DNS ve ağlar · Alt ağlar · Tarama · Trafik · Uyarılar · BT Destek · Sertifikalar · Active Directory · Erişim ve yedek · Denetim kaydı · Güncelleme · Lisans · Hakkında.`)
 
 	add("dash", "Genel Bakış", "İzleme", `Giriş yapınca açılan ana sayfa; sunucunun, ağın ve cihazların özetini tek bakışta gösterir.
 

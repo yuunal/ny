@@ -41,6 +41,11 @@ Kaldırma: `NetworkYonetimiAjan.exe /uninstall /S`. Elle deneme: `/CONSOLE` (hiz
 - Ajan verisi: `%ProgramData%\NetworkYonetimiAjan` (agent.json, agent.log).
 
 
+## 1.21.9 (Küçük düzeltmeler: isim çakışması, yanıltıcı durum etiketi, eksik Wiki içeriği)
+- Açık tarama'daki yeni sekme "Yedekleme" iken, Ayarlar › Erişim ve yedek'teki sunucunun kendi yapılandırma yedeği indirme bölümü de aynı adı taşıyordu; karışmaması için sekme ve ilgili uyarı türü "Yedekleme durumu" olarak yeniden adlandırıldı.
+- Yama Yönetimi'nde eksik güncellemesi olmayan bir bilgisayar, kurulum hiç tetiklenmediği için yanıltıcı biçimde turuncu "güncellenmedi" etiketiyle görünüyordu; artık bu durumda yeşil "eksik yok" gösteriliyor (sütun adı da netlik için "Kurulum durumu" oldu).
+- Wiki'deki Açık Tarama, BT Destek ve Ayarlar sayfalarına, bu oturumda eklenen Sertifikalar, Yedekleme durumu, SLA takibi ve talep pasife alma özelliklerini anlatan bölümler eklendi (daha önce dokümante edilmemişlerdi).
+
 ## 1.21.8 (Yedekleme durumu izleme)
 - Ajan, bilgisayarda yedekleme yapılıp yapılmadığına dair basit bir sinyal okumaya başladı: önce Windows Server Backup'ın kendi özetine, yoksa Uygulama olay günlüğünde bilinen yedekleme ürünlerinin (Acronis, Veeam, Backup Exec, NetBackup, ShadowProtect, EaseUS Todo Backup vb.) olaylarına bakıyor; bu her ~3 saatte bir, hafif ve salt okunur şekilde yapılıyor. Bu, yedeklerin bütünlüğünü veya geri yüklenebilirliğini doğrulayan bir entegrasyon değil — yalnızca "son ne zaman başarılı göründü" sinyalidir.
 - Açık tarama sayfasına yeni "Yedekleme" sekmesi eklendi: ajanlı her bilgisayar için tespit edilen kaynak, son başarılı yedeklemenin üzerinden geçen gün sayısı (renkli), son başarısız deneme ve bilinen bir yedekleme ürünü hiç tespit edilmediği durumlar listeleniyor.

@@ -792,7 +792,7 @@ async function drawVuln(c){
   const open=V.findings.filter(f=>f.status==="open"),cnt=[0,0,0,0,0];open.forEach(f=>cnt[f.sev]++);
   const st=V.state||{},last=(V.scans||[]).slice(-1)[0];
   c.innerHTML=head("Açık tarama","ağ taramasından bağımsız zafiyet ve yanlış yapılandırma taraması",`<a class="btn" href="/api/vuln/export">CSV indir</a>`+helpBtn("ports"))+
-  `<div class="tabs">${[["sum","Özet"],["find","Bulgular"],["dev","Cihazlar"],["ports","Açık portlar"],["svc","Servisler"],["comp","Uyumluluk"],["wifi","Kablosuz"],["webpt","Web pentest"],["fwpt","Güvenlik duvarı pentest"],["wifipt","Wifi Ağı pentest"],["dbpt","SQL DB pentest"],["usb","Harici aygıtlar"],["bk","Yedekleme"],["scan","Tarama"],["report","Rapor"]].map(([k,t])=>`<a data-t="${k}" class="${VT===k?"on":""}">${t}</a>`).join("")}</div>
+  `<div class="tabs">${[["sum","Özet"],["find","Bulgular"],["dev","Cihazlar"],["ports","Açık portlar"],["svc","Servisler"],["comp","Uyumluluk"],["wifi","Kablosuz"],["webpt","Web pentest"],["fwpt","Güvenlik duvarı pentest"],["wifipt","Wifi Ağı pentest"],["dbpt","SQL DB pentest"],["usb","Harici aygıtlar"],["bk","Yedekleme durumu"],["scan","Tarama"],["report","Rapor"]].map(([k,t])=>`<a data-t="${k}" class="${VT===k?"on":""}">${t}</a>`).join("")}</div>
   <div class="svc">${[4,3,2,1,0].map(s=>`<div class="c s${s}${VF.sev===String(s)?" on":""}" data-s="${s}"><b>${cnt[s]}</b><small>${SEVN[s]}</small></div>`).join("")}</div>
   <div id="vrun"></div>
   <div id="vb"></div>`;
@@ -1941,7 +1941,7 @@ async function hdNewPanel(){
 let PATTAB="pc",PATSEL=new Set(),PATAG=null,PATQF=null;
 function patSevTag(s){const cls=(s==="Critical"||s==="Important")?"r":(s==="Moderate"||s==="Low")?"g":"";return `<span class="tag ${cls}">${esc(s||"bilinmiyor")}</span>`}
 const PATINST={pending:"başlatıldı",sent:"devam ediyor",done:"tamamlandı",failed:"başarısız",timeout:"zaman aşımı"};
-function patInstTxt(x){return PATINST[x.install_status]||(x.err?"hata":"güncellenmedi")}
+function patInstTxt(x){return PATINST[x.install_status]||(x.err?"hata":x.items.length?"güncellenmedi":"eksik yok")}
 async function drawPatches(c){
   if(!admin()){c.innerHTML='<div class="empty">Bu bölüm yalnızca yöneticiler içindir.</div>';return}
   const tabs=[["pc","Bilgisayarlar"],["net","Ağ cihazları"],["hist","Geçmiş"]];
@@ -2005,10 +2005,10 @@ function patRenderTable(){
     {k:"crit",t:"Kritik/Önemli",type:"num",val:x=>x.critical,cell:x=>x.critical?`<span class="tag r">${x.critical}</span>`:"0"},
     {k:"n",t:"Eksik toplam",type:"num",val:x=>x.items.length},
     {k:"at",t:"Son tarama",val:x=>x.at||"",cell:x=>esc(x.at?fmtT(x.at):"—")},
-    {k:"err",t:"Durum",type:"sel",val:patInstTxt,cell:x=>{
+    {k:"err",t:"Kurulum durumu",type:"sel",val:patInstTxt,cell:x=>{
       const t=patInstTxt(x);
       if(x.err&&!x.install_status)return `<span class="tag r" title="${esc(x.err)}">hata</span>`;
-      const cls={"başlatıldı":"wn","devam ediyor":"wn","tamamlandı":"g","başarısız":"r","zaman aşımı":"r"}[t]||"";
+      const cls={"başlatıldı":"wn","devam ediyor":"wn","tamamlandı":"g","başarısız":"r","zaman aşımı":"r","eksik yok":"g"}[t]||"";
       return `<span class="tag ${cls}"${x.err?` title="${esc(x.err)}"`:""}>${esc(t)}</span>`;
     }}
   ],rows,{sort:"crit",dir:-1,sel:PATSEL,idf:x=>x.id,onSel:()=>{$("#patm").textContent=PATSEL.size+" bilgisayar seçili"},onRow:x=>patPanel(x),empty:"Henüz ajan yok."});
@@ -2134,7 +2134,7 @@ function dlCSV(name,head,rows){
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"text/csv;charset=utf-8"}));a.download=name;document.body.appendChild(a);a.click();a.remove();
 }
 const ALV={"yüksek":"r","orta":"","bilgi":"b"};
-const KIND={fw:"Güvenlik duvarı",scan:"Tarama",new_device:"Yeni cihaz",risky_port:"Riskli port",vuln:"Açık tarama",ip_conflict:"IP çakışması",agent_offline:"Ajan",banned_sw:"Yasaklı yazılım",disk:"Disk",uptime:"Yeniden başlatma",hd_sla:"BT Destek",cert:"Sertifika",backup:"Yedekleme"};
+const KIND={fw:"Güvenlik duvarı",scan:"Tarama",new_device:"Yeni cihaz",risky_port:"Riskli port",vuln:"Açık tarama",ip_conflict:"IP çakışması",agent_offline:"Ajan",banned_sw:"Yasaklı yazılım",disk:"Disk",uptime:"Yeniden başlatma",hd_sla:"BT Destek",cert:"Sertifika",backup:"Yedekleme durumu"};
 let ALN=0,ALS="";
 async function loadAlN(){try{const r=await fetch("/api/alerts?status=open").then(r=>r.json());ALN=(r.alerts||[]).length;drawNav()}catch(e){}}
 
