@@ -25,6 +25,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"golang.org/x/text/encoding/htmlindex"
 )
 
 // ---- Veri modeli ----
@@ -391,12 +393,39 @@ func firstLine(s string) string {
 
 // ---- E-posta gövdesi ayrıştırma ----
 
+// mailCharsetReader: başlıklardaki (=?iso-8859-9?Q?...?= gibi) kodlanmış kelimelerde
+// Türkçe/eski e-posta istemcilerinin sıkça kullandığı karakter setlerini (iso-8859-9,
+// windows-1254 vb.) çözer. Go'nun net/mail ve mime paketleri varsayılan olarak yalnızca
+// utf-8/us-ascii/iso-8859-1 bilir; tanımadığı bir set "From" adresini ayrıştıramayıp
+// talebin sessizce atlanmasına yol açabiliyordu. Bilinmeyen bir karakter setinde hataya
+// düşmek yerine veriyi olduğu gibi geçiririz (en azından e-posta adresi kaybolmaz).
+func mailCharsetReader(charset string, input io.Reader) (io.Reader, error) {
+	if enc, err := htmlindex.Get(charset); err == nil {
+		return enc.NewDecoder().Reader(input), nil
+	}
+	return input, nil
+}
+
+func newWordDecoder() *mime.WordDecoder {
+	return &mime.WordDecoder{CharsetReader: mailCharsetReader}
+}
+
 func decodeHeaderWord(s string) string {
-	d := mime.WordDecoder{}
-	if out, err := d.DecodeHeader(s); err == nil {
+	if out, err := newWordDecoder().DecodeHeader(s); err == nil {
 		return out
 	}
 	return s
+}
+
+// parseFromAddress: "From" başlığını (RFC 2047 kodlu gösterim adı dahil, iso-8859-9 gibi
+// karakter setleriyle) ayrıştırır. net/mail.Header.AddressList'in aksine özel karakter
+// setlerini de çözebilir.
+func parseFromAddress(h mail.Header) (name, addr string) {
+	ap := mail.AddressParser{WordDecoder: newWordDecoder()}
+	if addrs, err := ap.ParseList(h.Get("From")); err == nil && len(addrs) > 0 {
+		return addrs[0].Name, addrs[0].Address
+	}
+	return "", ""
 }
 
 func stripHTMLTags(s string) string {
@@ -466,10 +495,8 @@ func (a *App) hdIngest(raw []byte) {
 		return
 	}
 	subjectRaw := decodeHeaderWord(m.Header.Get("Subject"))
-	fromName, fromMail := "", ""
-	if addrs, err := m.Header.AddressList("From"); err == nil && len(addrs) > 0 {
-		fromName, fromMail = addrs[0].Name, strings.ToLower(addrs[0].Address)
-	}
+	fromName, fromMail := parseFromAddress(m.Header)
+	fromMail = strings.ToLower(fromMail)
 	if fromMail == "" {
 		return
 	}

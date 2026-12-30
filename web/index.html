@@ -1712,7 +1712,7 @@ function hdTag(s){return `<span class="tag ${HDSCLS[s]||""}">${esc(HDSTXT[s]||s)
 async function drawHD(c){
   HDL=await fetch("/api/helpdesk/tickets").then(r=>r.json()).catch(()=>[]);if(view!=="hd")return;
   const acik=HDL.filter(t=>t.status==="açık").length,islem=HDL.filter(t=>t.status==="işlemde").length,bekl=HDL.filter(t=>t.status==="beklemede").length,kapali=HDL.filter(t=>t.status==="çözüldü"||t.status==="kapandı").length;
-  c.innerHTML=head("BT Destek",`${HDL.length} talep · ${acik+islem+bekl} açık`,(canHD()?`<button class="btn pri" id="hdNew">+ Yeni talep</button>`:"")+helpBtn("hd"))+
+  c.innerHTML=head("BT Destek",`${HDL.length} talep · ${acik+islem+bekl} açık`,(admin()?`<button class="btn" id="hdPollBtn">Kontrol et</button>`:"")+(canHD()?`<button class="btn pri" id="hdNew">+ Yeni talep</button>`:"")+helpBtn("hd"))+
    `<div class="svc" id="hdq" style="grid-template-columns:repeat(5,1fr)">${[["","Toplam",HDL.length,""],["açık","Açık",acik,"s3"],["işlemde","İşlemde",islem,"s2"],["beklemede","Beklemede",bekl,"s2"],["kapali","Çözüldü/Kapandı",kapali,"s1"]].map(([k,t,n,cls])=>`<div class="c ${cls}${HDQF===k?" on":""}" data-q="${k}"><b>${n}</b><small>${t}</small></div>`).join("")}</div>
    <div class="card" style="padding:0"><div id="hdt"></div></div>`;
   $$("#hdq .c").forEach(el=>el.onclick=()=>{HDQF=HDQF===el.dataset.q?null:el.dataset.q;drawHD(c)});
@@ -1728,6 +1728,13 @@ async function drawHD(c){
     {k:"upd",t:"Son güncelleme",val:t=>fmtT(t.updated),sortv:t=>t.updated||""}
   ],list,{sort:"upd",dir:-1,empty:HDL.length?"Süzgeçle eşleşen talep yok":"Henüz talep yok.",count:l=>l.length+" talep",onRow:t=>hdPanel(t)});
   if(canHD())$("#hdNew").onclick=hdNewPanel;
+  if(admin())$("#hdPollBtn").onclick=async()=>{
+    const b=$("#hdPollBtn");const t0=b.textContent;b.textContent="kontrol ediliyor…";b.disabled=true;
+    const x=await(await J("POST","/api/helpdesk/poll-now",{})).json().catch(()=>({ok:false,error:"istek başarısız"}));
+    b.textContent=x.ok?"Kontrol edildi":(x.error||"hata");b.disabled=false;
+    if(x.ok)drawHD(c);
+    setTimeout(()=>{if($("#hdPollBtn"))$("#hdPollBtn").textContent=t0},3000);
+  };
 }
 function hdMsgDiv(m){
   const lbl=m.dir==="gelen"?"Gelen":m.dir==="giden"?"Giden yanıt":"İç not";

@@ -41,6 +41,10 @@ Kaldırma: `NetworkYonetimiAjan.exe /uninstall /S`. Elle deneme: `/CONSOLE` (hiz
 - Ajan verisi: `%ProgramData%\NetworkYonetimiAjan` (agent.json, agent.log).
 
 
+## 1.21.2 (BT Destek: Türkçe karakterli gönderen adı ayrıştırma düzeltmesi, "Kontrol et" düğmesi)
+- Düzeltme: gelen e-postanın "Kimden" başlığındaki gösterim adı eski e-posta istemcilerinin sıkça kullandığı bir karakter setiyle (ör. `iso-8859-9`/Türkçe) kodlanmışsa, Go'nun varsayılan ayrıştırıcısı bunu tanımayıp hata veriyor ve e-posta adresi boş kaldığı için talep **sessizce** oluşturulmuyordu (IMAP bağlantısı ve arama tamamen başarılı görünse de). Artık `iso-8859-9`, `windows-1254` dahil geniş bir karakter seti listesi destekleniyor; tanınmayan bir set olsa bile hataya düşülmeyip veri olduğu gibi işleniyor.
+- BT Destek ana sayfasına (yöneticiler için) doğrudan "Kontrol et" düğmesi eklendi; Ayarlar > BT Destek'e gitmeden posta kutusu elle kontrol edilebiliyor.
+
 ## 1.21.1 (OAuth2 IMAP: zaman aşımı düzeltmesi)
 - Düzeltme: OAuth2 kimlik doğrulamasında Azure AD'den token alma isteği, IMAP bağlantısı açılırken konan tek seferlik zaman aşımı (deadline) bütçesini tüketip "giriş başarısız: ... i/o timeout" hatasına yol açabiliyordu (ağ/güvenlik duvarı sorunu değildi). Artık her IMAP komutundan (ve XOAUTH2 kimlik doğrulamasından) önce zaman aşımı tazeleniyor.
 - Ayarlar > BT Destek'teki OAuth2 açıklama metni, gerçek yetkilendirme yöntemini (Exchange Online PowerShell'de `New-ServicePrincipal` + `Add-MailboxPermission` ile kutuya özel erişim) doğru şekilde yansıtacak şekilde düzeltildi — önceki sürümde yanlışlıkla "Application Access Policy" yazıyordu.

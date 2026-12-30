@@ -5,6 +5,7 @@ go 1.26.0
 require (
 	github.com/go-ldap/ldap/v3 v3.4.15
 	golang.org/x/sys v0.30.0
+	golang.org/x/text v0.21.0
 )
 
 require (
