@@ -6,7 +6,14 @@
 <meta name="theme-color" content="#11161c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="NY">
-<script>try{var t=localStorage.getItem("ny-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{
+  if(localStorage.getItem("ny-theme-auto")==="1"){
+    var dh=(localStorage.getItem("ny-theme-day")||"07:00").split(":"),nh=(localStorage.getItem("ny-theme-night")||"19:00").split(":");
+    var now=new Date(),cur=now.getHours()*60+now.getMinutes(),dm=(+dh[0]||0)*60+(+dh[1]||0),nm=(+nh[0]||0)*60+(+nh[1]||0);
+    var isDay=dm<nm?(cur>=dm&&cur<nm):(cur>=dm||cur<nm);
+    document.documentElement.dataset.theme=isDay?"light":"dark";
+  }else{var t=localStorage.getItem("ny-theme");if(t)document.documentElement.dataset.theme=t}
+}catch(e){}</script>
 <title>Network Yönetimi</title>
 <style>
 :root{color-scheme:dark;--bg:#14171b;--side:#181b20;--panel:#1d2126;--panel2:#22272d;--line:#2b3037;--ink:#dde1e6;--mut:#8a919b;--dim:#5d646e;
@@ -283,7 +290,7 @@ const NAV=[["Genel bakış","dash","dash"],["İzleme"],["Uyarılar","alert","ale
 const TYPES=["Sunucu","DNS sunucusu","Sanal makine","Windows bilgisayar","Linux/Unix","Yazıcı","Ağ cihazı","Kamera","Web arayüzlü cihaz","Mobil / rastgele MAC","Bilinmiyor"];
 const SHAPE={"Sunucu":"square","DNS sunucusu":"square","Sanal makine":"square","Yazıcı":"triangle","Ağ cihazı":"diamond","Kamera":"star"};
 const PAL=["#3aa7a0","#9b7ad0","#e0834f","#6bb36b","#5b8de0","#c6b24a","#d0638f","#7c8a99"];
-let ME={},DEV=[],META={subnets:[],firewalls:[]},TRAF={per_ip:{},status:{}},WIN=15,view="dash",selId=null,network=null,sort={k:"ip",d:1},DASH=null,SCAN={};
+let ME={},DEV=[],META={subnets:[],firewalls:[]},TRAF={per_ip:{},status:{}},WIN=15,view="dash",selId=null,network=null,sort={k:"ip",d:1},DASH=null,DASHLOC=[],SCAN={};
 const F={q:"",site:"",subnet:"",type:"",status:""};
 const admin=()=>ME.role==="admin";
 const canHD=()=>ME.role==="admin"||ME.role==="teknisyen"; // BT Destek: yanıt/durum/atama yetkisi
@@ -324,7 +331,7 @@ function spark(vals,w,h,color,fill){
 function gauge(label,pct,txt){const cl=pct>=90?"e":pct>=75?"w":"";return `<div><div class="gh"><small>${label}</small><b>${pctTxt(pct)}</b></div><div class="gbar"><i class="${cl}" style="width:${Math.min(100,pct)}%"></i></div><small>${txt}</small></div>`}
 async function drawDash(c){
   if(!DASH)c.innerHTML=head("Genel bakış","yükleniyor…");
-  DASH=await fetch("/api/dashboard").then(r=>r.json());drawNav();if(view!=="dash")return;
+  [DASH,DASHLOC]=await Promise.all([fetch("/api/dashboard").then(r=>r.json()),fetch("/api/location-health").then(r=>r.json()).then(r=>r.locations||[]).catch(()=>[])]);drawNav();if(view!=="dash")return;
   const d=DASH,k=d.counts,up=d.server.uptime_sec,upS=`${Math.floor(up/86400)} gün ${Math.floor(up%86400/3600)} saat`,sy=d.sys||{};
   const fwe=d.firewalls.filter(f=>f.error||!f.key),swn=(d.scan.warnings||[]);
   const mx=Math.max(1,...(d.by_type||[]).map(x=>x.v));
@@ -349,6 +356,7 @@ async function drawDash(c){
     <div class="kpi"><small>Engellenen (bugün)</small><b>${d.blocked_today||0}</b><em>güvenlik duvarının reddettiği</em></div>
     <div class="kpi"><small>Ajanlı bilgisayar</small><b>${d.agents_online||0} / ${d.agents||0}</b><em>çevrimiçi / kayıtlı ajan</em></div></div>`+
   drawDashAlerts(d)+
+  drawLocHealth(DASHLOC)+
   `<div class="grid2"><div class="card"><h3>Cihaz türleri</h3>${(d.by_type||[]).map(t=>`<div class="bar"><span>${esc(t.k)}</span><i style="width:${Math.round(t.v/mx*100)}%"></i><em>${t.v}</em></div>`).join("")||'<div class="empty">Veri yok</div>'}</div>
     <div class="card"><h3>En çok trafik (son 1 saat)</h3>${(d.top||[]).map(t=>`<div class="row"><div class="m"><b>${esc(t.name)}</b><small>${esc(t.ip)}</small></div><div class="t">↓ ${fmtB(t.in)} · ↑ ${fmtB(t.out)}</div></div>`).join("")||'<div class="empty">Veri yok</div>'}</div></div>`+
   `<div class="card"><h3>Son görülen yeni cihazlar</h3>${(d.recent||[]).map(x=>`<div class="row"><span class="tag b">yeni</span><div class="m"><b>${esc((x.dns_name||x.hostname||x.ip).split(".")[0])}</b><small>${esc(x.ip)} · ${esc(x.dtype)} · ${esc(x.site||"")} ${esc(x.vendor||"")}</small></div><div class="t">${fmtT(x.first_seen)}</div></div>`).join("")||'<div class="empty">Son 7 günde yeni cihaz görülmedi</div>'}</div>`;
@@ -2229,7 +2237,7 @@ function dlCSV(name,head,rows){
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"text/csv;charset=utf-8"}));a.download=name;document.body.appendChild(a);a.click();a.remove();
 }
 const ALV={"yüksek":"r","orta":"","bilgi":"b"};
-const KIND={fw:"Güvenlik duvarı",scan:"Tarama",new_device:"Yeni cihaz",risky_port:"Riskli port",vuln:"Açık tarama",ip_conflict:"IP çakışması",agent_offline:"Ajan",banned_sw:"Yasaklı yazılım",disk:"Disk",uptime:"Yeniden başlatma",hd_sla:"BT Destek",cert:"Sertifika",backup:"Yedekleme durumu",shadow_it:"Gölge BT"};
+const KIND={fw:"Güvenlik duvarı",scan:"Tarama",new_device:"Yeni cihaz",risky_port:"Riskli port",vuln:"Açık tarama",ip_conflict:"IP çakışması",agent_offline:"Ajan",banned_sw:"Yasaklı yazılım",disk:"Disk",uptime:"Yeniden başlatma",hd_sla:"BT Destek",cert:"Sertifika",backup:"Yedekleme durumu",shadow_it:"Gölge BT",sw_license:"Yazılım lisansı",asset_depr:"Envanter amortisman"};
 let ALN=0,ALS="";
 async function loadAlN(){try{const r=await fetch("/api/alerts?status=open").then(r=>r.json());ALN=(r.alerts||[]).length;drawNav()}catch(e){}}
 
@@ -2432,7 +2440,9 @@ function asDepr(b){
     {k:"dy",t:"Amortisman (yıl)",type:"num",val:x=>x.a.depr_years||0},
     {k:"cost",t:"Maliyet",type:"num",val:x=>x.bv.cost,cell:x=>"$"+x.bv.cost.toFixed(2)},
     {k:"accum",t:"Birikmiş amortisman",type:"num",val:x=>x.bv.accum,cell:x=>"$"+x.bv.accum.toFixed(2)},
-    {k:"book",t:"Defter değeri",type:"num",val:x=>x.bv.book,cell:x=>"$"+x.bv.book.toFixed(2)}
+    {k:"book",t:"Defter değeri",type:"num",val:x=>x.bv.book,cell:x=>"$"+x.bv.book.toFixed(2)},
+    {k:"st",t:"Durum",type:"sel",val:x=>x.bv.totalMonths>0&&x.bv.months>=x.bv.totalMonths?"Yenileme zamanı":x.bv.totalMonths>0&&x.bv.totalMonths-x.bv.months<=2?"Dolmak üzere":"—",
+      cell:x=>x.bv.totalMonths>0&&x.bv.months>=x.bv.totalMonths?'<span class="tag r">Yenileme zamanı</span>':x.bv.totalMonths>0&&x.bv.totalMonths-x.bv.months<=2?'<span class="tag b">Dolmak üzere</span>':"—"}
   ],rows,{sort:"tag",dir:1,empty:"Aktif kayıt yok.",count:L=>L.length+" kayıt",onRow:x=>asPanel(x.a.id)});
   $("#dpcsv").onclick=()=>dlCSV("amortisman-raporu-"+asof+".csv",
     ["Envanter no","Marka-Model","Kategori","Kullanıcı","Satın alma","Amortisman (yıl)","Maliyet","Birikmiş amortisman","Defter değeri"],
@@ -2483,7 +2493,8 @@ async function asPanel(id){
   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px"><button class="btn" data-q="zimmet">Zimmet tutanağı</button><button class="btn" data-q="iade">İade tutanağı</button><button class="btn" data-q="scrap">Hurdaya ayır</button><button class="btn" data-q="archive">Arşivle</button><button class="btn" data-q="salv">Kurtarma listesine ekle</button><button class="btn" data-q="verify">Sayıldı</button></div>`:""}
   ${admin()&&a.state!=="aktif"?`<div style="margin:10px 0"><button class="btn pri" id="prs">Aktif listeye geri al</button>${a.state==="arsiv"?' <button class="btn dng" id="pdel">Kalıcı sil</button>':""}</div>`:""}
   <dl class="dl"><dt>Bağlı envanter cihazı</dt><dd>${a.link?esc(a.link):"—"} ${ed?'<button class="btn" id="plk" style="padding:1px 8px">Bağla…</button>':""}</dd><dt>Oluşturma</dt><dd>${esc(fmtT(a.created))} (${esc(a.created_by)}) · ${esc(a.src||"")}</dd><dt>Son sayım</dt><dd>${esc(a.verified||"—")}</dd>
-  ${a.purchase_date&&a.depr_years?(()=>{const bv=bookValue(a);return `<dt>Birikmiş amortisman</dt><dd>$${bv.accum.toFixed(2)} (${bv.months}/${bv.totalMonths} ay)</dd><dt>Defter değeri</dt><dd>$${bv.book.toFixed(2)}</dd>`})():""}</dl>
+  ${a.purchase_date&&a.depr_years?(()=>{const bv=bookValue(a);const st=bv.totalMonths>0&&bv.months>=bv.totalMonths?' <span class="tag r">Yenileme zamanı</span>':bv.totalMonths>0&&bv.totalMonths-bv.months<=2?' <span class="tag b">Dolmak üzere</span>':"";return `<dt>Birikmiş amortisman</dt><dd>$${bv.accum.toFixed(2)} (${bv.months}/${bv.totalMonths} ay)</dd><dt>Defter değeri</dt><dd>$${bv.book.toFixed(2)}${st}</dd>`})():""}</dl>
+  ${hdT.length>=3?`<div class="card" style="padding:8px 10px;margin-top:8px"><b>${hdT.length}</b> BT Destek talebi bu demirbaşa bağlı. Sık tekrarlıyorsa ve amortisman süresi dolmuşsa/dolmak üzereyse donanım yenilemesi değerlendirilebilir.</div>`:""}
   <h4 style="margin:12px 0 4px">BT Destek talepleri</h4>${hdT.length?`<table class="tb"><thead><tr><th>No</th><th>Konu</th><th>Durum</th><th>Güncelleme</th></tr></thead><tbody>${hdT.map(x=>`<tr class="hdlnk" data-id="${esc(x.id)}" style="cursor:pointer"><td>${esc(x.no_str)}</td><td>${esc(x.subject)}</td><td>${hdTag(x.status)}</td><td>${esc(fmtT(x.updated))}</td></tr>`).join("")}</tbody></table>`:'<div class="sub2">Bu demirbaşla ilişkili talep yok.</div>'}
   <h4 style="margin:12px 0 4px">Zimmet geçmişi</h4>${asg?`<table class="tb"><thead><tr><th>Kullanıcı</th><th>Başlangıç</th><th>Bitiş</th><th>Tutanak</th></tr></thead><tbody>${asg}</tbody></table>`:'<div class="sub2">Zimmet kaydı yok.</div>'}
   <h4 style="margin:12px 0 4px">Revizyon geçmişi</h4>${hist||'<div class="sub2">Kayıt yok.</div>'}</div>`;
@@ -2657,7 +2668,35 @@ function drawDashAlerts(d){
   <div style="font-size:30px;font-weight:600;margin-top:8px">${a.open||0}${a.open?` <small style="font-size:13px;color:var(--mut);font-weight:400">${a.high||0} yüksek · ${a.mid||0} orta · ${a.info||0} bilgi</small>`:' <small style="font-size:13px;color:var(--green);font-weight:400">açık uyarı yok</small>'}</div><div class="alb"><i class="${a.open?"":"ok"}" style="width:100%"></i></div>
   ${it.map(x=>`<div class="row"><span class="tag ${ALV[x.level]||""}">${esc(x.level)}</span><div class="m"><b>${esc(x.title)}</b><small>${esc(x.msg)}</small></div></div>`).join("")}</div>`;
 }
+function drawLocHealth(locs){
+  if(!locs||locs.length<2)return"";
+  const cls=s=>s>=80?"":s>=60?"w":"e",lbl=s=>s>=80?"İyi":s>=60?"Dikkat":"Sorunlu";
+  return `<div class="card"><h3>Lokasyon sağlık skoru</h3><p class="sub2">Açık port/uyumluluk riski, yedekleme eskiliği ve gölge BT'yi birleştiren tek skor (100 = sağlıklı). Bilgi amaçlıdır.</p>
+  ${locs.map(l=>`<div class="row"><div class="m" style="min-width:150px;flex:none"><b>${esc(l.site)}</b><small>${l.devices} cihaz</small></div>
+    <div style="flex:1;margin:0 14px"><div class="gbar"><i class="${cls(l.score)}" style="width:${l.score}%"></i></div></div>
+    <div class="t" style="text-align:right;min-width:150px">${l.score}<span class="tag ${l.score>=80?"g":l.score>=60?"":"r"}" style="margin-left:8px">${lbl(l.score)}</span>
+    <br><small class="text-mut">risk ${l.risk}${l.backup_tot?` · yedek ${l.backup_tot-l.backup_bad}/${l.backup_tot}`:""}${l.shadow_it?` · gölge BT ${l.shadow_it}`:""}</small></div></div>`).join("")}</div>`;
+}
 
+/* ---------- Gece/gündüz temasını otomatik zamanlama ---------- */
+function setTh(t){document.documentElement.dataset.theme=t;try{localStorage.setItem("ny-theme",t)}catch(e){}const b=$("#thm");if(b)b.textContent=t==="light"?"☾":"☀"}
+function themeAutoCfg(){
+  let on=false,day="07:00",night="19:00";
+  try{on=localStorage.getItem("ny-theme-auto")==="1";day=localStorage.getItem("ny-theme-day")||"07:00";night=localStorage.getItem("ny-theme-night")||"19:00"}catch(e){}
+  return{on,day,night};
+}
+function themeHM(s){const p=String(s).split(":");return(+p[0]||0)*60+(+p[1]||0)}
+function themeIsDay(cfg,d){const cur=d.getHours()*60+d.getMinutes(),dm=themeHM(cfg.day),nm=themeHM(cfg.night);return dm<nm?(cur>=dm&&cur<nm):(cur>=dm||cur<nm)}
+let THEME_TMR=null;
+function scheduleTheme(){
+  if(THEME_TMR){clearTimeout(THEME_TMR);THEME_TMR=null}
+  const cfg=themeAutoCfg();if(!cfg.on)return;
+  const now=new Date();
+  setTh(themeIsDay(cfg,now)?"light":"dark");
+  const cur=now.getHours()*60+now.getMinutes(),dm=themeHM(cfg.day),nm=themeHM(cfg.night);
+  const next=[dm,nm].map(m=>{let d=m-cur;if(d<=0)d+=1440;return d}).sort((a,b)=>a-b)[0];
+  THEME_TMR=setTimeout(scheduleTheme,Math.max(1,next)*60000);
+}
 /* ---------- Hesabım / 2FA ---------- */
 function myPanel(){
   const p=$("#panel");p.classList.add("open");
@@ -2669,6 +2708,11 @@ function myPanel(){
   <h4 style="margin-top:18px;font-size:13px">Profil</h4>
   <div class="f"><label>Görünen ad</label><input id="pdn" value="${esc(ME.display_name||"")}" placeholder="${esc(ME.user)}"></div>
   <div style="margin-top:8px"><button class="btn pri" id="pdnSv">Kaydet</button> <span class="msg" id="pdnM"></span></div>
+  <h4 style="margin-top:18px;font-size:13px">Görünüm</h4>
+  <div class="f"><label class="text-ink"><input type="checkbox" id="thA"> Gece/gündüz saatine göre temayı otomatik değiştir</label></div>
+  <div class="f" id="thAt"><label>Gündüz başlangıcı</label><input type="time" id="thD"><label>Gece başlangıcı</label><input type="time" id="thN"></div>
+  <p class="hint" style="margin:2px 0 0">Bu tarayıcıya özeldir; başka bir cihazda ayrıca açmanız gerekir. Açıkken üstteki ☀/☾ düğmesine tıklamak otomatik modu kapatır.</p>
+  <div style="margin-top:8px"><button class="btn pri" id="thSv">Kaydet</button> <span class="msg" id="thM"></span></div>
   ${ME.source!=="ad"?`<h4 style="margin-top:18px;font-size:13px">Parola değiştir</h4>
   <div class="f"><label>Mevcut parola</label><input id="pcp" type="password" autocomplete="current-password"><label>Yeni parola</label><input id="pnp" type="password" autocomplete="new-password"></div>
   <div style="margin-top:8px"><button class="btn" id="pcSv">Parolayı değiştir</button> <span class="msg" id="pcM"></span></div>`:""}
@@ -2685,6 +2729,11 @@ function myPanel(){
   };
   const avd=$("#avd");if(avd)avd.onclick=async()=>{const r=await(await J("PUT","/api/me/avatar",{DataURL:""})).json();if(r.ok){ME.avatar="";myPanel();init2Me()}};
   $("#pdnSv").onclick=async()=>{const r=await(await J("PUT","/api/me",{DisplayName:$("#pdn").value})).json();const m=$("#pdnM");if(r.ok){ME.display_name=$("#pdn").value;m.textContent="Kaydedildi";m.className="msg ok";init2Me()}else{m.textContent=r.error;m.className="msg er"}};
+  (()=>{const cfg=themeAutoCfg();$("#thA").checked=cfg.on;$("#thD").value=cfg.day;$("#thN").value=cfg.night;
+    const upd=()=>$("#thAt").style.display=$("#thA").checked?"":"none";upd();$("#thA").onchange=upd;
+    $("#thSv").onclick=()=>{try{localStorage.setItem("ny-theme-auto",$("#thA").checked?"1":"0");localStorage.setItem("ny-theme-day",$("#thD").value||"07:00");localStorage.setItem("ny-theme-night",$("#thN").value||"19:00")}catch(e){}
+      scheduleTheme();const m=$("#thM");m.textContent="Kaydedildi";m.className="msg ok"};
+  })();
   const pcSv=$("#pcSv");if(pcSv)pcSv.onclick=async()=>{
     const r=await(await J("PUT","/api/me",{CurrentPassword:$("#pcp").value,NewPassword:$("#pnp").value})).json();
     const m=$("#pcM");if(r.ok){m.textContent="Parola değiştirildi";m.className="msg ok";$("#pcp").value="";$("#pnp").value=""}else{m.textContent=r.error;m.className="msg er"}
@@ -2833,20 +2882,36 @@ async function agSoft(id){
 
 /* ---------- ayarlar: uyarılar, denetim, yedek/erişim ---------- */
 async function setAlerts(T){
-  const r=await fetch("/api/alerts/settings").then(r=>r.json()),c=r.cfg,e=c.Email||c.email||{};
+  const [r,dg]=await Promise.all([fetch("/api/alerts/settings").then(r=>r.json()),fetch("/api/settings/digest").then(r=>r.json())]);
+  const c=r.cfg,e=c.Email||c.email||{},dc=dg.cfg||{};
   const g=(o,...k)=>{for(const x of k)if(o[x]!==undefined)return o[x];return ""};
   const cfg=c;
   T.innerHTML=`<div class="card"><h3>Uyarı eşikleri</h3><div class="frm"><label>Ajan kaç gün görünmezse uyarı</label><input type="number" id="al_d" value="${g(cfg,"agent_offline_days","AgentOfflineDays")}"><label>Disk boş alan uyarısı (%)</label><input type="number" id="al_p" value="${g(cfg,"disk_warn_pct","DiskWarnPct")}"><label>Son yedekleme kaç gün eskiyse uyarı</label><input type="number" id="al_bk" value="${g(cfg,"backup_warn_days","BackupWarnDays")}"><label>Geri yükleme testi kaç gün eskiyse/hiç yoksa uyarı</label><input type="number" id="al_rt" value="${g(cfg,"restore_test_warn_days","RestoreTestWarnDays")}"><div class="help">0 = kapalı.</div><label>Bildirim gönderilecek en düşük önem</label><select id="al_m"><option value="yüksek">yüksek</option><option value="orta">orta ve üstü</option><option value="bilgi">hepsi</option></select></div></div>
+  <div class="card"><h3>Envanter yaşam döngüsü</h3><div class="frm"><label>Amortismanı dolan demirbaşlar</label><label class="text-ink"><input type="checkbox" id="al_ad"${g(cfg,"asset_depr_warn","AssetDeprWarn")?" checked":""}> "Yenileme zamanı" uyarısı üret</label>
+  <label>Demirbaş başına destek talebi penceresi (gün)</label><input type="number" id="al_atd" value="${g(cfg,"asset_ticket_days","AssetTicketDays")}"><label>Bu süre içinde en az kaç talep</label><input type="number" id="al_atc" value="${g(cfg,"asset_ticket_count","AssetTicketCount")}"><div class="help">0 = kapalı. Eşik aşılır ve demirbaşın amortismanı dolmuş/dolmaya yakınsa "değiştirmeyi düşünün" uyarısı üretilir.</div></div></div>
   <div class="card"><h3>E-posta (SMTP)</h3><div class="frm"><label>Açık</label><label class="text-ink"><input type="checkbox" id="al_ee"${g(e,"enabled","Enabled")?" checked":""}> E-posta bildirimi gönder</label><label>Sunucu</label><input id="al_eh" value="${esc(g(e,"host","Host"))}" placeholder="smtp.firma.com"><label>Port</label><input type="number" id="al_ep" value="${g(e,"port","Port")}"><label>Şifreleme</label><select id="al_et"><option value="starttls">STARTTLS (587)</option><option value="ssl">SSL/TLS (465)</option><option value="none">Yok (25)</option></select>
   <label>Sertifika doğrulama</label><label class="text-ink"><input type="checkbox" id="al_ei"${g(e,"insecure_tls","InsecureTLS")?" checked":""}> Doğrulamayı atla (önerilmez)</label><label>Kullanıcı</label><input id="al_eu" value="${esc(g(e,"user","User"))}" autocomplete="off"><label>Parola</label><input id="al_ew" type="password" autocomplete="new-password" placeholder="${r.smtp_pass_set?"kayıtlı (değiştirmek için yazın)":""}"><label>Gönderen</label><input id="al_ef" value="${esc(g(e,"from","From"))}" placeholder="ag@firma.com"><label>Alıcılar</label><input id="al_et2" value="${esc(g(e,"to","To"))}" placeholder="bt@firma.com, ..."></div></div>
   <div class="card"><h3>Webhook</h3><div class="frm"><label>Adres</label><input id="al_w" value="${esc(g(cfg,"webhook","Webhook"))}" placeholder="https://... (Teams/Slack/Mattermost uyumlu: {&quot;text&quot;: ...})"></div><div class="hint" style="margin-top:8px">Bildirim, yeni açılan uyarıları tek mesajda özetler.</div></div>
-  <div class="sticky"><button class="btn pri" id="alsv">Kaydet</button> <button class="btn" id="alts">Test bildirimi gönder</button> <span class="msg" id="alm"></span></div>`;
+  <div class="sticky"><button class="btn pri" id="alsv">Kaydet</button> <button class="btn" id="alts">Test bildirimi gönder</button> <span class="msg" id="alm"></span></div>
+  <div class="card"><h3>Yönetici özet e-postası</h3><p class="sub2" style="margin:0 0 8px">Açık uyarılar, gölge BT, bekleyen ikinci onaylar ve yama durumunun kısa bir özetini düzenli olarak gönderir. Yukarıdaki SMTP ayarlarını kullanır.</p><div class="frm">
+  <label>Açık</label><label class="text-ink"><input type="checkbox" id="dg_e"${dc.enabled?" checked":""}> Özet e-postası gönder</label>
+  <label>Sıklık</label><select id="dg_f"><option value="weekly">Haftalık</option><option value="monthly">Aylık</option></select>
+  <label>Haftanın günü</label><select id="dg_wd"><option value="1">Pazartesi</option><option value="2">Salı</option><option value="3">Çarşamba</option><option value="4">Perşembe</option><option value="5">Cuma</option><option value="6">Cumartesi</option><option value="0">Pazar</option></select>
+  <label>Ayın günü</label><input type="number" id="dg_dom" min="1" max="28" value="${dc.day_of_month||1}">
+  <label>Saat</label><input type="number" id="dg_h" min="0" max="23" value="${dc.hour??8}">
+  <label>Alıcılar (ops.)</label><input id="dg_to" value="${esc(dc.to||"")}" placeholder="boşsa yukarıdaki alıcılar kullanılır"></div>
+  <div class="sticky"><button class="btn pri" id="dgsv">Kaydet</button> <button class="btn" id="dgts">Şimdi gönder</button> <span class="msg" id="dgm"></span></div></div>`;
   $("#al_m").value=g(cfg,"min_notify","MinNotify")||"orta";$("#al_et").value=g(e,"tls","TLS")||"starttls";
+  $("#dg_f").value=dc.freq||"weekly";$("#dg_wd").value=String(dc.weekday??1);
   const say=(t,ok)=>{$("#alm").textContent=t;$("#alm").className="msg "+(ok?"ok":"er")};
-  const body=()=>({cfg:{agent_offline_days:+$("#al_d").value,disk_warn_pct:+$("#al_p").value,backup_warn_days:+$("#al_bk").value,restore_test_warn_days:+$("#al_rt").value||0,min_notify:$("#al_m").value,webhook:$("#al_w").value.trim(),
+  const body=()=>({cfg:{agent_offline_days:+$("#al_d").value,disk_warn_pct:+$("#al_p").value,backup_warn_days:+$("#al_bk").value,restore_test_warn_days:+$("#al_rt").value||0,asset_depr_warn:$("#al_ad").checked,asset_ticket_days:+$("#al_atd").value||0,asset_ticket_count:+$("#al_atc").value||0,min_notify:$("#al_m").value,webhook:$("#al_w").value.trim(),
     email:{enabled:$("#al_ee").checked,host:$("#al_eh").value.trim(),port:+$("#al_ep").value,tls:$("#al_et").value,insecure_tls:$("#al_ei").checked,user:$("#al_eu").value.trim(),from:$("#al_ef").value.trim(),to:$("#al_et2").value.trim()}},smtp_pass:$("#al_ew").value});
   $("#alsv").onclick=async()=>{const x=await(await J("PUT","/api/alerts/settings",body())).json();say(x.ok?"Kaydedildi":(x.errors||[x.error]).join(" · "),x.ok)};
   $("#alts").onclick=async()=>{const s=await(await J("PUT","/api/alerts/settings",body())).json();if(!s.ok)return say((s.errors||[s.error]).join(" · "),0);say("gönderiliyor…",1);const x=await(await J("POST","/api/alerts/test")).json();say(x.ok?"Test bildirimi gönderildi":x.error,x.ok)};
+  const dsay=(t,ok)=>{$("#dgm").textContent=t;$("#dgm").className="msg "+(ok?"ok":"er")};
+  const dbody=()=>({cfg:{enabled:$("#dg_e").checked,freq:$("#dg_f").value,weekday:+$("#dg_wd").value,day_of_month:+$("#dg_dom").value||1,hour:+$("#dg_h").value||0,to:$("#dg_to").value.trim()}});
+  $("#dgsv").onclick=async()=>{const x=await(await J("PUT","/api/settings/digest",dbody())).json();dsay(x.ok?"Kaydedildi":(x.errors||[x.error]).join(" · "),x.ok)};
+  $("#dgts").onclick=async()=>{const s=await(await J("PUT","/api/settings/digest",dbody())).json();if(!s.ok)return dsay((s.errors||[s.error]).join(" · "),0);dsay("gönderiliyor…",1);const x=await(await J("POST","/api/digest/test")).json();dsay(x.ok?"Özet e-postası gönderildi":x.error,x.ok)};
 }
 /* ---------- ayarlar: ikinci onay (four-eyes) ---------- */
 const FE_ST={bekliyor:"sv2",uygulandi:"g",reddedildi:"sv3"};
@@ -3390,9 +3455,9 @@ async function init(){
   $("#cMe").innerHTML=`${avatarImg(ME.user,ME.avatar,22)} <span>${esc(ME.display_name||ME.user)}<small>${ME.role==="admin"?"yönetici":"izleyici"}</small></span>`;
   $("#cMe").style.cursor="pointer";$("#cMe").style.display="flex";$("#cMe").style.alignItems="center";$("#cMe").style.gap="7px";$("#cMe").title="Hesabım";$("#cMe").onclick=myPanel;
   showLicBanner(ME.license);
-  const setTh=t=>{document.documentElement.dataset.theme=t;try{localStorage.setItem("ny-theme",t)}catch(e){}$("#thm").textContent=t==="light"?"☾":"☀"};
   setTh(document.documentElement.dataset.theme||"dark");
-  $("#thm").onclick=()=>{setTh(document.documentElement.dataset.theme==="light"?"dark":"light");render()};
+  scheduleTheme();
+  $("#thm").onclick=()=>{try{localStorage.setItem("ny-theme-auto","0")}catch(e){}if(THEME_TMR)clearTimeout(THEME_TMR);setTh(document.documentElement.dataset.theme==="light"?"dark":"light");render()};
   $("#logout").onclick=async()=>{await J("POST","/logout");location.href="/login"};
   $("#navTog").onclick=()=>document.body.classList.toggle("nav-open");
   $("#brandHome").onclick=()=>{document.body.classList.remove("nav-open");setView("dash")};

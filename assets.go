@@ -388,6 +388,48 @@ func (a *Asset) set(k, v string) error {
 
 func today() string { return time.Now().Format("2006-01-02") }
 
+// assetBookValue: doğrusal (straight-line) amortisman ile defter değeri (web/index.html'deki bookValue() ile aynı mantık).
+// asof sıfırsa bugün kabul edilir. totalMonths<=0 ise (PurchaseDate veya DeprYears girilmemiş) amortisman hesaplanmaz: book=cost.
+func assetBookValue(a *Asset, asof time.Time) (cost, accum, book float64, months, totalMonths int) {
+	cost = float64(a.Qty) * a.Unit
+	if a.PurchaseDate == "" || a.DeprYears <= 0 {
+		return cost, 0, cost, 0, 0
+	}
+	pd, err := time.Parse("2006-01-02", a.PurchaseDate)
+	if err != nil {
+		return cost, 0, cost, 0, 0
+	}
+	if asof.IsZero() {
+		asof = time.Now()
+	}
+	m := (asof.Year()-pd.Year())*12 + int(asof.Month()) - int(pd.Month())
+	if asof.Day() < pd.Day() {
+		m--
+	}
+	totalMonths = int(a.DeprYears*12 + 0.5)
+	if m < 0 {
+		m = 0
+	}
+	if m > totalMonths {
+		m = totalMonths
+	}
+	months = m
+	if totalMonths > 0 {
+		accum = cost * float64(months) / float64(totalMonths)
+	}
+	book = cost - accum
+	if book < 0 {
+		book = 0
+	}
+	return
+}
+
+// assetFullyDepreciated: amortisman süresi tamamen dolmuş mu (yenileme zamanı uyarısı için).
+func assetFullyDepreciated(a *Asset) bool {
+	_, _, _, months, total := assetBookValue(a, time.Now())
+	return total > 0 && months >= total
+}
+
 // update: değişiklikleri uygular, revizyon yazar. Değişen alan yoksa false.
 func (s *AssetStore) update(a *Asset, ch map[string]string, by, note string) (bool, error) {
 	var diffs []AssetChange

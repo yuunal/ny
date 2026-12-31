@@ -86,6 +86,20 @@ type Settings struct {
 	Integration IntegrationCfg `json:"integration"`
 	Patch       PatchCfg       `json:"patch"`
 	FourEyes    FourEyesCfg    `json:"four_eyes"`
+	Digest      DigestCfg      `json:"digest"`
+}
+
+// DigestCfg: haftalık/aylık yönetici özet e-postası — uyarılar, gölge BT, bekleyen
+// ikinci onaylar ve yama durumunun kısa bir özetini zamanı gelince gönderir.
+// SMTP ayarları Alerts.Email'den kullanılır; To boşsa Alerts.Email.To'ya gider.
+type DigestCfg struct {
+	Enabled    bool   `json:"enabled"`
+	Freq       string `json:"freq"`         // weekly | monthly
+	Weekday    int    `json:"weekday"`      // 0=Pazar .. 6=Cumartesi (weekly için)
+	DayOfMonth int    `json:"day_of_month"` // 1-28 (monthly için)
+	Hour       int    `json:"hour"`         // 0-23, sunucu saatiyle
+	To         string `json:"to,omitempty"`
+	LastSent   string `json:"last_sent,omitempty"` // "2006-01-02", aynı gün tekrar göndermemek için
 }
 
 // FourEyesCfg: riskli işlemler için ikinci bir yöneticinin onayını zorunlu kılar (işlemi
@@ -159,6 +173,9 @@ type AlertCfg struct {
 	DiskWarnPct         int      `json:"disk_warn_pct"`
 	BackupWarnDays      int      `json:"backup_warn_days"`       // tespit edilen son başarılı yedeklemeden bu gün geçince uyarı
 	RestoreTestWarnDays int      `json:"restore_test_warn_days"` // son geri yükleme testinden bu gün geçince uyarı; 0 = kapalı
+	AssetDeprWarn       bool     `json:"asset_depr_warn"`        // amortismanı tamamlanmış (defter değeri 0) demirbaşlar için "yenileme zamanı" uyarısı
+	AssetTicketDays     int      `json:"asset_ticket_days"`      // demirbaş-talep çaprazı: bu kaç gün içindeki talepler sayılır; 0 = kapalı
+	AssetTicketCount    int      `json:"asset_ticket_count"`     // bu sayı/üzeri talep + amortismanı dolmuş/yaklaşmış demirbaş → "değiştirmeyi düşünün"
 	MinNotify           string   `json:"min_notify"`             // yüksek | orta | bilgi
 	Email               EmailCfg `json:"email"`
 	Webhook             string   `json:"webhook"`
@@ -174,11 +191,13 @@ func defaultSettings() Settings {
 	s.Traffic.Enabled, s.Traffic.PollSeconds, s.Traffic.RetentionDays = true, 30, 7
 	s.Auth.SessionHours, s.Auth.MaxFailures = 12, 5
 	s.Alerts.AgentOfflineDays, s.Alerts.DiskWarnPct, s.Alerts.BackupWarnDays, s.Alerts.MinNotify = 3, 15, 2, "orta"
+	s.Alerts.AssetDeprWarn, s.Alerts.AssetTicketDays, s.Alerts.AssetTicketCount = true, 90, 3
 	s.Alerts.Email.Port, s.Alerts.Email.TLS = 587, "starttls"
 	s.Software.Banned = []string{}
 	s.ShadowIT.Enabled = true
 	s.Helpdesk = defaultHDCfg()
 	s.Patch.WindowStart, s.Patch.WindowEnd = "02:00", "05:00"
+	s.Digest.Freq, s.Digest.Weekday, s.Digest.DayOfMonth, s.Digest.Hour = "weekly", 1, 1, 8
 	return s
 }
 

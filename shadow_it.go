@@ -41,14 +41,14 @@ type shadowITRow struct {
 	Sess int64  `json:"sess"`
 }
 
-func (s *Server) shadowITList(w http.ResponseWriter, r *http.Request, _ *User) {
-	cfg := s.app.settings().ShadowIT
-	q := r.URL.Query()
-	days := clampInt(q.Get("days"), 30, 1, 90)
+// shadowITRows: gün bazlı ham trafik kayıtlarından (Traffic.Apps) gölge BT satırlarını
+// IP+uygulama bazında toplar. shadowITList (API) ve konum sağlık skoru (health.go) ortak kullanır.
+func (a *App) shadowITRows(days int) []*shadowITRow {
+	cfg := a.settings().ShadowIT
 	cut := time.Now().AddDate(0, 0, -(days - 1)).Format("2006-01-02")
 	type key struct{ ip, app string }
 	agg := map[key]*shadowITRow{}
-	t := s.app.tr
+	t := a.tr
 	t.mu.Lock()
 	for k, v := range t.Apps {
 		p := strings.SplitN(k, "|", 3)
@@ -90,6 +90,13 @@ func (s *Server) shadowITList(w http.ResponseWriter, r *http.Request, _ *User) {
 		}
 		return out[i].IP < out[j].IP
 	})
+	return out
+}
+
+func (s *Server) shadowITList(w http.ResponseWriter, r *http.Request, _ *User) {
+	cfg := s.app.settings().ShadowIT
+	days := clampInt(r.URL.Query().Get("days"), 30, 1, 90)
+	out := s.app.shadowITRows(days)
 	if len(out) > 1000 {
 		out = out[:1000]
 	}

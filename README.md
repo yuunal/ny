@@ -41,6 +41,13 @@ Kaldırma: `NetworkYonetimiAjan.exe /uninstall /S`. Elle deneme: `/CONSOLE` (hiz
 - Ajan verisi: `%ProgramData%\NetworkYonetimiAjan` (agent.json, agent.log).
 
 
+## 1.27.0 (Yönetici özet e-postası, lokasyon sağlık skoru, tutanak bütünlük doğrulama, otomatik tema)
+- **Envanter yaşam döngüsü uyarısı:** amortisman süresi dolmuş aktif demirbaşlar için "yenileme zamanı" uyarısı düşüyor; aynı zamanda sık BT Destek talebi alan (son N günde en az X talep) ve amortismanı dolmuş/dolmaya yakın cihazlar için ayrıca "değiştirmeyi düşünün" uyarısı oluşuyor. Eşikler Ayarlar › Uyarılar'dan ayarlanabiliyor.
+- **Haftalık/aylık yönetici özet e-postası:** Ayarlar › Uyarılar'a eklenen yeni bölümden açılabiliyor; açık uyarı sayıları, gölge BT bulguları, bekleyen ikinci onaylar ve yama durumunun kısa bir özetini seçilen gün/saatte otomatik e-posta ile gönderiyor ("şimdi gönder" ile anında da denenebiliyor).
+- **Konum bazlı ağ sağlık skoru:** Genel bakış'ta, birden fazla lokasyon varsa yeni bir kart beliriyor — her lokasyon için açık port/uyumluluk riski, yedekleme eskiliği ve gölge BT çeşitliliğini tek bir 0-100 skorda birleştirip en sorunlu lokasyonu en üstte gösteriyor.
+- **Zimmet/iade/hurda tutanağı bütünlük doğrulama:** yazdırılan/PDF'e kaydedilen her tutanağa artık bir QR kod ve okunabilir bir doğrulama kodu ekleniyor; QR okutulduğunda veya kod girildiğinde (oturum gerekir) belgenin oluşturulduğundan beri değiştirilip değiştirilmediği sunucuda yeniden hesaplanarak gösteriliyor.
+- **Karanlık/aydınlık mod otomatik zamanlama:** Hesabım panelinden açılabiliyor; gündüz/gece başlangıç saatlerine göre tema otomatik değişiyor. Tamamen bu tarayıcıya özel bir tercih (tarayıcı hafızasında tutulur); elle tema değiştirmek otomatik modu kapatıyor.
+
 ## 1.26.1 (Mobil: panel/sekme taşma düzeltmesi, logoya tıklayınca ana sayfa)
 - **Mobil görünümde yatay taşma düzeltildi:** detay paneli (ör. AD bilgisayarları, BT Destek talebi) dar ekranlarda masaüstü genişliğini (340/480/760 px) korumaya devam ediyordu; bu yüzden panel içindeki sekmeler ve alt satırdaki butonlar ekranın sağından kesiliyor/taşıyordu. Artık panel içeriği mobilde ekran genişliğine sığıyor.
 - **Yapışkan buton satırları artık sarıyor:** Ayarlar ekranlarındaki "Kaydet / Bağlantıyı test et / Şimdi kontrol et" gibi alt buton satırları (`.sticky`), dar ekranlarda tek satıra sıkışıp taşmak yerine alt satıra sarıyor.

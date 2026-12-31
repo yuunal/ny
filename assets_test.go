@@ -87,7 +87,7 @@ func TestAssetLifecycle(t *testing.T) {
 	if d := st.nextDocNo("zimmet"); !strings.HasSuffix(d, "-0002") {
 		t.Fatal(d)
 	}
-	html := renderDoc(st.Docs[0], st.Cfg)
+	html := renderDoc(st.Docs[0], st.Cfg, "")
 	for _, w := range []string{"ZİMMET FORMU", "Mehmet Kaya", "HP ProBook", "TESLİM ALAN", "aa:bb:cc:dd:ee:ff"} {
 		if !strings.Contains(html, w) {
 			t.Fatalf("tutanakta %q yok", w)
@@ -96,7 +96,7 @@ func TestAssetLifecycle(t *testing.T) {
 	// HTML kaçışı
 	a.Model = "<script>alert(1)</script>"
 	st.Docs[0].Items = st.docItems([]string{a.ID})
-	if strings.Contains(renderDoc(st.Docs[0], st.Cfg), "<script>alert") {
+	if strings.Contains(renderDoc(st.Docs[0], st.Cfg, ""), "<script>alert") {
 		t.Fatal("tutanakta HTML kaçışı yok")
 	}
 	// kalıcılık
@@ -136,14 +136,14 @@ func TestAssetTemplateAndForms(t *testing.T) {
 		t.Fatalf("şablon sayfaları tanınmadı: %v", res.Sheets)
 	}
 	d := &ZDoc{No: "ZT-2026-0001", Type: "zimmet", User: "Meral", Dept: "Yönetim", Date: "2026-06-02", By: "x", Created: nowISO(), Items: []ZItem{{Tag: "ENV-1", Type: "Telefon", Model: "iPhone 6S", Serial: "C39RM2UDGRWM", Qty: 1}}}
-	h := renderDoc(d, st.Cfg)
+	h := renderDoc(d, st.Cfg, "")
 	for _, w := range range2("ZİMMET FORMU", "04-05-F-01", "KULLANICI ADI SOYADI", "SERİ NUMARASI, PLAKASI", "C39RM2UDGRWM", "zimmete alınmıştır", "TESLİM EDEN", "data:image/png;base64,") {
 		if !strings.Contains(h, w) {
 			t.Fatalf("formda %q yok", w)
 		}
 	}
 	d.Type = "hurda"
-	if h := renderDoc(d, st.Cfg); !strings.Contains(h, "HURDAYA AYIRMA FORMU") || !strings.Contains(h, "04-05-F-03") {
+	if h := renderDoc(d, st.Cfg, ""); !strings.Contains(h, "HURDAYA AYIRMA FORMU") || !strings.Contains(h, "04-05-F-03") {
 		t.Fatal("hurda formu")
 	}
 }

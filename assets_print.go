@@ -49,7 +49,7 @@ const formCSS = `.hd{width:100%;border-collapse:collapse}.hd td{border:1px solid
 .fm .n{text-align:center;width:9%}.sp{height:7px;background:#e9e9e9;border:1px solid #000}.tx{padding:7px}
 .sg td{height:auto;line-height:2.2}.sg .h{font-weight:700;background:#fff}`
 
-func renderDoc(d *ZDoc, c AssetCfg) string {
+func renderDoc(d *ZDoc, c AssetCfg, code string) string {
 	c.fillForms()
 	fm := c.Forms[d.Type]
 	logo := c.Logo
@@ -112,6 +112,9 @@ func renderDoc(d *ZDoc, c AssetCfg) string {
 	}
 	fmt.Fprintf(&b, `<table class="fm sg" style="margin-top:0"><tr><td class="h" style="width:50%%">%s</td><td class="h">%s</td></tr>
 <tr><td>Adı Soyadı : %s<br>Ünvanı : %s<br>İmzası :</td><td>Adı Soyadı : %s<br>Ünvanı : %s<br>İmzası :</td></tr></table>`, l1, l2, e(n1), e(t1), e(n2), e(t2))
+	if code != "" {
+		fmt.Fprintf(&b, `<table class="fm" style="margin-top:8px"><tr><td style="width:22mm;text-align:center;vertical-align:middle"><img src="/api/assets/doc/%s/qr.png" style="width:20mm;height:20mm"></td><td style="font-size:10px;line-height:1.5">Bu belgenin oluşturulduğundan beri değiştirilmediğini doğrulamak için QR kodu okutun, veya sunucudaki "/d/%s" doğrulama sayfasına gidip aşağıdaki kodu girin.<br><b style="font-size:13px;letter-spacing:1px">%s</b></td></tr></table>`, e(d.No), e(d.No), e(code))
+	}
 	if c.Footer != "" {
 		fmt.Fprintf(&b, `<div class="foot">%s</div>`, e(c.Footer))
 	}
@@ -134,7 +137,7 @@ func (s *Server) assetDocPrint(w http.ResponseWriter, r *http.Request, _ *User) 
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Write([]byte(renderDoc(doc, cfg)))
+	w.Write([]byte(renderDoc(doc, cfg, docSig(s.app.st.key, doc))))
 }
 
 func (s *Server) salvPrint(w http.ResponseWriter, r *http.Request, _ *User) {

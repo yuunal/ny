@@ -239,7 +239,7 @@ func (s *Server) settingsPut(w http.ResponseWriter, r *http.Request, u *User) {
 	st.mu.Lock()
 	// bunlar ayrı uç noktalardan yönetilir; bu genel kaydetme onları sıfırlamamalı
 	ns.Alerts, ns.Software, ns.AD, ns.Update = st.D.Settings.Alerts, st.D.Settings.Software, st.D.Settings.AD, st.D.Settings.Update
-	ns.License, ns.Helpdesk, ns.Certs, ns.Integration, ns.Patch, ns.ShadowIT, ns.FourEyes = st.D.Settings.License, st.D.Settings.Helpdesk, st.D.Settings.Certs, st.D.Settings.Integration, st.D.Settings.Patch, st.D.Settings.ShadowIT, st.D.Settings.FourEyes
+	ns.License, ns.Helpdesk, ns.Certs, ns.Integration, ns.Patch, ns.ShadowIT, ns.FourEyes, ns.Digest = st.D.Settings.License, st.D.Settings.Helpdesk, st.D.Settings.Certs, st.D.Settings.Integration, st.D.Settings.Patch, st.D.Settings.ShadowIT, st.D.Settings.FourEyes, st.D.Settings.Digest
 	// güvenlik duvarı yeniden adlandırıldıysa kayıtlı alt ağ ve cihazlardaki "site" adını da güncelle
 	ren := map[string]string{}
 	for _, o := range st.D.Settings.Firewalls {

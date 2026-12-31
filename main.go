@@ -137,6 +137,7 @@ func run(ctx context.Context, dir, listen string, demo bool) error {
 					app.evalAlerts()
 				}
 				app.al.persist()
+				app.digestTick()
 				if !demo && app.shouldScan(false) {
 					app.StartScan()
 				}

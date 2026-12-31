@@ -20,7 +20,10 @@ func rfc(u int64) string { return time.Unix(u, 0).UTC().Format(time.RFC3339) }
 
 func TestSessDeriveAndDays(t *testing.T) {
 	ss := NewSessStore(t.TempDir())
-	now := time.Now()
+	// Sabit bir "şimdi" kullanılır (gerçek saate bağlı değil): test, günün hangi saatinde
+	// çalıştırılırsa çalıştırılsın (ör. gece yarısından hemen sonra) aynı sonucu vermeli —
+	// d3'ün sabah 08:10 açılışından "şimdi"ye kadar her zaman 1-2 gün arası süre geçmiş olsun.
+	now := time.Date(2026, 6, 15, 18, 0, 0, 0, time.Local)
 	// 3 gün önce... sabit tarihler: dün ve evvelsi gün
 	d1 := now.AddDate(0, 0, -3).Format("2006-01-02")
 	d2 := now.AddDate(0, 0, -2).Format("2006-01-02")

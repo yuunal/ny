@@ -328,6 +328,49 @@ func (a *App) evalAlerts() {
 			}
 		}
 	}
+	// Envanter: amortisman dolan demirbaşlar ("yenileme zamanı") + sık destek talebi gören + amortismanı dolmuş demirbaşlar ("değiştirmeyi düşünün")
+	{
+		var ticketCount map[string]int
+		if cfg.AssetTicketDays > 0 && cfg.AssetTicketCount > 0 {
+			ticketCount = map[string]int{}
+			cutoff := time.Now().AddDate(0, 0, -cfg.AssetTicketDays)
+			a.hd.mu.Lock()
+			for _, t := range a.hd.Tickets {
+				if t.AssetTag == "" || t.Passive {
+					continue
+				}
+				if ct, err := time.ParseInLocation("2006-01-02T15:04:05", t.Created, time.Local); err == nil && ct.After(cutoff) {
+					ticketCount[t.AssetTag]++
+				}
+			}
+			a.hd.mu.Unlock()
+		}
+		if a.as != nil {
+			a.as.mu.Lock()
+			for _, as := range a.as.Assets {
+				if as.State != "aktif" {
+					continue
+				}
+				label := firstNonEmpty(as.Model, as.Type, as.Cat, as.Tag)
+				fullyDepr := assetFullyDepreciated(as)
+				if cfg.AssetDeprWarn && fullyDepr {
+					add("asset:depr:"+as.ID, "asset_depr", "bilgi", fmt.Sprintf("%s (%s): amortisman süresi doldu", as.Tag, label),
+						fmt.Sprintf("Satın alma %s, amortisman süresi %.0f yıl — defter değeri sıfırlandı. Yenileme planlamasına alınabilir.", as.PurchaseDate, as.DeprYears))
+				}
+				if ticketCount != nil {
+					if n := ticketCount[as.Tag]; n >= cfg.AssetTicketCount {
+						_, _, _, months, total := assetBookValue(as, time.Now())
+						nearingEnd := total > 0 && total-months <= 2
+						if fullyDepr || nearingEnd {
+							add("asset:replace:"+as.ID, "asset_depr", "orta", fmt.Sprintf("%s (%s): sık destek talebi + amortisman sonu — değiştirmeyi düşünün", as.Tag, label),
+								fmt.Sprintf("Son %d günde %d destek talebi açıldı ve amortisman süresi %s. Donanım yenilemesi değerlendirilebilir.", cfg.AssetTicketDays, n, map[bool]string{true: "doldu", false: "dolmak üzere"}[fullyDepr]))
+						}
+					}
+				}
+			}
+			a.as.mu.Unlock()
+		}
+	}
 	// BT Destek: SLA aşımı (ilk yanıt ve/veya çözüm hedefi) — öncelik bazlı (bkz. Ayarlar > BT Destek)
 	if sla := hdSLAResolved(set.Helpdesk); len(sla) > 0 {
 		a.hd.mu.Lock()
@@ -787,6 +830,12 @@ func (s *Server) alertSettingsPut(w http.ResponseWriter, r *http.Request, u *Use
 	}
 	if c.RestoreTestWarnDays < 0 || c.RestoreTestWarnDays > 365 {
 		errs = append(errs, "Geri yükleme testi uyarı süresi 0-365 gün olmalı")
+	}
+	if c.AssetTicketDays < 0 || c.AssetTicketDays > 365 {
+		errs = append(errs, "Demirbaş destek talebi penceresi 0-365 gün olmalı")
+	}
+	if c.AssetTicketCount < 0 || c.AssetTicketCount > 1000 {
+		errs = append(errs, "Demirbaş destek talebi eşiği 0-1000 olmalı")
 	}
 	if c.MinNotify != "yüksek" && c.MinNotify != "orta" && c.MinNotify != "bilgi" {
 		errs = append(errs, "Bildirim düzeyi geçersiz")
