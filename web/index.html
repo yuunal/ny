@@ -159,7 +159,7 @@ aside#panel h4{margin:0 0 2px;font-size:15px}
 #licBanner a{color:inherit;text-decoration:underline;cursor:pointer;font-weight:600}
 [data-theme=light] #licBanner{background:#fbe1de;color:#b3261e}
 .msg{font-size:12.5px;margin-left:10px}.msg.ok{color:var(--green)}.msg.er{color:var(--red)}.msg.wn{color:var(--amber)}
-.sticky{position:sticky;bottom:-40px;background:linear-gradient(transparent,var(--bg) 30%);padding:18px 0 4px;margin-top:10px;display:flex;align-items:center}
+.sticky{position:sticky;bottom:-40px;background:linear-gradient(transparent,var(--bg) 30%);padding:18px 0 4px;margin-top:10px;display:flex;align-items:center;flex-wrap:wrap;gap:8px 0}
 .prog{height:3px;background:var(--line);border-radius:2px;overflow:hidden;width:140px;display:inline-block;vertical-align:middle}.prog i{display:block;height:100%;background:var(--line1)}
 
 .dg{display:grid;grid-template-columns:1.15fr 1fr;gap:14px;margin-bottom:14px}.dg>.card{margin:0}
@@ -180,7 +180,7 @@ th.sc,td.sc{width:28px;text-align:center}.nw td{white-space:nowrap}.tnode{border
 .vsec code,.vpre{background:var(--panel2);border:1px solid var(--line);border-radius:3px;padding:1px 5px;font:12px monospace;word-break:break-all}.vpre{display:block;padding:8px;white-space:pre-wrap}
 .vsec a{color:var(--teal2)}.vpick{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:4px;padding:6px 8px;background:var(--panel2)}.vpick label{display:flex;gap:8px;align-items:center;font-size:13px;padding:2px 0}
 .vbar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:8px 0}.vbar i{display:block;height:100%;background:var(--teal2);transition:width .4s}
-@media(max-width:800px){.svc{grid-template-columns:repeat(3,1fr)!important}aside#panel.open.wide{width:100%}aside#panel.open.xwide{width:100%}}
+@media(max-width:800px){.svc{grid-template-columns:repeat(3,1fr)!important}aside#panel.open.wide{width:100%}aside#panel.open.xwide{width:100%}aside#panel .in,aside#panel.wide .in,aside#panel.xwide .in{width:100%;box-sizing:border-box}}
 @media(max-width:480px){.svc{grid-template-columns:repeat(2,1fr)!important}}
 .sub2{color:var(--mut);font-size:12.5px;margin:3px 0 0}
 .md{line-height:1.55;font-size:13.5px}.md h2{font-size:18px;margin:16px 0 8px}.md h3{font-size:15.5px;margin:14px 0 6px}.md h4{font-size:13.5px;margin:12px 0 4px}.md p{margin:8px 0}.md ul,.md ol{margin:8px 0;padding-left:22px}.md li{margin:3px 0}.md code{background:var(--panel2,rgba(255,255,255,.08));padding:1px 5px;border-radius:3px;font-size:12.5px}.md pre{background:var(--panel2,rgba(255,255,255,.08));padding:10px;border-radius:4px;overflow:auto}.md pre code{background:none;padding:0}.md a{color:var(--teal2)}.md a.btn{display:inline-block;color:var(--ink);margin:8px 6px 2px 0;text-decoration:none}
@@ -232,7 +232,7 @@ svg.ch text{fill:#8a919b;font-size:10.5px}
 <body>
 <header>
   <button class="btn navTog" id="navTog" title="Menü" aria-label="Menü">☰</button>
-  <div class="brand"><svg class="lg" viewBox="0 0 64 28" aria-label="NY"><path d="M3 26V2h6.2l9.6 15V2H25v24h-6.2L9.2 11v15z" fill="#fff" class="ln"/><path d="M27 2h6.6l5.4 9.4L44.4 2H51l-9.2 15.4V26h-6V17.4z" fill="#3aa7a0"/></svg><i class="vl"></i><span>Network Yönetimi</span></div>
+  <div class="brand" id="brandHome" title="Ana sayfa" style="cursor:pointer"><svg class="lg" viewBox="0 0 64 28" aria-label="NY"><path d="M3 26V2h6.2l9.6 15V2H25v24h-6.2L9.2 11v15z" fill="#fff" class="ln"/><path d="M27 2h6.6l5.4 9.4L44.4 2H51l-9.2 15.4V26h-6V17.4z" fill="#3aa7a0"/></svg><i class="vl"></i><span>Network Yönetimi</span></div>
   <div class="chips">
     <div class="chip" id="cSrv"><i></i>Sunucu · Çevrim içi</div>
     <div class="chip" id="cScan"><i></i>Tarama · —</div>
@@ -3395,6 +3395,7 @@ async function init(){
   $("#thm").onclick=()=>{setTh(document.documentElement.dataset.theme==="light"?"dark":"light");render()};
   $("#logout").onclick=async()=>{await J("POST","/logout");location.href="/login"};
   $("#navTog").onclick=()=>document.body.classList.toggle("nav-open");
+  $("#brandHome").onclick=()=>{document.body.classList.remove("nav-open");setView("dash")};
   $("#navBd").onclick=closeNav;
   const setNavColl=on=>{$("#nav").classList.toggle("collapsed",on);$("#navCollapse").textContent=on?"›":"‹";$("#navCollapse").title=on?"Menüyü genişlet":"Menüyü daralt"};
   try{setNavColl(localStorage.getItem("ny-navcollapsed")==="1")}catch(e){}

@@ -41,6 +41,11 @@ Kaldırma: `NetworkYonetimiAjan.exe /uninstall /S`. Elle deneme: `/CONSOLE` (hiz
 - Ajan verisi: `%ProgramData%\NetworkYonetimiAjan` (agent.json, agent.log).
 
 
+## 1.26.1 (Mobil: panel/sekme taşma düzeltmesi, logoya tıklayınca ana sayfa)
+- **Mobil görünümde yatay taşma düzeltildi:** detay paneli (ör. AD bilgisayarları, BT Destek talebi) dar ekranlarda masaüstü genişliğini (340/480/760 px) korumaya devam ediyordu; bu yüzden panel içindeki sekmeler ve alt satırdaki butonlar ekranın sağından kesiliyor/taşıyordu. Artık panel içeriği mobilde ekran genişliğine sığıyor.
+- **Yapışkan buton satırları artık sarıyor:** Ayarlar ekranlarındaki "Kaydet / Bağlantıyı test et / Şimdi kontrol et" gibi alt buton satırları (`.sticky`), dar ekranlarda tek satıra sıkışıp taşmak yerine alt satıra sarıyor.
+- **"NY" logosuna tıklayınca ana sayfaya dönülüyor:** hem mobil hem masaüstünde üst çubuktaki logoya/başlığa tıklamak Genel bakış ekranını açıyor (önceden tıklanabilir değildi).
+
 ## 1.26.0 (IP allowlist/hız sınırlama, parola politikası, yedek geri yükleme testi, gölge BT tespiti, ikinci onay, varlık amortismanı)
 - **Entegrasyon API'sine erişim kısıtlamaları:** Ayarlar › Erişim ve yedek'te API anahtarı için artık izinli IP/CIDR listesi ve dakika başına istek sınırı tanımlanabiliyor; listede olmayan bir IP'den gelen istek 403, sınırı aşan istekler 429 ile reddediliyor.
 - **Parola politikası ve süre sonu:** yönetici asgari parola uzunluğu, büyük/küçük harf+rakam zorunluluğu ve parola geçerlilik süresi (gün) belirleyebiliyor. Süresi dolan bir kullanıcı (AD kullanıcıları hariç) giriş yaptığında, yeni parola belirleyene kadar kısıtlı bir ekranla karşılaşıyor.
