@@ -41,6 +41,12 @@ type AgentRec struct {
 	Wifi       *proto.WifiInfo   `json:"wifi,omitempty"`
 	Patch      *proto.PatchInfo  `json:"patch,omitempty"`
 	Backup     *proto.BackupInfo `json:"backup,omitempty"`
+	// yedekleme geri yükleme testi: yöneticinin elle işaretlediği, bk.Found'dan bağımsız bir kayıt
+	// (ajan raporu her geldiğinde Backup tamamen değiştirilir, bu alanlar ondan etkilenmez).
+	RestoreTestAt     string `json:"restore_test_at,omitempty"`     // son test tarihi (ISO)
+	RestoreTestResult string `json:"restore_test_result,omitempty"` // basarili | basarisiz
+	RestoreTestNote   string `json:"restore_test_note,omitempty"`   // yöneticinin notu
+	RestoreTestBy     string `json:"restore_test_by,omitempty"`     // kaydı girmiş kullanıcı
 }
 
 type CmdRec struct {
@@ -602,6 +608,11 @@ func (s *Server) agentCommand(w http.ResponseWriter, r *http.Request, u *User) {
 		errOut(w, 400, msg)
 		return
 	}
+	if b.Type == "patch_install" && len(b.IDs) > 1 {
+		if s.fourEyesGate(w, r, u, "patch_bulk", fmt.Sprintf("Toplu yama kurulumu: %d bilgisayar", len(b.IDs)), b) {
+			return
+		}
+	}
 	ag := s.app.ag
 	ag.mu.Lock()
 	defer ag.mu.Unlock()
@@ -757,13 +768,17 @@ func (s *Server) usbList(w http.ResponseWriter, r *http.Request, _ *User) {
 }
 
 type backupRow struct {
-	ID     string            `json:"id"`
-	Host   string            `json:"host"`
-	IP     string            `json:"ip"`
-	Model  string            `json:"model"`
-	Seen   string            `json:"last_seen"`
-	Onl    bool              `json:"online"`
-	Backup *proto.BackupInfo `json:"backup"`
+	ID       string            `json:"id"`
+	Host     string            `json:"host"`
+	IP       string            `json:"ip"`
+	Model    string            `json:"model"`
+	Seen     string            `json:"last_seen"`
+	Onl      bool              `json:"online"`
+	Backup   *proto.BackupInfo `json:"backup"`
+	RTAt     string            `json:"restore_test_at,omitempty"`
+	RTResult string            `json:"restore_test_result,omitempty"`
+	RTNote   string            `json:"restore_test_note,omitempty"`
+	RTBy     string            `json:"restore_test_by,omitempty"`
 }
 
 func (s *Server) backupList(w http.ResponseWriter, r *http.Request, _ *User) {
@@ -771,11 +786,44 @@ func (s *Server) backupList(w http.ResponseWriter, r *http.Request, _ *User) {
 	ag.mu.Lock()
 	out := []backupRow{}
 	for _, x := range ag.Agents {
-		out = append(out, backupRow{x.ID, x.Inv.Hostname, x.Inv.IP, x.Inv.Model, x.LastSeen, s.app.agentOnline(x), x.Backup})
+		out = append(out, backupRow{x.ID, x.Inv.Hostname, x.Inv.IP, x.Inv.Model, x.LastSeen, s.app.agentOnline(x), x.Backup,
+			x.RestoreTestAt, x.RestoreTestResult, x.RestoreTestNote, x.RestoreTestBy})
 	}
 	ag.mu.Unlock()
 	sort.Slice(out, func(i, j int) bool { return strings.ToLower(out[i].Host) < strings.ToLower(out[j].Host) })
 	jsonOut(w, 200, out)
+}
+
+// restoreTestMark: yöneticinin bir bilgisayar için yedekleme geri yükleme testini elle kaydetmesi
+// (ör. ayda bir Acronis'ten örnek bir dosya/VM geri yükleyip denetlemek). Bu kayıt, ajandan gelen
+// otomatik Backup sinyalinden bağımsızdır ve her ajan raporunda silinmez.
+func (s *Server) restoreTestMark(w http.ResponseWriter, r *http.Request, u *User) {
+	var b struct{ ID, Result, Note string }
+	if readJSON(r, &b) != nil || b.ID == "" {
+		errOut(w, 400, "geçersiz istek")
+		return
+	}
+	if b.Result != "basarili" && b.Result != "basarisiz" {
+		errOut(w, 400, "sonuç basarili veya basarisiz olmalı")
+		return
+	}
+	ag := s.app.ag
+	ag.mu.Lock()
+	x := ag.Agents[b.ID]
+	if x == nil {
+		ag.mu.Unlock()
+		errOut(w, 404, "bilgisayar yok")
+		return
+	}
+	x.RestoreTestAt = nowISO()
+	x.RestoreTestResult = b.Result
+	x.RestoreTestNote = truncate(strings.TrimSpace(b.Note), 300)
+	x.RestoreTestBy = u.Name
+	host := firstNonEmpty(x.Inv.Hostname, x.ID)
+	ag.dirty = true
+	ag.mu.Unlock()
+	s.audit(u.Name, "yedekleme geri yükleme testi kaydedildi", fmt.Sprintf("%s: %s", host, b.Result))
+	jsonOut(w, 200, map[string]any{"ok": true})
 }
 
 // cleanSec: ajandan gelen uç nokta güvenliği bilgisini doğrular ve sınırlar.

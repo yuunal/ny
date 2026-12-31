@@ -88,7 +88,7 @@ func run(ctx context.Context, dir, listen string, demo bool) error {
 		seedDemoSess(app)
 		seedDemoAssets(app)
 	}
-	srv := &Server{app: app, cfg: cfg, fails: map[string][]time.Time{}, secure: cfg.HTTPS}
+	srv := &Server{app: app, cfg: cfg, fails: map[string][]time.Time{}, apiReqs: map[string][]time.Time{}, secure: cfg.HTTPS}
 	hs := &http.Server{Addr: cfg.Listen, Handler: srv.Routes(), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 60 * time.Second, WriteTimeout: 120 * time.Second}
 	ln, err := net.Listen("tcp", cfg.Listen)
 	if err != nil {

@@ -33,11 +33,13 @@ type ctxKey int
 const userKey ctxKey = 1
 
 type Server struct {
-	app    *App
-	cfg    Config
-	failM  sync.Mutex
-	fails  map[string][]time.Time
-	secure bool
+	app     *App
+	cfg     Config
+	failM   sync.Mutex
+	fails   map[string][]time.Time
+	secure  bool
+	apiReqM sync.Mutex
+	apiReqs map[string][]time.Time // entegrasyon API hız sınırlama: anahtar öneki → son isteklerin zamanı
 }
 
 func jsonOut(w http.ResponseWriter, code int, v any) {
@@ -95,6 +97,16 @@ func totpEnforced(u *User, path string) bool {
 	return path != "/api/me" && !strings.HasPrefix(path, "/api/2fa/")
 }
 
+// passwordExpiryEnforced: parolanın süresi (Ayarlar > Erişim ve yedek'teki politika) dolduysa,
+// kullanıcı yeni parola belirleyene kadar /api/me (durumu görmek/değiştirmek için) dışındaki
+// tüm /api/* uçları engellenir.
+func passwordExpiryEnforced(u *User, expiryDays int, path string) bool {
+	if !passwordExpired(u, expiryDays) {
+		return false
+	}
+	return path != "/api/me"
+}
+
 func (s *Server) auth(admin bool, h func(http.ResponseWriter, *http.Request, *User)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		u := s.userOf(r)
@@ -109,6 +121,10 @@ func (s *Server) auth(admin bool, h func(http.ResponseWriter, *http.Request, *Us
 		}
 		if isAPI && totpEnforced(u, r.URL.Path) {
 			errOut(w, 403, "yönetici hesabınız için iki adımlı doğrulamayı zorunlu kıldı; devam etmeden önce kurulumu tamamlayın")
+			return
+		}
+		if isAPI && passwordExpiryEnforced(u, s.app.settings().Auth.PasswordExpiryDays, r.URL.Path) {
+			errOut(w, 403, "parolanızın süresi doldu; devam etmeden önce yeni bir parola belirleyin")
 			return
 		}
 		if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Header.Get("X-Requested-With") != "ag" {
@@ -146,6 +162,10 @@ func (s *Server) authRoles(roles []string, h func(http.ResponseWriter, *http.Req
 		}
 		if isAPI && totpEnforced(u, r.URL.Path) {
 			errOut(w, 403, "yönetici hesabınız için iki adımlı doğrulamayı zorunlu kıldı; devam etmeden önce kurulumu tamamlayın")
+			return
+		}
+		if isAPI && passwordExpiryEnforced(u, s.app.settings().Auth.PasswordExpiryDays, r.URL.Path) {
+			errOut(w, 403, "parolanızın süresi doldu; devam etmeden önce yeni bir parola belirleyin")
 			return
 		}
 		if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Header.Get("X-Requested-With") != "ag" {
@@ -244,7 +264,8 @@ func (s *Server) Routes() http.Handler {
 	m.HandleFunc("GET /api/me", s.auth(false, func(w http.ResponseWriter, r *http.Request, u *User) {
 		ls := s.app.licenseStatus()
 		jsonOut(w, 200, map[string]any{"auth": true, "user": u.Name, "role": u.Role, "version": Version, "totp": u.TOTPOn, "totp_required": u.TOTPRequired, "https": s.secure,
-			"display_name": u.DisplayName, "avatar": u.Avatar, "source": u.Source, "license": ls})
+			"display_name": u.DisplayName, "avatar": u.Avatar, "source": u.Source, "license": ls,
+			"password_expired": passwordExpired(u, s.app.settings().Auth.PasswordExpiryDays)})
 	}))
 	m.HandleFunc("GET /api/state", s.auth(false, s.state))
 	m.HandleFunc("GET /api/dashboard", s.auth(false, s.dashboard))
@@ -276,6 +297,10 @@ func (s *Server) Routes() http.Handler {
 	m.HandleFunc("POST /api/users", s.auth(true, s.userAdd))
 	m.HandleFunc("PUT /api/users", s.auth(true, s.userUpdate))
 	m.HandleFunc("DELETE /api/users", s.auth(true, s.userDelete))
+	m.HandleFunc("GET /api/four-eyes", s.auth(true, s.pendingOpsList))
+	m.HandleFunc("POST /api/four-eyes/decide", s.auth(true, s.fourEyesDecide))
+	m.HandleFunc("GET /api/settings/four-eyes", s.auth(true, s.fourEyesSettingsGet))
+	m.HandleFunc("PUT /api/settings/four-eyes", s.auth(true, s.fourEyesSettingsPut))
 	m.HandleFunc("GET /api/export.csv", s.auth(false, s.exportCSV))
 	m.HandleFunc("POST /agent/enroll", s.agentEnroll)
 	m.HandleFunc("POST /agent/checkin", s.agentCheckin)
@@ -364,6 +389,7 @@ func (s *Server) Routes() http.Handler {
 	m.HandleFunc("GET /a/{id}", s.auth(false, func(w http.ResponseWriter, r *http.Request, _ *User) { page("index.html")(w, r) }))
 	m.HandleFunc("GET /api/usb", s.auth(false, s.usbList))
 	m.HandleFunc("GET /api/backup-status", s.auth(false, s.backupList))
+	m.HandleFunc("POST /api/backup-status/restore-test", s.auth(true, s.restoreTestMark))
 	m.HandleFunc("POST /api/usb/mark", s.auth(true, s.usbMark))
 	m.HandleFunc("GET /api/software/removed", s.auth(false, s.swRemoved))
 	m.HandleFunc("GET /api/agents/update", s.auth(true, s.agentUpdateGet))
@@ -417,6 +443,9 @@ func (s *Server) Routes() http.Handler {
 	m.HandleFunc("PUT /api/alerts/settings", s.auth(true, s.alertSettingsPut))
 	m.HandleFunc("POST /api/alerts/test", s.auth(true, s.alertTest))
 	m.HandleFunc("GET /api/traffic/apps", s.auth(false, s.trafficApps))
+	m.HandleFunc("GET /api/shadow-it", s.auth(false, s.shadowITList))
+	m.HandleFunc("GET /api/settings/shadow-it", s.auth(true, s.shadowITSettingsGet))
+	m.HandleFunc("PUT /api/settings/shadow-it", s.auth(true, s.shadowITSettingsPut))
 	m.HandleFunc("GET /api/traffic/blocked", s.auth(false, s.trafficBlocked))
 	m.HandleFunc("GET /api/software/policy", s.auth(false, s.swPolicyGet))
 	m.HandleFunc("PUT /api/software/policy", s.auth(true, s.swPolicyPut))
@@ -431,6 +460,7 @@ func (s *Server) Routes() http.Handler {
 	m.HandleFunc("PUT /api/admin/access", s.auth(true, s.accessPut))
 	m.HandleFunc("POST /api/admin/restart", s.auth(true, s.restart))
 	m.HandleFunc("GET /api/settings/integration", s.auth(true, s.integrationGet))
+	m.HandleFunc("PUT /api/settings/integration", s.auth(true, s.integrationSettingsPut))
 	m.HandleFunc("POST /api/settings/integration-key", s.auth(true, s.integrationKeyCreate))
 	m.HandleFunc("DELETE /api/settings/integration-key", s.auth(true, s.integrationKeyRevoke))
 	m.HandleFunc("GET /api/ext/status", s.authAPIKey(s.extStatus))
@@ -446,6 +476,29 @@ func clampInt(v string, def, lo, hi int) int {
 		n = def
 	}
 	return min(max(n, lo), hi)
+}
+
+// apiRateLimited: entegrasyon API'si için dakikalık kayan pencere hız sınırlaması.
+// key: genelde anahtar öneki (tüm istemciler için ortak sınır yerine anahtar başına sınır).
+func (s *Server) apiRateLimited(key string, limit int) bool {
+	s.apiReqM.Lock()
+	defer s.apiReqM.Unlock()
+	if s.apiReqs == nil {
+		s.apiReqs = map[string][]time.Time{}
+	}
+	cut := time.Now().Add(-1 * time.Minute)
+	var keep []time.Time
+	for _, t := range s.apiReqs[key] {
+		if t.After(cut) {
+			keep = append(keep, t)
+		}
+	}
+	if len(keep) >= max(1, limit) {
+		s.apiReqs[key] = keep
+		return true
+	}
+	s.apiReqs[key] = append(keep, time.Now())
+	return false
 }
 
 // ---- giriş ----

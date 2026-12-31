@@ -235,6 +235,16 @@ func (a *App) evalAlerts() {
 			if bk.LastErr != "" && bk.LastErr > bk.Last {
 				add("backup:err:"+ag.ID, "backup", "orta", host+": son yedekleme denemesi başarısız", fmt.Sprintf("%s: %s", bk.Source, bk.LastErr[:16]))
 			}
+			if cfg.RestoreTestWarnDays > 0 {
+				if ag.RestoreTestAt == "" {
+					add("backup:rt-none:"+ag.ID, "backup", "orta", host+": geri yükleme testi hiç yapılmamış", fmt.Sprintf("Yedekleme ürünü/kaynağı (%s) tespit edildi ama geri yükleme testi kaydı yok.", bk.Source))
+				} else if t, err := time.ParseInLocation("2006-01-02T15:04:05", ag.RestoreTestAt, time.Local); err == nil {
+					days := int(time.Since(t).Hours() / 24)
+					if days > cfg.RestoreTestWarnDays {
+						add("backup:rt-stale:"+ag.ID, "backup", "orta", host+": geri yükleme testi eskimiş", fmt.Sprintf("Son geri yükleme testi %s (%d gün önce)", ag.RestoreTestAt[:16], days))
+					}
+				}
+			}
 		}
 		for _, x := range ag.Software {
 			if p := bannedMatch(set.Software.Banned, x.Name); p != "" {
@@ -243,6 +253,27 @@ func (a *App) evalAlerts() {
 		}
 	}
 	a.ag.mu.Unlock()
+	// gölge BT: bilinen bulut depolama/dosya paylaşım servislerine bugün trafik görülmüşse
+	if set.ShadowIT.Enabled {
+		today := time.Now().Format("2006-01-02")
+		type key struct{ ip, app string }
+		seen := map[key]bool{}
+		a.tr.mu.Lock()
+		for k := range a.tr.Apps {
+			p := strings.SplitN(k, "|", 3)
+			if len(p) != 3 || p[0] != today {
+				continue
+			}
+			if shadowITMatch(p[2]) == "" || bannedMatch(set.ShadowIT.Approved, p[2]) != "" {
+				continue
+			}
+			seen[key{p[1], p[2]}] = true
+		}
+		a.tr.mu.Unlock()
+		for k := range seen {
+			add("shadowit:"+k.ip+":"+k.app, "shadow_it", "orta", k.ip+": onaylanmamış bulut servisi ("+k.app+")", fmt.Sprintf("İç IP %s, bilinen bir bulut depolama/dosya paylaşım servisi (%s) ile bugün trafik üretti. Onaylıysa Ayarlar › Trafik › Gölge BT'den onaylı listeye ekleyin.", k.ip, k.app))
+		}
+	}
 	// disk
 	if sy := sysStat(a.st.dir); sy.DiskTotal > 0 {
 		free := float64(sy.DiskFree) / float64(sy.DiskTotal) * 100
@@ -753,6 +784,9 @@ func (s *Server) alertSettingsPut(w http.ResponseWriter, r *http.Request, u *Use
 	}
 	if c.BackupWarnDays < 1 || c.BackupWarnDays > 90 {
 		errs = append(errs, "Yedekleme uyarı süresi 1-90 gün olmalı")
+	}
+	if c.RestoreTestWarnDays < 0 || c.RestoreTestWarnDays > 365 {
+		errs = append(errs, "Geri yükleme testi uyarı süresi 0-365 gün olmalı")
 	}
 	if c.MinNotify != "yüksek" && c.MinNotify != "orta" && c.MinNotify != "bilgi" {
 		errs = append(errs, "Bildirim düzeyi geçersiz")

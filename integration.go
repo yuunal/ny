@@ -3,7 +3,9 @@ package main
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"fmt"
 	"net/http"
+	"net/netip"
 	"sort"
 	"strings"
 )
@@ -12,10 +14,37 @@ import (
 // Anahtarın kendisi asla saklanmaz; yalnızca özeti (hash) Secrets içinde tutulur,
 // burada sadece teşhis amaçlı önek (ör. "nyapi_ab12") ve tarihler bulunur.
 type IntegrationCfg struct {
-	Enabled   bool   `json:"enabled"`
-	KeyPrefix string `json:"key_prefix,omitempty"`
-	Created   string `json:"created,omitempty"`
-	LastUsed  string `json:"last_used,omitempty"`
+	Enabled    bool     `json:"enabled"`
+	KeyPrefix  string   `json:"key_prefix,omitempty"`
+	Created    string   `json:"created,omitempty"`
+	LastUsed   string   `json:"last_used,omitempty"`
+	AllowCIDRs []string `json:"allow_cidrs,omitempty"` // boş = her yerden erişime izin ver (eski davranış)
+	RateLimit  int      `json:"rate_limit,omitempty"`  // dakikada en çok istek; 0 ise varsayılan 120 kullanılır
+}
+
+func (c IntegrationCfg) rateLimit() int {
+	if c.RateLimit > 0 {
+		return c.RateLimit
+	}
+	return 120
+}
+
+// integrationIPAllowed: AllowCIDRs boşsa her IP'ye izin verir (geriye dönük uyumlu varsayılan).
+// Doluysa istemci IP'si listelenen CIDR bloklarından en az birine düşmelidir.
+func integrationIPAllowed(cidrs []string, ip string) bool {
+	if len(cidrs) == 0 {
+		return true
+	}
+	addr, err := netip.ParseAddr(ip)
+	if err != nil {
+		return false
+	}
+	for _, c := range cidrs {
+		if p, err := netip.ParsePrefix(c); err == nil && p.Contains(addr) {
+			return true
+		}
+	}
+	return false
 }
 
 // integrationAuth: Settings.Integration.Enabled ve Secrets'teki anahtar özetini tek
@@ -41,6 +70,55 @@ func (s *Server) integrationGet(w http.ResponseWriter, r *http.Request, _ *User)
 	jsonOut(w, 200, c)
 }
 
+func (s *Server) integrationSettingsPut(w http.ResponseWriter, r *http.Request, u *User) {
+	var b struct {
+		AllowCIDRs []string `json:"allow_cidrs"`
+		RateLimit  int      `json:"rate_limit"`
+	}
+	if readJSON(r, &b) != nil {
+		errOut(w, 400, "geçersiz istek")
+		return
+	}
+	if b.RateLimit < 0 || b.RateLimit > 10000 {
+		errOut(w, 400, "hız sınırı 0-10000 arasında olmalı (0: varsayılan 120/dk)")
+		return
+	}
+	clean := make([]string, 0, len(b.AllowCIDRs))
+	for _, c := range b.AllowCIDRs {
+		c = strings.TrimSpace(c)
+		if c == "" {
+			continue
+		}
+		if !strings.Contains(c, "/") {
+			// yalnızca tek IP girildiyse /32 (veya IPv6 /128) olarak tamamla
+			if a, err := netip.ParseAddr(c); err == nil {
+				if a.Is4() {
+					c += "/32"
+				} else {
+					c += "/128"
+				}
+			}
+		}
+		if _, err := netip.ParsePrefix(c); err != nil {
+			errOut(w, 400, "geçersiz IP/CIDR: "+c)
+			return
+		}
+		clean = append(clean, c)
+	}
+	if len(clean) > 50 {
+		errOut(w, 400, "en çok 50 CIDR eklenebilir")
+		return
+	}
+	st := s.app.st
+	st.mu.Lock()
+	st.D.Settings.Integration.AllowCIDRs = clean
+	st.D.Settings.Integration.RateLimit = b.RateLimit
+	st.saveLocked()
+	st.mu.Unlock()
+	s.audit(u.Name, "entegrasyon API erişim ayarları güncellendi", fmt.Sprintf("%d CIDR · %d istek/dk", len(clean), b.RateLimit))
+	jsonOut(w, 200, map[string]any{"ok": true})
+}
+
 func (s *Server) integrationKeyCreate(w http.ResponseWriter, r *http.Request, u *User) {
 	raw := make([]byte, 24)
 	if _, err := rand.Read(raw); err != nil {
@@ -50,7 +128,8 @@ func (s *Server) integrationKeyCreate(w http.ResponseWriter, r *http.Request, u 
 	key := "nyapi_" + hex.EncodeToString(raw)
 	st := s.app.st
 	st.mu.Lock()
-	st.D.Settings.Integration = IntegrationCfg{Enabled: true, KeyPrefix: key[:12], Created: nowISO()}
+	old := st.D.Settings.Integration
+	st.D.Settings.Integration = IntegrationCfg{Enabled: true, KeyPrefix: key[:12], Created: nowISO(), AllowCIDRs: old.AllowCIDRs, RateLimit: old.RateLimit}
 	st.D.Secrets["integration:key_hash"] = st.seal(HashPassword(key))
 	st.saveLocked()
 	st.mu.Unlock()
@@ -87,6 +166,20 @@ func (s *Server) authAPIKey(h http.HandlerFunc) http.HandlerFunc {
 		enabled, hash := s.integrationAuth()
 		if !enabled || hash == "" || key == "" || !CheckPassword(hash, key) {
 			errOut(w, 401, "geçersiz veya eksik API anahtarı")
+			return
+		}
+		cfg := s.app.settings().Integration
+		ip := clientIP(r)
+		if !integrationIPAllowed(cfg.AllowCIDRs, ip) {
+			errOut(w, 403, "bu IP adresinden erişime izin verilmiyor")
+			return
+		}
+		rlKey := key
+		if len(rlKey) > 12 {
+			rlKey = rlKey[:12]
+		}
+		if s.apiRateLimited(rlKey, cfg.rateLimit()) {
+			errOut(w, 429, "hız sınırı aşıldı, bir dakika sonra tekrar deneyin")
 			return
 		}
 		st := s.app.st

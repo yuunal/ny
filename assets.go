@@ -84,6 +84,9 @@ type Asset struct {
 	ImpKey    string     `json:"imp,omitempty"`
 	Assigns   []Assign   `json:"assigns,omitempty"`
 	Hist      []AssetRev `json:"hist,omitempty"`
+	// amortisman/değer takibi
+	PurchaseDate string  `json:"purchase_date,omitempty"` // satın alma tarihi (YYYY-MM-DD)
+	DeprYears    float64 `json:"depr_years,omitempty"`    // amortisman süresi (yıl); 0 = hesaplanmaz
 }
 
 type ZItem struct {
@@ -210,9 +213,10 @@ var assetStatuses = []string{"Kullanımda", "Stokta", "Arızalı", "Tamirde", "K
 
 var assetLabels = map[string]string{"loc": "Lokasyon", "user": "Kullanıcı", "cat": "Kategori", "type": "Cinsi", "model": "Marka-Model", "cpu": "İşlemci", "ram": "RAM",
 	"disk": "Disk", "os": "İşletim sistemi", "office": "Office", "mac_wifi": "MAC Wifi", "mac_eth": "MAC Ethernet", "serial": "Seri no", "host": "Bilgisayar adı", "ip": "IP",
-	"qty": "Adet", "status": "Kullanım durumu", "supplier": "Tedarikçi", "unit": "Birim fiyat (USD)", "notes": "Notlar"}
+	"qty": "Adet", "status": "Kullanım durumu", "supplier": "Tedarikçi", "unit": "Birim fiyat (USD)", "notes": "Notlar",
+	"purchase_date": "Satın alma tarihi", "depr_years": "Amortisman süresi (yıl)"}
 
-var assetFieldOrder = []string{"loc", "user", "cat", "type", "model", "cpu", "ram", "disk", "os", "office", "mac_wifi", "mac_eth", "serial", "host", "ip", "qty", "status", "supplier", "unit", "notes"}
+var assetFieldOrder = []string{"loc", "user", "cat", "type", "model", "cpu", "ram", "disk", "os", "office", "mac_wifi", "mac_eth", "serial", "host", "ip", "qty", "status", "supplier", "unit", "notes", "purchase_date", "depr_years"}
 
 func (a *Asset) get(k string) string {
 	switch k {
@@ -259,6 +263,13 @@ func (a *Asset) get(k string) string {
 		return strconv.FormatFloat(a.Unit, 'f', -1, 64)
 	case "notes":
 		return a.Notes
+	case "purchase_date":
+		return a.PurchaseDate
+	case "depr_years":
+		if a.DeprYears == 0 {
+			return ""
+		}
+		return strconv.FormatFloat(a.DeprYears, 'f', -1, 64)
 	}
 	return ""
 }
@@ -352,6 +363,23 @@ func (a *Asset) set(k, v string) error {
 		a.Unit = f
 	case "notes":
 		a.Notes = v
+	case "purchase_date":
+		if v != "" {
+			if _, err := time.Parse("2006-01-02", v); err != nil {
+				return fmt.Errorf("satın alma tarihi geçersiz (YYYY-AA-GG)")
+			}
+		}
+		a.PurchaseDate = v
+	case "depr_years":
+		if v == "" {
+			a.DeprYears = 0
+			break
+		}
+		f, err := strconv.ParseFloat(strings.ReplaceAll(v, ",", "."), 64)
+		if err != nil || f < 0 || f > 50 {
+			return fmt.Errorf("amortisman süresi geçersiz (0-50 yıl)")
+		}
+		a.DeprYears = f
 	default:
 		return fmt.Errorf("bilinmeyen alan: %s", k)
 	}

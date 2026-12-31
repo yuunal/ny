@@ -886,23 +886,38 @@ function bkDaysTag(bk,warnDays){
   const cls=days>warnDays*3?"sv3":days>warnDays?"sv2":"g";
   return `<span class="tag ${cls}">${days} gün önce</span>`;
 }
+function rtTag(x,warnDays){
+  if(!x.restore_test_at)return '<span class="tag sv2">hiç yapılmadı</span>';
+  const days=Math.floor((Date.now()-new Date(x.restore_test_at).getTime())/86400000);
+  const bad=x.restore_test_result==="basarisiz";
+  const cls=bad?"sv3":(warnDays>0&&days>warnDays)?"sv2":"g";
+  return `<span class="tag ${cls}">${bad?"başarısız":"başarılı"} · ${days} gün önce</span>`;
+}
+function restoreTestModal(id,host,done){
+  modal(`Geri yükleme testi kaydet · ${esc(host)}`,`<p class="sub2">Bu yedekten örnek bir dosya/VM geri yükleyip gerçekten çalıştığını denetlediğinizde buraya kaydedin. Bu kayıt, ajanın otomatik yedekleme sinyalinden bağımsızdır.</p><label>Sonuç</label><select id="rt_r"><option value="basarili">Başarılı</option><option value="basarisiz">Başarısız</option></select><label>Not</label><input id="rt_n" placeholder="ör. örnek dosya geri yüklendi ve açıldı">`,"Kaydet",async o=>{
+    const r=await J("POST","/api/backup-status/restore-test",{id,result:mv(o,"rt_r"),note:mv(o,"rt_n")});const d=await r.json().catch(()=>({}));if(!r.ok)return d.error||"Hata";done();return true});
+}
 async function vBackup(h){
   h.innerHTML='<div class="empty">Yükleniyor…</div>';
   const [L,ac]=await Promise.all([fetch("/api/backup-status").then(r=>r.json()).catch(()=>[]),fetch("/api/alerts/settings").then(r=>r.json()).catch(()=>({cfg:{}}))]);
   if(view!=="ports"||VT!=="bk")return;
   const wd=ac.cfg?.backup_warn_days||ac.cfg?.BackupWarnDays||2;
+  const rwd=ac.cfg?.restore_test_warn_days||ac.cfg?.RestoreTestWarnDays||0;
   const found=L.filter(x=>x.backup&&x.backup.found);
   const stale=found.filter(x=>{if(!x.backup.last)return true;const d=Math.floor((Date.now()-new Date(x.backup.last).getTime())/86400000);return d>wd});
-  h.innerHTML=`<div class="card" style="padding:12px 14px;margin-bottom:10px"><span class="sub2">Ajanlı bilgisayarlarda tespit edilen yedekleme sinyali. Ajan, Windows Server Backup'ın kendi özetine ya da Uygulama olay günlüğünde bilinen yedekleme ürünlerinin (Acronis, Veeam, vb.) olaylarına bakar; her ~3 saatte bir okur. <b>Bu, yedeklerin bütünlüğünü veya başarılı geri yüklenebilirliğini doğrulamaz</b> — yalnızca "son ne zaman başarılı göründü" sinyalidir. "Tespit edilemedi" bu bilgisayarda bilinen bir yedekleme ürünü görülmediği anlamına gelir; yedekleme başka bir sunucudan merkezi yapılıyorsa normaldir.</span></div>
-  <div class="svc" style="margin-bottom:10px"><div class="c s0"><b>${L.length}</b><small>Ajanlı bilgisayar</small></div><div class="c s4"><b>${found.length}</b><small>Kaynak tespit edildi</small></div><div class="c s3"><b>${stale.length}</b><small>Eski / yok (&gt;${wd} gün)</small></div><div class="c s1"><b>${L.length-found.length}</b><small>Tespit edilemedi</small></div></div>
+  const rtMissing=found.filter(x=>!x.restore_test_at);
+  h.innerHTML=`<div class="card" style="padding:12px 14px;margin-bottom:10px"><span class="sub2">Ajanlı bilgisayarlarda tespit edilen yedekleme sinyali. Ajan, Windows Server Backup'ın kendi özetine ya da Uygulama olay günlüğünde bilinen yedekleme ürünlerinin (Acronis, Veeam, vb.) olaylarına bakar; her ~3 saatte bir okur. <b>Bu, yedeklerin bütünlüğünü veya başarılı geri yüklenebilirliğini doğrulamaz</b> — yalnızca "son ne zaman başarılı göründü" sinyalidir. "Tespit edilemedi" bu bilgisayarda bilinen bir yedekleme ürünü görülmediği anlamına gelir; yedekleme başka bir sunucudan merkezi yapılıyorsa normaldir. <b>Geri yükleme testi</b> ayrı, elle girilen bir kayıttır: gerçekten bir dosya/VM geri yükleyip denetlediğinizde satıra tıklayıp kaydedin.</span></div>
+  <div class="svc" style="margin-bottom:10px"><div class="c s0"><b>${L.length}</b><small>Ajanlı bilgisayar</small></div><div class="c s4"><b>${found.length}</b><small>Kaynak tespit edildi</small></div><div class="c s3"><b>${stale.length}</b><small>Eski / yok (&gt;${wd} gün)</small></div><div class="c s1"><b>${L.length-found.length}</b><small>Tespit edilemedi</small></div><div class="c s2"><b>${rtMissing.length}</b><small>Geri yükleme testi yok</small></div></div>
   <div class="card" style="padding:12px;overflow:auto"><div id="bkt" class="nw"></div></div>`;
   const cols=[{k:"host",t:"Bilgisayar",val:x=>x.host},{k:"ip",t:"IP",val:x=>x.ip},
    {k:"src",t:"Tespit edilen kaynak",val:x=>x.backup?.source||"",cell:x=>x.backup&&x.backup.found?esc(x.backup.source||"—"):'<span class="sub2">—</span>'},
    {k:"last",t:"Son başarılı yedekleme",val:x=>x.backup?.last||"",cell:x=>bkDaysTag(x.backup,wd)},
    {k:"lastd",t:"Tarih",val:x=>x.backup?.last?fmtT(x.backup.last):""},
    {k:"err",t:"Son başarısız deneme",val:x=>x.backup?.last_err||"",cell:x=>x.backup?.last_err?`<span class="tag sv2">${esc(fmtT(x.backup.last_err))}</span>`:""},
+   {k:"rt",t:"Geri yükleme testi",val:x=>x.restore_test_at||"",cell:x=>rtTag(x,rwd)},
+   {k:"rtn",t:"Not",val:x=>x.restore_test_note||"",cell:x=>x.restore_test_note?esc(x.restore_test_note):'<span class="sub2">—</span>'},
    {k:"onl",t:"Ajan",type:"sel",val:x=>x.online?"Çevrimiçi":"Çevrimdışı"}];
-  gridTable($("#bkt"),"bkg",cols,L,{sort:"last",dir:1,empty:"Ajanlı bilgisayar yok.",count:l=>l.length+" bilgisayar"});
+  gridTable($("#bkt"),"bkg",cols,L,{sort:"last",dir:1,empty:"Ajanlı bilgisayar yok.",count:l=>l.length+" bilgisayar",onRow:admin()?x=>restoreTestModal(x.id,x.host,()=>vBackup(h)):null});
 }
 function vRun(){
   const h=$("#vrun");if(!h)return;const st=V.state||{};
@@ -1540,6 +1555,7 @@ const stCls={pending:"wn",sent:"wn",done:"ok",failed:"er",timeout:"er"};
 function cmdLabel(c){const p=c.params||{};return c.type==="uninstall"?"Kaldır: "+(p.key||""):c.type==="install"?"Kur: "+(p.url||""):c.type==="scan"?`Tara: ${p.cidr} (${p.ports})`:c.type==="refresh"?"Yenile":c.type==="patch_scan"?"Yama taraması":c.type==="patch_install"?"Yama kurulumu: "+(p.ids==="all"?"tümü":(p.ids||"").split(",").length+" güncelleme"):c.type}
 async function sendCmd(ids,type,params){
   const r=await J("POST","/api/agents/command",{ids,type,params:params||{}}),j=await r.json().catch(()=>({}));
+  if(r.ok&&j.pending)return{ok:true,pending:true,msg:j.msg};
   return r.ok?{ok:true,n:j.queued}:{ok:false,e:j.error||"Hata"};
 }
 let SWTAB="app",SWPC=[],SWSCAN=null;
@@ -2066,7 +2082,7 @@ async function patPC(h){
   $("#patIns").onclick=async()=>{
     const ids=[...PATSEL];if(!ids.length){$("#patc").textContent="Önce bilgisayar seçin";$("#patc").className="msg er";return}
     if(!confirm(`${ids.length} bilgisayarda eksik tüm güvenlik güncellemeleri kurulsun mu? Gerekirse yeniden başlatma otomatik yapılmaz, yalnızca bildirilir.`))return;
-    const r=await sendCmd(ids,"patch_install",{ids:"all"});$("#patc").textContent=r.ok?`${r.n} bilgisayara kurulum komutu gönderildi`:r.e;$("#patc").className="msg "+(r.ok?"ok":"er");
+    const r=await sendCmd(ids,"patch_install",{ids:"all"});$("#patc").textContent=r.ok?(r.pending?r.msg:`${r.n} bilgisayara kurulum komutu gönderildi`):r.e;$("#patc").className="msg "+(r.ok?"ok":"er");
     if(r.ok)await patRefresh();
   };
 }
@@ -2102,7 +2118,7 @@ function patPanel(x){
     if(!ids.length){$("#pim").textContent="Önce bir güncelleme seçin";$("#pim").className="msg er";return}
     if(!confirm(`${ids.length} güncelleme ${x.host} üzerine kurulsun mu? Gerekirse yeniden başlatma otomatik yapılmaz, yalnızca bildirilir.`))return;
     const r=await sendCmd([x.id],"patch_install",{ids:ids.join(",")});
-    $("#pim").textContent=r.ok?"Kurulum komutu gönderildi":r.e;$("#pim").className="msg "+(r.ok?"ok":"er");
+    $("#pim").textContent=r.ok?(r.pending?r.msg:"Kurulum komutu gönderildi"):r.e;$("#pim").className="msg "+(r.ok?"ok":"er");
     if(r.ok)await patRefresh();
   };
   $("#piScan").onclick=async()=>{const r=await sendCmd([x.id],"patch_scan",{});$("#pim").textContent=r.ok?"Tarama başlatıldı":r.e;$("#pim").className="msg "+(r.ok?"ok":"er");if(r.ok)await patRefresh()};
@@ -2124,7 +2140,7 @@ async function cmdHist2(h,typePrefix){
 
 /* ---------- ayarlar ---------- */
 let S=null,STAB="users",USERS=[];
-const TABS=[["users","Kullanıcılar"],["fw","Güvenlik duvarları"],["net","DNS ve ağlar"],["nets","Alt ağlar"],["scan","Tarama"],["traf","Trafik"],["alerts","Uyarılar"],["hd","BT Destek"],["certs","Sertifikalar"],["ad","Active Directory"],["acc","Erişim ve yedek"],["audit","Denetim kaydı"],["upd","Güncelleme"],["lic","Lisans"],["about","Hakkında"]];
+const TABS=[["users","Kullanıcılar"],["fw","Güvenlik duvarları"],["net","DNS ve ağlar"],["nets","Alt ağlar"],["scan","Tarama"],["traf","Trafik"],["alerts","Uyarılar"],["hd","BT Destek"],["certs","Sertifikalar"],["ad","Active Directory"],["acc","Erişim ve yedek"],["fe","İkinci onay"],["audit","Denetim kaydı"],["upd","Güncelleme"],["lic","Lisans"],["about","Hakkında"]];
 function specCount(t){const seen=new Set();for(const f of t.split(/[\s,;]+/).filter(Boolean)){const m=f.match(/^(\d+)(?:-(\d+))?$/);if(!m)return -1;const a=+m[1],b=m[2]?+m[2]:a;if(a<1||b>65535||a>b)return -1;for(let i=a;i<=b;i++)seen.add(i)}return seen.size}
 const lines=v=>(v||[]).join("\n"),unl=t=>t.split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean);
 async function drawSettings(c){
@@ -2155,7 +2171,7 @@ async function drawSettings(c){
     const say=(t,ok)=>{$("#sm").textContent=t;$("#sm").className="msg "+(ok?"ok":"er")};
     $$(".urow").forEach(tr=>tr.onclick=()=>{const e=$(`.uedit[data-n="${CSS.escape(tr.dataset.n)}"]`),open=e.style.display!=="none";$$(".uedit").forEach(x=>x.style.display="none");$$(".urx").forEach(x=>x.textContent="›");if(!open){e.style.display="";tr.querySelector(".urx").textContent="⌄"}});
     $$(".ug").forEach(b=>b.onclick=async e=>{e.stopPropagation();const n=b.dataset.n,r=await(await J("PUT","/api/users?name="+encodeURIComponent(n),{role:$(`.ur[data-u="${n}"]`).value,password:$(`[data-p="${n}"]`).value,totp_required:$(`.ut2[data-u="${CSS.escape(n)}"]`).checked})).json();say(r.ok?"Güncellendi":r.error,r.ok);if(r.ok)drawSettings($("#content"))});
-    $$(".ud").forEach(b=>b.onclick=async e=>{e.stopPropagation();if(!confirm(b.dataset.n+" silinsin mi?"))return;const r=await(await J("DELETE","/api/users?name="+encodeURIComponent(b.dataset.n))).json();if(r.ok)drawSettings($("#content"));else say(r.error,0)});
+    $$(".ud").forEach(b=>b.onclick=async e=>{e.stopPropagation();if(!confirm(b.dataset.n+" silinsin mi?"))return;const rr=await J("DELETE","/api/users?name="+encodeURIComponent(b.dataset.n)),r=await rr.json();if(r.pending){say(r.msg,1);return}if(r.ok)drawSettings($("#content"));else say(r.error,0)});
     $$(".t2").forEach(b=>b.onclick=async e=>{e.stopPropagation();if(!confirm(b.dataset.n+" için iki adımlı doğrulama sıfırlansın mı?"))return;const r=await(await J("DELETE","/api/users/2fa?name="+encodeURIComponent(b.dataset.n))).json();if(r.ok)drawSettings($("#content"));else say(r.error,0)});
     $("#na").onclick=async()=>{const r=await(await J("POST","/api/users",{name:$("#nu").value.trim(),password:$("#np").value,role:$("#nr").value})).json();if(r.ok)drawSettings($("#content"));else say(r.error,0)};
     return;
@@ -2188,10 +2204,12 @@ async function drawSettings(c){
   if(STAB==="ad"){await setAD(T);return}
   if(STAB==="upd"){await setUpd(T);return}
   if(STAB==="lic"){await setLic(T);return}
+  if(STAB==="fe"){await setFourEyes(T);return}
   if(STAB==="audit"){await setAudit(T);return}
-  if(STAB==="acc"){T.innerHTML=`<div class="card"><h3>Erişim ve güvenlik</h3><div class="frm"><label>Oturum süresi (saat)</label><input type="number" id="s_ss" value="${S.auth.session_hours}"><label>Başarısız giriş sınırı</label><input type="number" id="s_mf" value="${S.auth.max_failures}"><div class="help">Aşılınca o IP adresi 10 dakika engellenir.</div></div><div class="hint">Dinleme adresi ve HTTPS, sunucudaki config.json dosyasından değiştirilir (Hakkında sekmesine bakın).</div></div>${save}`;const ax=document.createElement("div");T.appendChild(ax);setAcc(ax)}
+  if(STAB==="acc"){T.innerHTML=`<div class="card"><h3>Erişim ve güvenlik</h3><div class="frm"><label>Oturum süresi (saat)</label><input type="number" id="s_ss" value="${S.auth.session_hours}"><label>Başarısız giriş sınırı</label><input type="number" id="s_mf" value="${S.auth.max_failures}"><div class="help">Aşılınca o IP adresi 10 dakika engellenir.</div><label>Parola min. uzunluk</label><input type="number" id="s_pml" min="8" max="64" value="${S.auth.password_min_len||8}"><label><input type="checkbox" id="s_pcx" ${S.auth.password_complex?"checked":""}> Karmaşıklık zorunlu (büyük/küçük harf + rakam)</label><label>Parola geçerlilik süresi (gün)</label><input type="number" id="s_ped" min="0" max="3650" value="${S.auth.password_expiry_days||0}"><div class="help">0 = süresiz. Süre dolunca kullanıcı yeni parola belirleyene kadar uygulamayı kullanamaz.</div></div><div class="hint">Dinleme adresi ve HTTPS, sunucudaki config.json dosyasından değiştirilir (Hakkında sekmesine bakın).</div></div>${save}`;const ax=document.createElement("div");T.appendChild(ax);setAcc(ax)}
   if(STAB==="about")T.innerHTML=`<div class="card"><h3>Hakkında</h3><dl class="dl"><dt>Sürüm</dt><dd>${esc(ME.version||"")}</dd><dt>Veri klasörü</dt><dd>C:\\ProgramData\\NetworkYonetimi</dd><dt>Günlük dosyası</dt><dd>agenv.log (aynı klasör)</dd><dt>Ayar dosyası</dt><dd>config.json (dinleme adresi, https)</dd><dt>Yedekleme</dt><dd>store.json, traffic.json ve secret.key dosyalarını birlikte yedekleyin.</dd></dl></div>`;
   const sv=$("#sv");if(sv)sv.onclick=async()=>{collect();const r=await J("PUT","/api/settings",S),j=await r.json(),m=$("#sm");
+    if(j.pending){m.textContent=j.msg;m.className="msg ok";return}
     if(j.ok){m.textContent="Kaydedildi, ayarlar uygulandı.";m.className="msg ok";S=null;S=await fetch("/api/settings").then(r=>r.json());if(STAB==="fw")drawSettings($("#content"))}else{m.textContent=(j.errors||[j.error]).join(" · ");m.className="msg er"}};
 }
 function collect(){
@@ -2201,7 +2219,7 @@ function collect(){
   if(STAB==="net"){S.dns_server=v("s_dns").trim();S.networks=unl(v("s_nets"));S.exclude=unl(v("s_ex"))}
   if(STAB==="scan"){S.schedule.enabled=ck("s_se");S.schedule.scan_minutes=+v("s_sm");S.scan.ports_spec=v("s_ports");delete S.scan.ports;S.scan.threads=+v("s_th");S.scan.timeout=+v("s_to");S.scan.max_hosts_per_subnet=+v("s_mh")}
   if(STAB==="traf"){S.traffic.enabled=ck("s_te");S.traffic.poll_seconds=+v("s_tp");S.traffic.retention_days=+v("s_tr")}
-  if(STAB==="acc"){S.auth.session_hours=+v("s_ss");S.auth.max_failures=+v("s_mf")}
+  if(STAB==="acc"){S.auth.session_hours=+v("s_ss");S.auth.max_failures=+v("s_mf");S.auth.password_min_len=+v("s_pml")||8;S.auth.password_complex=ck("s_pcx");S.auth.password_expiry_days=+v("s_ped")||0}
 }
 
 /* ---------- ortak: CSV indirme ---------- */
@@ -2211,7 +2229,7 @@ function dlCSV(name,head,rows){
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"text/csv;charset=utf-8"}));a.download=name;document.body.appendChild(a);a.click();a.remove();
 }
 const ALV={"yüksek":"r","orta":"","bilgi":"b"};
-const KIND={fw:"Güvenlik duvarı",scan:"Tarama",new_device:"Yeni cihaz",risky_port:"Riskli port",vuln:"Açık tarama",ip_conflict:"IP çakışması",agent_offline:"Ajan",banned_sw:"Yasaklı yazılım",disk:"Disk",uptime:"Yeniden başlatma",hd_sla:"BT Destek",cert:"Sertifika",backup:"Yedekleme durumu"};
+const KIND={fw:"Güvenlik duvarı",scan:"Tarama",new_device:"Yeni cihaz",risky_port:"Riskli port",vuln:"Açık tarama",ip_conflict:"IP çakışması",agent_offline:"Ajan",banned_sw:"Yasaklı yazılım",disk:"Disk",uptime:"Yeniden başlatma",hd_sla:"BT Destek",cert:"Sertifika",backup:"Yedekleme durumu",shadow_it:"Gölge BT"};
 let ALN=0,ALS="";
 async function loadAlN(){try{const r=await fetch("/api/alerts?status=open").then(r=>r.json());ALN=(r.alerts||[]).length;drawNav()}catch(e){}}
 
@@ -2326,12 +2344,12 @@ async function ssCfg(h){
 }
 
 /* ---------- envanter takibi ---------- */
-let AS=null,AST="list",ASSEL=new Set(),ASSEL2=new Set(),ASSEL3=new Set(),ASD1=new Set(),ASD2=new Set(),ASDISC=null,ASDOCS=null,ASSALV=null;
+let AS=null,AST="list",ASSEL=new Set(),ASSEL2=new Set(),ASSEL3=new Set(),ASD1=new Set(),ASD2=new Set(),ASDISC=null,ASDOCS=null,ASSALV=null,ASDEPR_ASOF=null;
 const ASST={"Kullanımda":"g","Stokta":"b","Arızalı":"r","Tamirde":"","Kayıp / çalındı":"r"};
 const SALV={1:["1 · İlk kurtarılacak","r"],2:["2 · İkinci öncelik",""],3:["3 · Mümkünse","b"]};
 const money=v=>"$"+Math.round(v).toLocaleString("tr-TR");
 const SCRAPWHY=["Arızalı / tamir edilemez","Ekonomik ömrünü doldurdu","Çalındı / kayıp","Yandı / hasar","Parçaları alındı","Diğer"];
-const ASF=[["loc","Lokasyon","loc"],["user","Kullanıcı","user"],["cat","Kategori","cat"],["type","Cinsi","type"],["model","Marka-Model"],["cpu","İşlemci","cpu"],["ram","RAM"],["disk","Disk"],["os","İşletim sistemi","os"],["office","Office","office"],["mac_wifi","MAC Wifi"],["mac_eth","MAC Ethernet"],["serial","Seri no"],["host","Bilgisayar adı"],["ip","IP"],["qty","Adet"],["supplier","Tedarikçi","supplier"],["unit","Birim fiyat (USD)"]];
+const ASF=[["loc","Lokasyon","loc"],["user","Kullanıcı","user"],["cat","Kategori","cat"],["type","Cinsi","type"],["model","Marka-Model"],["cpu","İşlemci","cpu"],["ram","RAM"],["disk","Disk"],["os","İşletim sistemi","os"],["office","Office","office"],["mac_wifi","MAC Wifi"],["mac_eth","MAC Ethernet"],["serial","Seri no"],["host","Bilgisayar adı"],["ip","IP"],["qty","Adet"],["supplier","Tedarikçi","supplier"],["unit","Birim fiyat (USD)"],["purchase_date","Satın alma tarihi (YYYY-AA-GG)"],["depr_years","Amortisman süresi (yıl)"]];
 function modal(title,body,okLabel,onOk,wide){
   const o=document.createElement("div");o.className="mdl";
   o.innerHTML=`<div class="mb"${wide?' style="width:640px"':""}><h3>${title}</h3><div class="mc f">${body}</div><div class="mf"><span class="msg" id="mm" style="margin-right:auto"></span><button class="btn" id="mcn">Vazgeç</button><button class="btn pri" id="mok">${okLabel}</button></div></div>`;
@@ -2347,15 +2365,28 @@ async function loadAssets(){AS=await fetch("/api/assets").then(r=>r.ok?r.json():
 async function asRefresh(){await loadAssets();ASDISC=ASDOCS=ASSALV=null;if(view==="assets")drawAssets($("#content"))}
 const openDoc=no=>window.open("/api/assets/doc/"+encodeURIComponent(no)+"/print","_blank");
 const asCost=a=>a.qty*a.unit;
+// bookValue: doğrusal (straight-line) amortisman ile defter değeri. asof "YYYY-MM-DD" (varsayılan bugün).
+function bookValue(a,asof){
+  const cost=asCost(a);
+  if(!a.purchase_date||!a.depr_years){return{cost,accum:0,book:cost,months:0,totalMonths:0}}
+  const pd=new Date(a.purchase_date+"T00:00:00"),asD=asof?new Date(asof+"T00:00:00"):new Date();
+  let months=(asD.getFullYear()-pd.getFullYear())*12+(asD.getMonth()-pd.getMonth());
+  if(asD.getDate()<pd.getDate())months--;
+  const totalMonths=Math.round(a.depr_years*12);
+  months=Math.max(0,Math.min(months,totalMonths));
+  const monthly=totalMonths>0?cost/totalMonths:0;
+  const accum=monthly*months;
+  return{cost,accum,book:cost-accum,months,totalMonths};
+}
 const stTag=s=>`<span class="tag ${ASST[s]??""}">${esc(s)}</span>`;
 async function drawAssets(c){
   if(!AS)await loadAssets();if(view!=="assets")return;
   if(!AS){c.innerHTML='<div class="empty">Envanter verisi alınamadı.</div>';return}
   const cnt=s=>AS.assets.filter(a=>a.state===s).length;
-  const tabs=[["list","Liste ("+cnt("aktif")+")"],["disc","Envanterden aktar"],["docs","Tutanaklar"],["scrap","Hurda ("+cnt("hurda")+")"],["arch","Arşiv ("+cnt("arsiv")+")"],["salv","Kurtarma listesi"]];if(admin())tabs.push(["cfg","Ayarlar / İçe aktar"]);
+  const tabs=[["list","Liste ("+cnt("aktif")+")"],["disc","Envanterden aktar"],["docs","Tutanaklar"],["scrap","Hurda ("+cnt("hurda")+")"],["arch","Arşiv ("+cnt("arsiv")+")"],["salv","Kurtarma listesi"],["depr","Amortisman"]];if(admin())tabs.push(["cfg","Ayarlar / İçe aktar"]);
   c.innerHTML=head("Envanter Takibi","demirbaş kayıtları, zimmet, hurda ve kurtarma listesi",helpBtn("assets"))+`<div class="tabs">${tabs.map(([k,t])=>`<a data-t="${k}" class="${AST===k?"on":""}">${t}</a>`).join("")}</div><div id="asb"></div>${dls()}`;
   $$(".tabs a[data-t]").forEach(a=>a.onclick=()=>{AST=a.dataset.t;closePanel();drawAssets(c)});
-  ({list:asList,disc:asDisc,docs:asDocs,scrap:asScrap,arch:asArch,salv:asSalv,cfg:asCfg})[AST]($("#asb"));
+  ({list:asList,disc:asDisc,docs:asDocs,scrap:asScrap,arch:asArch,salv:asSalv,depr:asDepr,cfg:asCfg})[AST]($("#asb"));
 }
 function asCols(){return [
  {k:"tag",t:"Demirbaş no",val:a=>a.tag},{k:"loc",t:"Lokasyon",val:a=>a.loc},{k:"user",t:"Kullanıcı",val:a=>a.user},{k:"cat",t:"Kategori",type:"sel",val:a=>a.cat},{k:"type",t:"Cinsi",type:"sel",val:a=>a.type},
@@ -2381,6 +2412,31 @@ function asList(b){
   $("#aqr").onclick=()=>window.open("/api/assets/labels"+(ASSEL.size?"?ids="+[...ASSEL].join(","):""),"_blank");
   if(admin()){$("#anew").onclick=()=>asEdit(null);$$("[data-a]").forEach(x=>x.onclick=()=>asBulk(x.dataset.a,[...ASSEL]))}
   $("#acsv").onclick=()=>dlCSV("envanter-takibi-"+stamp()+".csv",asCsvHead,rows.map(asCsvRow));
+}
+function asDepr(b){
+  const asof=ASDEPR_ASOF||today();
+  const rows=AS.assets.filter(a=>a.state==="aktif").map(a=>({a,bv:bookValue(a,asof)}));
+  const tot=rows.reduce((s,r)=>({cost:s.cost+r.bv.cost,accum:s.accum+r.bv.accum,book:s.book+r.bv.book}),{cost:0,accum:0,book:0});
+  const tracked=rows.filter(r=>r.a.purchase_date&&r.a.depr_years).length;
+  b.innerHTML=`<div class="card" style="padding:12px 14px;margin-bottom:10px"><span class="sub2">Doğrusal (straight-line) amortisman: edinme maliyeti (adet × birim fiyat), satın alma tarihinden itibaren amortisman süresine eşit aylık paylarla sıfıra iner. Satın alma tarihi veya amortisman süresi girilmemiş kayıtlarda defter değeri = maliyet kabul edilir. Yıl sonu raporu için tarihi ayarlayın (ör. 2026-12-31).</span></div>
+  <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap"><label class="sub2">Tarih itibarıyla</label><input id="dpAsof" value="${esc(asof)}" style="width:120px"><button class="btn" id="dpGo">Hesapla</button><span class="sub2">${tracked}/${rows.length} kayıtta amortisman bilgisi var</span><button class="btn" id="dpcsv" style="margin-left:auto">CSV indir</button></div>
+  <div class="svc" style="margin-bottom:10px"><div class="c s0"><b>$${tot.cost.toFixed(0)}</b><small>Toplam edinme maliyeti</small></div><div class="c s2"><b>$${tot.accum.toFixed(0)}</b><small>Birikmiş amortisman</small></div><div class="c s4"><b>$${tot.book.toFixed(0)}</b><small>Net defter değeri</small></div></div>
+  <div class="card" style="padding:12px;overflow:auto"><div id="dpt" class="nw"></div></div>`;
+  $("#dpGo").onclick=()=>{ASDEPR_ASOF=$("#dpAsof").value.trim()||today();asDepr(b)};
+  gridTable($("#dpt"),"dprg",[
+    {k:"tag",t:"Envanter no",val:x=>x.a.tag},
+    {k:"model",t:"Marka-Model",val:x=>x.a.model},
+    {k:"cat",t:"Kategori",type:"sel",val:x=>x.a.cat},
+    {k:"user",t:"Kullanıcı",val:x=>x.a.user},
+    {k:"pd",t:"Satın alma",val:x=>x.a.purchase_date||""},
+    {k:"dy",t:"Amortisman (yıl)",type:"num",val:x=>x.a.depr_years||0},
+    {k:"cost",t:"Maliyet",type:"num",val:x=>x.bv.cost,cell:x=>"$"+x.bv.cost.toFixed(2)},
+    {k:"accum",t:"Birikmiş amortisman",type:"num",val:x=>x.bv.accum,cell:x=>"$"+x.bv.accum.toFixed(2)},
+    {k:"book",t:"Defter değeri",type:"num",val:x=>x.bv.book,cell:x=>"$"+x.bv.book.toFixed(2)}
+  ],rows,{sort:"tag",dir:1,empty:"Aktif kayıt yok.",count:L=>L.length+" kayıt",onRow:x=>asPanel(x.a.id)});
+  $("#dpcsv").onclick=()=>dlCSV("amortisman-raporu-"+asof+".csv",
+    ["Envanter no","Marka-Model","Kategori","Kullanıcı","Satın alma","Amortisman (yıl)","Maliyet","Birikmiş amortisman","Defter değeri"],
+    rows.map(x=>[x.a.tag,x.a.model,x.a.cat,x.a.user,x.a.purchase_date||"",x.a.depr_years||0,x.bv.cost.toFixed(2),x.bv.accum.toFixed(2),x.bv.book.toFixed(2)]));
 }
 function asSelected(ids){if(!ids.length){alert("Önce listeden kayıt seçin.");return null}return ids.map(id=>AS.assets.find(a=>a.id===id)).filter(Boolean)}
 async function asAct(action,ids,params){const r=await J("POST","/api/assets/action",{action,ids,params:params||{}});const d=await r.json().catch(()=>({}));return r.ok?d:{error:d.error||"Hata"}}
@@ -2426,7 +2482,8 @@ async function asPanel(id){
   ${ed?`<div style="margin:12px 0 6px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="psv">Kaydet</button><span class="msg" id="pmm"></span></div>
   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px"><button class="btn" data-q="zimmet">Zimmet tutanağı</button><button class="btn" data-q="iade">İade tutanağı</button><button class="btn" data-q="scrap">Hurdaya ayır</button><button class="btn" data-q="archive">Arşivle</button><button class="btn" data-q="salv">Kurtarma listesine ekle</button><button class="btn" data-q="verify">Sayıldı</button></div>`:""}
   ${admin()&&a.state!=="aktif"?`<div style="margin:10px 0"><button class="btn pri" id="prs">Aktif listeye geri al</button>${a.state==="arsiv"?' <button class="btn dng" id="pdel">Kalıcı sil</button>':""}</div>`:""}
-  <dl class="dl"><dt>Bağlı envanter cihazı</dt><dd>${a.link?esc(a.link):"—"} ${ed?'<button class="btn" id="plk" style="padding:1px 8px">Bağla…</button>':""}</dd><dt>Oluşturma</dt><dd>${esc(fmtT(a.created))} (${esc(a.created_by)}) · ${esc(a.src||"")}</dd><dt>Son sayım</dt><dd>${esc(a.verified||"—")}</dd></dl>
+  <dl class="dl"><dt>Bağlı envanter cihazı</dt><dd>${a.link?esc(a.link):"—"} ${ed?'<button class="btn" id="plk" style="padding:1px 8px">Bağla…</button>':""}</dd><dt>Oluşturma</dt><dd>${esc(fmtT(a.created))} (${esc(a.created_by)}) · ${esc(a.src||"")}</dd><dt>Son sayım</dt><dd>${esc(a.verified||"—")}</dd>
+  ${a.purchase_date&&a.depr_years?(()=>{const bv=bookValue(a);return `<dt>Birikmiş amortisman</dt><dd>$${bv.accum.toFixed(2)} (${bv.months}/${bv.totalMonths} ay)</dd><dt>Defter değeri</dt><dd>$${bv.book.toFixed(2)}</dd>`})():""}</dl>
   <h4 style="margin:12px 0 4px">BT Destek talepleri</h4>${hdT.length?`<table class="tb"><thead><tr><th>No</th><th>Konu</th><th>Durum</th><th>Güncelleme</th></tr></thead><tbody>${hdT.map(x=>`<tr class="hdlnk" data-id="${esc(x.id)}" style="cursor:pointer"><td>${esc(x.no_str)}</td><td>${esc(x.subject)}</td><td>${hdTag(x.status)}</td><td>${esc(fmtT(x.updated))}</td></tr>`).join("")}</tbody></table>`:'<div class="sub2">Bu demirbaşla ilişkili talep yok.</div>'}
   <h4 style="margin:12px 0 4px">Zimmet geçmişi</h4>${asg?`<table class="tb"><thead><tr><th>Kullanıcı</th><th>Başlangıç</th><th>Bitiş</th><th>Tutanak</th></tr></thead><tbody>${asg}</tbody></table>`:'<div class="sub2">Zimmet kaydı yok.</div>'}
   <h4 style="margin:12px 0 4px">Revizyon geçmişi</h4>${hist||'<div class="sub2">Kayıt yok.</div>'}</div>`;
@@ -2649,7 +2706,7 @@ function drawTf(){
 /* ---------- trafik: sekmeler ---------- */
 let TTAB="dev",TDAYS=1,TRQF=null;
 function drawTraffic(c){
-  c.innerHTML=head("Trafik","güvenlik duvarı günlüklerinden",helpBtn("traffic"))+`<div class="tabs">${[["dev","Cihazlar"],["app","Uygulamalar"],["sub","Alt ağ / Lokasyon"],["blk","Engellenenler"]].map(([k,t])=>`<a data-t="${k}">${t}</a>`).join("")}</div>`+`<div class="svc" id="trq" style="display:none;grid-template-columns:repeat(3,1fr)"></div><div id="tools2"></div><div id="tst"></div><div id="tt"></div>`;
+  c.innerHTML=head("Trafik","güvenlik duvarı günlüklerinden",helpBtn("traffic"))+`<div class="tabs">${[["dev","Cihazlar"],["app","Uygulamalar"],["sub","Alt ağ / Lokasyon"],["blk","Engellenenler"],["sit","Gölge BT"]].map(([k,t])=>`<a data-t="${k}">${t}</a>`).join("")}</div>`+`<div class="svc" id="trq" style="display:none;grid-template-columns:repeat(3,1fr)"></div><div id="tools2"></div><div id="tst"></div><div id="tt"></div>`;
   $("#tools2").innerHTML=(TTAB==="dev"||TTAB==="sub")?toolsHtml(""):"";
   $$(".tabs a").forEach(a=>{a.className=a.dataset.t===TTAB?"on":"";a.onclick=()=>{TTAB=a.dataset.t;drawTraffic($("#content"))}});
   bindTools(()=>drawTraffic($("#content")));
@@ -2658,6 +2715,7 @@ function drawTraffic(c){
   const T=$("#tt");
   if(TTAB==="app")return trafApps(T);
   if(TTAB==="blk")return trafBlocked(T);
+  if(TTAB==="sit")return trafShadowIT(T);
   const list=filtered().map(d=>({d,t:trafOf(d.ip)})).filter(x=>x.t.in+x.t.out).sort((a,b)=>(b.t.in+b.t.out)-(a.t.in+a.t.out));
   const mx=Math.max(1,...list.map(x=>x.t.in+x.t.out));
   if(TTAB==="sub"){
@@ -2713,6 +2771,31 @@ async function trafBlocked(T){
   gridTable($("#tbt"),"trblk",[{k:"dev",t:"Cihaz",val:x=>x.d?hostOf(x.d)||x.ip:"—"},{k:"ip",t:"IP",val:x=>x.ip,sortv:x=>ipKey(x.ip)},{k:"n",t:"Engellenen",type:"num",val:x=>x.n}],rows,{sort:"n",dir:-1,empty:"Engellenen bağlantı kaydı yok.",count:L=>L.length+" cihaz",onRow:x=>{if(x.d){selId=x.d.id;showPanel(x.d.id)}}});
 }
 
+async function trafShadowIT(T){
+  T.innerHTML=dayOpt()+'<div id="sitw"><div class="empty">yükleniyor…</div></div>';
+  $("#tdays").onchange=e=>{TDAYS=+e.target.value;trafShadowIT(T)};
+  const [r,cfg]=await Promise.all([fetch("/api/shadow-it?days="+TDAYS).then(x=>x.json()).catch(()=>({enabled:true,rows:[]})),admin()?fetch("/api/settings/shadow-it").then(x=>x.json()).catch(()=>({})):Promise.resolve(null)]);
+  if(!$("#sitw"))return;
+  const rows=r.rows||[];
+  const w=$("#sitw");
+  w.innerHTML=`<div class="card" style="padding:12px 14px;margin-bottom:10px"><span class="sub2">Trafik günlüğünde (uygulama/App-ID) bilinen bulut depolama/dosya paylaşım servisleriyle (Dropbox, WeTransfer, Mega, kişisel OneDrive/Google Drive vb.) eşleşen iç IP'ler. Onaylı/istisna uygulamalar (ör. şirketin resmi kullandığı bir servis) aşağıdan hariç tutulabilir. Bu liste kapsamlı değildir ve yalnızca bilinen uygulama imzalarına dayanır.</span></div>
+  ${!r.enabled?'<div class="cnt" style="margin-bottom:10px">Gölge BT tespiti kapalı.</div>':""}
+  <div class="card" style="padding:12px;overflow:auto;margin-bottom:${admin()?"10px":"0"}"><div id="sitt"></div></div>
+  ${admin()?`<div class="card"><h3>Ayarlar</h3><div class="frm"><label>Açık</label><label class="text-ink"><input type="checkbox" id="sit_en"${cfg.enabled?" checked":""}> Gölge BT tespitini çalıştır</label><label>Onaylı / istisna uygulamalar</label><textarea id="sit_ap" rows="3" style="width:100%">${esc((cfg.approved||[]).join("\n"))}</textarea><div class="help">Satır başına bir ifade (alt dize eşleşir, büyük/küçük harf fark etmez). Ör. şirketin resmi kullandığı OneDrive için: ms-onedrive</div></div><div style="margin-top:8px"><button class="btn pri" id="sitsv">Kaydet</button> <span class="msg" id="sitm"></span></div></div>`:""}`;
+  gridTable($("#sitt"),"sitg",[
+    {k:"ip",t:"IP",val:x=>x.ip,sortv:x=>ipKey(x.ip)},
+    {k:"app",t:"Uygulama",val:x=>x.app},
+    {k:"days",t:"Gün sayısı",type:"num",val:x=>x.days},
+    {k:"last",t:"Son görülme",val:x=>x.last,cell:x=>esc(x.last)},
+    {k:"in",t:"İndirme",type:"num",bytes:1,val:x=>x.in,cell:x=>"↓ "+fmtB(x.in)},
+    {k:"out",t:"Yükleme",type:"num",bytes:1,val:x=>x.out,cell:x=>"↑ "+fmtB(x.out)},
+    {k:"sess",t:"Oturum",type:"num",val:x=>x.sess}
+  ],rows,{sort:"last",dir:-1,empty:"Seçili pencerede gölge BT kullanımı tespit edilmedi.",count:L=>L.length+" kayıt",onRow:x=>{const d=DEV.find(y=>y.ip===x.ip);if(d){selId=d.id;showPanel(d.id)}}});
+  if(admin())$("#sitsv").onclick=async()=>{
+    const x=await(await J("PUT","/api/settings/shadow-it",{enabled:$("#sit_en").checked,approved:$("#sit_ap").value.split(/[\n,]+/)})).json();
+    $("#sitm").textContent=x.ok?"Kaydedildi":x.error;$("#sitm").className="msg "+(x.ok?"ok":"er");if(x.ok)trafShadowIT(T)};
+}
+
 /* ---------- envanter: toplu düzenleme ---------- */
 const LSEL=new Set();
 function bulkBar(redraw){
@@ -2753,17 +2836,56 @@ async function setAlerts(T){
   const r=await fetch("/api/alerts/settings").then(r=>r.json()),c=r.cfg,e=c.Email||c.email||{};
   const g=(o,...k)=>{for(const x of k)if(o[x]!==undefined)return o[x];return ""};
   const cfg=c;
-  T.innerHTML=`<div class="card"><h3>Uyarı eşikleri</h3><div class="frm"><label>Ajan kaç gün görünmezse uyarı</label><input type="number" id="al_d" value="${g(cfg,"agent_offline_days","AgentOfflineDays")}"><label>Disk boş alan uyarısı (%)</label><input type="number" id="al_p" value="${g(cfg,"disk_warn_pct","DiskWarnPct")}"><label>Son yedekleme kaç gün eskiyse uyarı</label><input type="number" id="al_bk" value="${g(cfg,"backup_warn_days","BackupWarnDays")}"><label>Bildirim gönderilecek en düşük önem</label><select id="al_m"><option value="yüksek">yüksek</option><option value="orta">orta ve üstü</option><option value="bilgi">hepsi</option></select></div></div>
+  T.innerHTML=`<div class="card"><h3>Uyarı eşikleri</h3><div class="frm"><label>Ajan kaç gün görünmezse uyarı</label><input type="number" id="al_d" value="${g(cfg,"agent_offline_days","AgentOfflineDays")}"><label>Disk boş alan uyarısı (%)</label><input type="number" id="al_p" value="${g(cfg,"disk_warn_pct","DiskWarnPct")}"><label>Son yedekleme kaç gün eskiyse uyarı</label><input type="number" id="al_bk" value="${g(cfg,"backup_warn_days","BackupWarnDays")}"><label>Geri yükleme testi kaç gün eskiyse/hiç yoksa uyarı</label><input type="number" id="al_rt" value="${g(cfg,"restore_test_warn_days","RestoreTestWarnDays")}"><div class="help">0 = kapalı.</div><label>Bildirim gönderilecek en düşük önem</label><select id="al_m"><option value="yüksek">yüksek</option><option value="orta">orta ve üstü</option><option value="bilgi">hepsi</option></select></div></div>
   <div class="card"><h3>E-posta (SMTP)</h3><div class="frm"><label>Açık</label><label class="text-ink"><input type="checkbox" id="al_ee"${g(e,"enabled","Enabled")?" checked":""}> E-posta bildirimi gönder</label><label>Sunucu</label><input id="al_eh" value="${esc(g(e,"host","Host"))}" placeholder="smtp.firma.com"><label>Port</label><input type="number" id="al_ep" value="${g(e,"port","Port")}"><label>Şifreleme</label><select id="al_et"><option value="starttls">STARTTLS (587)</option><option value="ssl">SSL/TLS (465)</option><option value="none">Yok (25)</option></select>
   <label>Sertifika doğrulama</label><label class="text-ink"><input type="checkbox" id="al_ei"${g(e,"insecure_tls","InsecureTLS")?" checked":""}> Doğrulamayı atla (önerilmez)</label><label>Kullanıcı</label><input id="al_eu" value="${esc(g(e,"user","User"))}" autocomplete="off"><label>Parola</label><input id="al_ew" type="password" autocomplete="new-password" placeholder="${r.smtp_pass_set?"kayıtlı (değiştirmek için yazın)":""}"><label>Gönderen</label><input id="al_ef" value="${esc(g(e,"from","From"))}" placeholder="ag@firma.com"><label>Alıcılar</label><input id="al_et2" value="${esc(g(e,"to","To"))}" placeholder="bt@firma.com, ..."></div></div>
   <div class="card"><h3>Webhook</h3><div class="frm"><label>Adres</label><input id="al_w" value="${esc(g(cfg,"webhook","Webhook"))}" placeholder="https://... (Teams/Slack/Mattermost uyumlu: {&quot;text&quot;: ...})"></div><div class="hint" style="margin-top:8px">Bildirim, yeni açılan uyarıları tek mesajda özetler.</div></div>
   <div class="sticky"><button class="btn pri" id="alsv">Kaydet</button> <button class="btn" id="alts">Test bildirimi gönder</button> <span class="msg" id="alm"></span></div>`;
   $("#al_m").value=g(cfg,"min_notify","MinNotify")||"orta";$("#al_et").value=g(e,"tls","TLS")||"starttls";
   const say=(t,ok)=>{$("#alm").textContent=t;$("#alm").className="msg "+(ok?"ok":"er")};
-  const body=()=>({cfg:{agent_offline_days:+$("#al_d").value,disk_warn_pct:+$("#al_p").value,backup_warn_days:+$("#al_bk").value,min_notify:$("#al_m").value,webhook:$("#al_w").value.trim(),
+  const body=()=>({cfg:{agent_offline_days:+$("#al_d").value,disk_warn_pct:+$("#al_p").value,backup_warn_days:+$("#al_bk").value,restore_test_warn_days:+$("#al_rt").value||0,min_notify:$("#al_m").value,webhook:$("#al_w").value.trim(),
     email:{enabled:$("#al_ee").checked,host:$("#al_eh").value.trim(),port:+$("#al_ep").value,tls:$("#al_et").value,insecure_tls:$("#al_ei").checked,user:$("#al_eu").value.trim(),from:$("#al_ef").value.trim(),to:$("#al_et2").value.trim()}},smtp_pass:$("#al_ew").value});
   $("#alsv").onclick=async()=>{const x=await(await J("PUT","/api/alerts/settings",body())).json();say(x.ok?"Kaydedildi":(x.errors||[x.error]).join(" · "),x.ok)};
   $("#alts").onclick=async()=>{const s=await(await J("PUT","/api/alerts/settings",body())).json();if(!s.ok)return say((s.errors||[s.error]).join(" · "),0);say("gönderiliyor…",1);const x=await(await J("POST","/api/alerts/test")).json();say(x.ok?"Test bildirimi gönderildi":x.error,x.ok)};
+}
+/* ---------- ayarlar: ikinci onay (four-eyes) ---------- */
+const FE_ST={bekliyor:"sv2",uygulandi:"g",reddedildi:"sv3"};
+async function setFourEyes(T){
+  T.innerHTML='<div class="empty">Yükleniyor…</div>';
+  const [fe,ops]=await Promise.all([fetch("/api/settings/four-eyes").then(r=>r.json()).catch(()=>({})),fetch("/api/four-eyes").then(r=>r.json()).catch(()=>[])]);
+  if(STAB!=="fe")return;
+  T.innerHTML=`<div class="card"><h3>İkinci onay gereken işlemler</h3><p class="hint">Açık olan kategorilerde işlem hemen uygulanmaz; başka bir yöneticinin onayını bekler. İşlemi isteyen kişi kendi işlemini onaylayamaz.</p>
+  <div class="frm"><label>Kullanıcı silme</label><label class="text-ink"><input type="checkbox" id="fe_u"${fe.user_delete?" checked":""}> İkinci onay gereksin</label>
+  <label>Toplu yama kurulumu</label><label class="text-ink"><input type="checkbox" id="fe_p"${fe.patch_bulk?" checked":""}> İkinci onay gereksin (birden çok bilgisayar)</label>
+  <label>Güvenlik duvarı tanımları</label><label class="text-ink"><input type="checkbox" id="fe_f"${fe.fw_rules?" checked":""}> İkinci onay gereksin</label></div>
+  <div style="margin-top:8px"><button class="btn pri" id="fesv">Kaydet</button> <span class="msg" id="fem"></span></div></div>
+  <div class="card" style="padding:12px;overflow:auto"><h3 style="margin-top:0">Bekleyen / geçmiş işlemler</h3><div id="fet"></div></div>`;
+  $("#fesv").onclick=async()=>{
+    const x=await(await J("PUT","/api/settings/four-eyes",{user_delete:$("#fe_u").checked,patch_bulk:$("#fe_p").checked,fw_rules:$("#fe_f").checked})).json();
+    $("#fem").textContent=x.ok?"Kaydedildi":(x.errors||[x.error]).join(" · ");$("#fem").className="msg "+(x.ok?"ok":"er");
+  };
+  gridTable($("#fet"),"feg",[
+    {k:"sum",t:"İşlem",val:x=>x.summary},
+    {k:"by",t:"İsteyen",val:x=>x.by},
+    {k:"created",t:"Tarih",val:x=>x.created,cell:x=>esc(fmtT(x.created))},
+    {k:"status",t:"Durum",type:"sel",val:x=>x.status,cell:x=>`<span class="tag ${FE_ST[x.status]||""}">${esc(x.status)}</span>`},
+    {k:"decided",t:"Karar veren",val:x=>x.decided_by||"",cell:x=>x.decided_by?`${esc(x.decided_by)} · ${esc(fmtT(x.decided_at))}`:'<span class="sub2">—</span>'},
+    {k:"result",t:"Sonuç",val:x=>x.result||"",cell:x=>x.result?esc(x.result):'<span class="sub2">—</span>'}
+  ],ops||[],{sort:"created",dir:-1,empty:"Bekleyen veya geçmiş işlem yok.",count:L=>L.length+" işlem",onRow:x=>x.status==="bekliyor"?feDecideModal(x,()=>setFourEyes(T)):null});
+}
+function feDecideModal(op,done){
+  modal(`Onay · ${esc(op.summary)}`,`<p class="sub2">İsteyen: <b>${esc(op.by)}</b> · ${esc(fmtT(op.created))}</p><label>Not (opsiyonel)</label><input id="fe_n">`,"Onayla",async o=>{
+    const r=await J("POST","/api/four-eyes/decide",{id:op.id,approve:true,note:mv(o,"fe_n")});const d=await r.json().catch(()=>({}));if(!r.ok)return d.error||"Hata";done();return true});
+  const m=document.body.lastElementChild;
+  const f=m.querySelector(".mf");
+  const rb=document.createElement("button");rb.className="btn dng";rb.textContent="Reddet";
+  rb.onclick=async()=>{
+    const r=await J("POST","/api/four-eyes/decide",{id:op.id,approve:false,note:m.querySelector("#fe_n").value});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){const mm=m.querySelector("#mm");mm.textContent=d.error||"Hata";mm.className="msg er";return}
+    m.remove();done();
+  };
+  f.insertBefore(rb,f.querySelector("#mok"));
 }
 const HD_PRIS=["acil","yüksek","normal","düşük"];
 async function setHD(T){
@@ -2883,7 +3005,10 @@ async function setAcc(T){
   <div id="igSt"></div>
   <div id="igKeyBox" style="display:none;margin-top:10px;padding:10px 12px;background:var(--bg);border:1px solid var(--teal2);border-radius:var(--r-sm)"><div class="text-mut" style="margin-bottom:4px">Yeni anahtar — bu değeri şimdi kopyalayın, bir daha gösterilmeyecek:</div><code id="igKeyVal" style="word-break:break-all;font-size:13px"></code></div>
   <div style="margin-top:10px"><button class="btn pri" id="igNew">${ig.enabled?"Anahtarı yenile":"Anahtar oluştur"}</button> ${ig.enabled?'<button class="btn dng" id="igRev">İptal et</button>':""} <span class="msg" id="igm"></span></div>
-  <p class="hint" style="margin-top:10px">Uç noktalar: <code>GET /api/ext/status</code>, <code>/api/ext/devices</code>, <code>/api/ext/alerts</code>, <code>/api/ext/compliance</code>.</p></div>`;
+  <p class="hint" style="margin-top:10px">Uç noktalar: <code>GET /api/ext/status</code>, <code>/api/ext/devices</code>, <code>/api/ext/alerts</code>, <code>/api/ext/compliance</code>.</p>
+  <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)"><h4 style="margin:0 0 6px">Erişim kısıtlamaları</h4><p class="hint">Boş bırakılırsa her IP'den erişime izin verilir. Doldurulursa yalnızca listelenen IP/CIDR bloklarından gelen istekler kabul edilir.</p>
+  <label>İzinli IP/CIDR listesi (virgül veya satırla ayırın)</label><textarea id="igCidr" rows="2" style="width:100%" placeholder="203.0.113.10, 198.51.100.0/24">${esc((ig.allow_cidrs||[]).join("\n"))}</textarea>
+  <div style="margin-top:8px;display:flex;gap:10px;align-items:center"><label>Hız sınırı (istek/dk)</label><input type="number" id="igRl" value="${ig.rate_limit||120}" style="width:100px"><button class="btn" id="igAccSv">Kaydet</button><span class="msg" id="igAccM"></span></div></div></div>`;
   const say=(t,ok)=>{$("#hsm").textContent=t;$("#hsm").className="msg "+(ok?"ok":"er")};
   $("#hsv").onclick=async()=>{const r=await(await J("PUT","/api/admin/access",{https:$("#hs").checked})).json();say(r.ok?"Kaydedildi. Geçerli olması için hizmeti yeniden başlatın.":r.error,r.ok)};
   $("#hsr").onclick=async()=>{if(!confirm("Hizmet yeniden başlatılsın mı? Ajanlar ve tarayıcılar birkaç saniye bağlanamaz."))return;await J("POST","/api/admin/restart");say("Yeniden başlatılıyor… sayfa birkaç saniye sonra yenilenecek.",1);setTimeout(()=>location.reload(),9000)};
@@ -2909,6 +3034,11 @@ async function setAcc(T){
     if($("#igRev"))$("#igRev").remove();
   }
   if($("#igRev"))$("#igRev").onclick=revoke;
+  $("#igAccSv").onclick=async()=>{
+    const cidrs=$("#igCidr").value.split(/[\n,]+/).map(s=>s.trim()).filter(Boolean);
+    const r=await(await J("PUT","/api/settings/integration",{allow_cidrs:cidrs,rate_limit:+$("#igRl").value||0})).json();
+    $("#igAccM").textContent=r.ok?"Kaydedildi":r.error;$("#igAccM").className="msg "+(r.ok?"ok":"er");
+  };
 }
 
 /* ---------- Active Directory ---------- */
@@ -3245,9 +3375,18 @@ function totpGate(){
     <div class="f"><label>Uygulamadaki 6 haneli kod</label><input id="tc" inputmode="numeric" maxlength="8"></div><div style="margin-top:10px"><button class="btn pri" id="te">Doğrula ve aç</button> <span class="msg" id="tm"></span></div>`;
     $("#te").onclick=async()=>{const r=await(await J("POST","/api/2fa/enable",{code:$("#tc").value})).json();if(r.ok)location.reload();else{$("#tm").textContent=r.error;$("#tm").className="msg er"}}};
 }
+function passwordGate(){
+  document.body.innerHTML=`<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg)"><div class="card" style="max-width:420px;width:92%;padding:24px"><h3 style="margin-top:0">Parolanızın süresi doldu</h3><p class="hint">Devam etmeden önce yeni bir parola belirlemeniz gerekir.</p><div class="frm"><label>Mevcut parola</label><input type="password" id="pgC"><label>Yeni parola</label><input type="password" id="pgN"></div><div style="margin-top:14px;display:flex;justify-content:space-between;align-items:center"><button class="btn" id="pgOut">Çıkış yap</button><span><span class="msg" id="pgM"></span> <button class="btn pri" id="pgSv">Kaydet</button></span></div></div></div>`;
+  $("#pgOut").onclick=async()=>{await J("POST","/logout");location.href="/login"};
+  $("#pgSv").onclick=async()=>{
+    const r=await(await J("PUT","/api/me",{CurrentPassword:$("#pgC").value,NewPassword:$("#pgN").value})).json();
+    if(r.ok)location.reload();else{$("#pgM").textContent=r.error;$("#pgM").className="msg er"}
+  };
+}
 async function init(){
   ME=await fetch("/api/me").then(r=>r.json());
   if(ME.totp_required&&!ME.totp){totpGate();return}
+  if(ME.password_expired){passwordGate();return}
   $("#cMe").innerHTML=`${avatarImg(ME.user,ME.avatar,22)} <span>${esc(ME.display_name||ME.user)}<small>${ME.role==="admin"?"yönetici":"izleyici"}</small></span>`;
   $("#cMe").style.cursor="pointer";$("#cMe").style.display="flex";$("#cMe").style.alignItems="center";$("#cMe").style.gap="7px";$("#cMe").title="Hesabım";$("#cMe").onclick=myPanel;
   showLicBanner(ME.license);

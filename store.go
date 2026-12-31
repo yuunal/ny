@@ -21,11 +21,12 @@ import (
 )
 
 type User struct {
-	Name    string `json:"name"`
-	Hash    string `json:"hash"`
-	Role    string `json:"role"` // admin | viewer
-	Created string `json:"created"`
-	Source  string `json:"source,omitempty"` // "" yerel | "ad" Active Directory
+	Name            string `json:"name"`
+	Hash            string `json:"hash"`
+	Role            string `json:"role"` // admin | viewer
+	Created         string `json:"created"`
+	Source          string `json:"source,omitempty"`           // "" yerel | "ad" Active Directory
+	PasswordChanged string `json:"password_changed,omitempty"` // son parola değişikliği (süre sonu hesabı için); boşsa Created kullanılır
 	// iki adımlı doğrulama (TOTP); gizli anahtarlar secret.key ile şifrelenir
 	TOTP         string `json:"totp,omitempty"`
 	TOTPPending  string `json:"totp_pending,omitempty"`
@@ -68,14 +69,12 @@ type Settings struct {
 		PollSeconds   int  `json:"poll_seconds"`
 		RetentionDays int  `json:"retention_days"`
 	} `json:"traffic"`
-	Auth struct {
-		SessionHours int `json:"session_hours"`
-		MaxFailures  int `json:"max_failures"`
-	} `json:"auth"`
-	Alerts  AlertCfg  `json:"alerts"`
-	AD      ADCfg     `json:"ad"`
-	Update  UpdateCfg `json:"update"`
-	License struct {
+	Auth     AuthCfg     `json:"auth"`
+	Alerts   AlertCfg    `json:"alerts"`
+	ShadowIT ShadowITCfg `json:"shadow_it"`
+	AD       ADCfg       `json:"ad"`
+	Update   UpdateCfg   `json:"update"`
+	License  struct {
 		File string `json:"file,omitempty"` // yüklenen lisans dosyasının ham içeriği (imzalı JSON)
 	} `json:"license"`
 	Software struct {
@@ -86,6 +85,32 @@ type Settings struct {
 	Certs       CertCfg        `json:"certs"`
 	Integration IntegrationCfg `json:"integration"`
 	Patch       PatchCfg       `json:"patch"`
+	FourEyes    FourEyesCfg    `json:"four_eyes"`
+}
+
+// FourEyesCfg: riskli işlemler için ikinci bir yöneticinin onayını zorunlu kılar (işlemi
+// isteyen kişi kendi işlemini onaylayamaz). Her kategori ayrı açılıp kapatılabilir.
+type FourEyesCfg struct {
+	UserDelete bool `json:"user_delete"` // kullanıcı silme
+	PatchBulk  bool `json:"patch_bulk"`  // birden çok bilgisayara aynı anda yama kurulumu
+	FWRules    bool `json:"fw_rules"`    // güvenlik duvarı tanımları (Ayarlar > Güvenlik duvarları) değişiklikleri
+}
+
+// PendingOp: ikinci onay bekleyen bir işlem. Payload, orijinal isteğin JSON gövdesidir
+// (veya userDelete gibi gövdesiz uçlar için eşdeğer alanlardır); onaylanınca ilgili
+// işleyiciye (handler) aynen yeniden geçirilir (bkz. fourEyesApprove).
+type PendingOp struct {
+	ID        string          `json:"id"`
+	Kind      string          `json:"kind"` // user_delete | patch_bulk | fw_rules
+	Summary   string          `json:"summary"`
+	Payload   json.RawMessage `json:"payload"`
+	By        string          `json:"by"`
+	Created   string          `json:"created"`
+	Status    string          `json:"status"` // bekliyor | reddedildi | uygulandi
+	DecidedBy string          `json:"decided_by,omitempty"`
+	DecidedAt string          `json:"decided_at,omitempty"`
+	Note      string          `json:"note,omitempty"`
+	Result    string          `json:"result,omitempty"` // uygulama sırasında hata olduysa
 }
 
 // PatchCfg: yama kurulumu için bakım penceresi. Tarama (patch_scan) her zaman olduğu gibi
@@ -130,12 +155,13 @@ type EmailCfg struct {
 }
 
 type AlertCfg struct {
-	AgentOfflineDays int      `json:"agent_offline_days"`
-	DiskWarnPct      int      `json:"disk_warn_pct"`
-	BackupWarnDays   int      `json:"backup_warn_days"` // tespit edilen son başarılı yedeklemeden bu gün geçince uyarı
-	MinNotify        string   `json:"min_notify"`       // yüksek | orta | bilgi
-	Email            EmailCfg `json:"email"`
-	Webhook          string   `json:"webhook"`
+	AgentOfflineDays    int      `json:"agent_offline_days"`
+	DiskWarnPct         int      `json:"disk_warn_pct"`
+	BackupWarnDays      int      `json:"backup_warn_days"`       // tespit edilen son başarılı yedeklemeden bu gün geçince uyarı
+	RestoreTestWarnDays int      `json:"restore_test_warn_days"` // son geri yükleme testinden bu gün geçince uyarı; 0 = kapalı
+	MinNotify           string   `json:"min_notify"`             // yüksek | orta | bilgi
+	Email               EmailCfg `json:"email"`
+	Webhook             string   `json:"webhook"`
 }
 
 func defaultSettings() Settings {
@@ -150,6 +176,7 @@ func defaultSettings() Settings {
 	s.Alerts.AgentOfflineDays, s.Alerts.DiskWarnPct, s.Alerts.BackupWarnDays, s.Alerts.MinNotify = 3, 15, 2, "orta"
 	s.Alerts.Email.Port, s.Alerts.Email.TLS = 587, "starttls"
 	s.Software.Banned = []string{}
+	s.ShadowIT.Enabled = true
 	s.Helpdesk = defaultHDCfg()
 	s.Patch.WindowStart, s.Patch.WindowEnd = "02:00", "05:00"
 	return s
@@ -195,11 +222,12 @@ type Meta struct {
 }
 
 type Data struct {
-	Users    []User             `json:"users"`
-	Settings Settings           `json:"settings"`
-	Devices  map[string]*Device `json:"devices"`
-	Meta     Meta               `json:"meta"`
-	Secrets  map[string]string  `json:"secrets"`
+	Users      []User             `json:"users"`
+	Settings   Settings           `json:"settings"`
+	Devices    map[string]*Device `json:"devices"`
+	Meta       Meta               `json:"meta"`
+	Secrets    map[string]string  `json:"secrets"`
+	PendingOps []*PendingOp       `json:"pending_ops,omitempty"` // ikinci onay (four-eyes) bekleyen işlemler
 }
 
 type Store struct {

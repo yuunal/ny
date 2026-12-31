@@ -52,11 +52,12 @@ func (s *Server) meUpdate(w http.ResponseWriter, r *http.Request, me *User) {
 			errOut(w, 400, "mevcut parola yanlış")
 			return
 		}
-		if len(in.NewPassword) < 8 {
-			errOut(w, 400, "yeni parola en az 8 karakter olmalı")
+		if msg := checkPasswordPolicyCfg(in.NewPassword, st.D.Settings.Auth); msg != "" {
+			errOut(w, 400, msg)
 			return
 		}
 		u.Hash = HashPassword(in.NewPassword)
+		u.PasswordChanged = nowISO()
 	}
 	st.saveLocked()
 	jsonOut(w, 200, map[string]any{"ok": true})

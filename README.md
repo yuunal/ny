@@ -41,6 +41,14 @@ Kaldırma: `NetworkYonetimiAjan.exe /uninstall /S`. Elle deneme: `/CONSOLE` (hiz
 - Ajan verisi: `%ProgramData%\NetworkYonetimiAjan` (agent.json, agent.log).
 
 
+## 1.26.0 (IP allowlist/hız sınırlama, parola politikası, yedek geri yükleme testi, gölge BT tespiti, ikinci onay, varlık amortismanı)
+- **Entegrasyon API'sine erişim kısıtlamaları:** Ayarlar › Erişim ve yedek'te API anahtarı için artık izinli IP/CIDR listesi ve dakika başına istek sınırı tanımlanabiliyor; listede olmayan bir IP'den gelen istek 403, sınırı aşan istekler 429 ile reddediliyor.
+- **Parola politikası ve süre sonu:** yönetici asgari parola uzunluğu, büyük/küçük harf+rakam zorunluluğu ve parola geçerlilik süresi (gün) belirleyebiliyor. Süresi dolan bir kullanıcı (AD kullanıcıları hariç) giriş yaptığında, yeni parola belirleyene kadar kısıtlı bir ekranla karşılaşıyor.
+- **Yedekleme geri yükleme testi takibi:** Yedekleme durumu ekranında artık her bilgisayar için "gerçekten geri yüklenebildi mi" elle işaretlenebiliyor (başarılı/başarısız, tarih, not); hiç test edilmemiş veya testi eskimiş yedekler, ajanın raporladığı yedek durumundan bağımsız olarak ayrıca uyarıya düşüyor.
+- **Gölge BT / onaylanmamış bulut servisi tespiti:** Trafik ekranına yeni bir "Gölge BT" sekmesi eklendi; Palo Alto trafik günlüklerinde Dropbox, Google Drive, OneDrive, WeTransfer gibi bilinen bulut depolama/dosya paylaşım uygulamaları otomatik tespit edilip listeleniyor, onaylanan servisler ayrı bir listeyle hariç tutulabiliyor ve onaylanmamış kullanım uyarı olarak düşüyor.
+- **Riskli işlemler için ikinci onay (four-eyes):** yönetici dilerse kullanıcı silme, toplu yama kurulumu ve güvenlik duvarı tanımı değişikliklerini "ikinci bir yöneticinin onayı olmadan uygulanamaz" hâline getirebiliyor; işlemi isteyen kişi kendi işlemini onaylayamıyor. Yeni "İkinci onay" sekmesinde bekleyen/sonuçlanan işlemler ve kararlar görülebiliyor.
+- **Varlık amortisman/değer takibi:** Envanter Takibi kayıtlarına satın alma tarihi ve amortisman süresi (yıl) eklenebiliyor; yeni "Amortisman" sekmesi, seçilen bir tarih itibarıyla (ör. yıl sonu) doğrusal amortisman yöntemiyle her kaydın birikmiş amortismanını ve net defter değerini hesaplayıp toplam/CSV rapor olarak sunuyor.
+
 ## 1.25.0 (Entegrasyon API'si, PWA, QR etiketler, yama bakım penceresi, lisans takibi, kullanıcı bazında 2FA)
 - **Dışa açık entegrasyon API'si:** Ayarlar › Erişim ve yedek'ten salt-okunur bir API anahtarı oluşturulabiliyor (SIEM/pano/raporlama araçları için). `GET /api/ext/status`, `/devices`, `/alerts`, `/compliance` uçları `X-API-Key` (veya `Authorization: Bearer`) ile çalışır; anahtar yalnızca oluşturulduğu an gösterilir, sunucuda özeti (hash) saklanır.
 - **Ana ekrana ekleme (PWA):** Uygulama artık telefon/bilgisayarda ana ekrana eklenebilen bir uygulama gibi kurulabiliyor (manifest + servis çalışanı). Servis çalışanı yalnızca uygulama kabuğunu önbelleğe alıyor; API ve kişisel veri uçlarına hiç dokunmuyor.

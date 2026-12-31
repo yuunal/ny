@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/netip"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -88,7 +89,7 @@ func (n *numChecker) nets(in []string, label string) []string {
 	return out
 }
 
-func (s *Server) settingsPut(w http.ResponseWriter, r *http.Request, _ *User) {
+func (s *Server) settingsPut(w http.ResponseWriter, r *http.Request, u *User) {
 	var in struct {
 		Firewalls []struct {
 			ID         string   `json:"id"`
@@ -120,13 +121,35 @@ func (s *Server) settingsPut(w http.ResponseWriter, r *http.Request, _ *User) {
 			RetentionDays int  `json:"retention_days"`
 		} `json:"traffic"`
 		Auth struct {
-			SessionHours int `json:"session_hours"`
-			MaxFailures  int `json:"max_failures"`
+			SessionHours       int  `json:"session_hours"`
+			MaxFailures        int  `json:"max_failures"`
+			PasswordMinLen     int  `json:"password_min_len"`
+			PasswordComplex    bool `json:"password_complex"`
+			PasswordExpiryDays int  `json:"password_expiry_days"`
 		} `json:"auth"`
 	}
 	if readJSON(r, &in) != nil {
 		errOut(w, 400, "geçersiz istek")
 		return
+	}
+	if func() bool {
+		cur := s.app.settings().Firewalls
+		if len(cur) != len(in.Firewalls) {
+			return true
+		}
+		for i, f := range in.Firewalls {
+			o := cur[i]
+			if strings.TrimSpace(f.Name) != o.Name || strings.TrimSpace(f.Host) != o.Host || f.VerifySSL != o.VerifySSL ||
+				f.ActiveScan != o.ActiveScan || f.Traffic != o.Traffic || strings.TrimSpace(f.APIKey) != "" ||
+				!slices.Equal(f.SkipZones, o.SkipZones) {
+				return true
+			}
+		}
+		return false
+	}() {
+		if s.fourEyesGate(w, r, u, "fw_rules", "Güvenlik duvarı tanımları değiştirildi", in) {
+			return
+		}
 	}
 	nc := &numChecker{}
 	var ns Settings
@@ -153,6 +176,11 @@ func (s *Server) settingsPut(w http.ResponseWriter, r *http.Request, _ *User) {
 	ns.Traffic.RetentionDays = int(nc.num(float64(in.Traffic.RetentionDays), 1, 90, "Trafik saklama (gün)"))
 	ns.Auth.SessionHours = int(nc.num(float64(in.Auth.SessionHours), 1, 168, "Oturum süresi (saat)"))
 	ns.Auth.MaxFailures = int(nc.num(float64(in.Auth.MaxFailures), 1, 50, "Başarısız giriş sınırı"))
+	if in.Auth.PasswordMinLen > 0 {
+		ns.Auth.PasswordMinLen = int(nc.num(float64(in.Auth.PasswordMinLen), 8, 64, "Parola min. uzunluk"))
+	}
+	ns.Auth.PasswordComplex = in.Auth.PasswordComplex
+	ns.Auth.PasswordExpiryDays = int(nc.num(float64(in.Auth.PasswordExpiryDays), 0, 3650, "Parola geçerlilik süresi (gün)"))
 	dns := strings.TrimSpace(in.DNSServer)
 	if dns != "" {
 		if _, err := netip.ParseAddr(dns); err != nil {
@@ -209,7 +237,9 @@ func (s *Server) settingsPut(w http.ResponseWriter, r *http.Request, _ *User) {
 	}
 	st := s.app.st
 	st.mu.Lock()
-	ns.Alerts, ns.Software, ns.AD, ns.Update = st.D.Settings.Alerts, st.D.Settings.Software, st.D.Settings.AD, st.D.Settings.Update // ayrı uç noktalardan yönetilir
+	// bunlar ayrı uç noktalardan yönetilir; bu genel kaydetme onları sıfırlamamalı
+	ns.Alerts, ns.Software, ns.AD, ns.Update = st.D.Settings.Alerts, st.D.Settings.Software, st.D.Settings.AD, st.D.Settings.Update
+	ns.License, ns.Helpdesk, ns.Certs, ns.Integration, ns.Patch, ns.ShadowIT, ns.FourEyes = st.D.Settings.License, st.D.Settings.Helpdesk, st.D.Settings.Certs, st.D.Settings.Integration, st.D.Settings.Patch, st.D.Settings.ShadowIT, st.D.Settings.FourEyes
 	// güvenlik duvarı yeniden adlandırıldıysa kayıtlı alt ağ ve cihazlardaki "site" adını da güncelle
 	ren := map[string]string{}
 	for _, o := range st.D.Settings.Firewalls {
@@ -315,8 +345,8 @@ func (s *Server) userAdd(w http.ResponseWriter, r *http.Request, _ *User) {
 		errOut(w, 400, "Kullanıcı adı 2-40 karakter olmalı (harf, rakam, . _ -)")
 		return
 	}
-	if len(b.Password) < 8 {
-		errOut(w, 400, "Parola en az 8 karakter olmalı")
+	if msg := s.app.checkPasswordPolicy(b.Password); msg != "" {
+		errOut(w, 400, msg)
 		return
 	}
 	if !validRole(b.Role) {
@@ -329,7 +359,8 @@ func (s *Server) userAdd(w http.ResponseWriter, r *http.Request, _ *User) {
 		errOut(w, 409, "Bu kullanıcı zaten var")
 		return
 	}
-	st.D.Users = append(st.D.Users, User{Name: b.Name, Hash: HashPassword(b.Password), Role: b.Role, Created: nowISO()})
+	now := nowISO()
+	st.D.Users = append(st.D.Users, User{Name: b.Name, Hash: HashPassword(b.Password), Role: b.Role, Created: now, PasswordChanged: now})
 	st.saveLocked()
 	jsonOut(w, 200, map[string]any{"ok": true})
 }
@@ -369,11 +400,12 @@ func (s *Server) userUpdate(w http.ResponseWriter, r *http.Request, u0 *User) {
 		return
 	}
 	if b.Password != "" {
-		if len(b.Password) < 8 {
-			errOut(w, 400, "Parola en az 8 karakter olmalı")
+		if msg := checkPasswordPolicyCfg(b.Password, st.D.Settings.Auth); msg != "" {
+			errOut(w, 400, msg)
 			return
 		}
 		u.Hash = HashPassword(b.Password)
+		u.PasswordChanged = nowISO()
 	}
 	if b.Role != "" && b.Role != u.Role {
 		if !validRole(b.Role) {
@@ -396,6 +428,9 @@ func (s *Server) userUpdate(w http.ResponseWriter, r *http.Request, u0 *User) {
 
 func (s *Server) userDelete(w http.ResponseWriter, r *http.Request, me *User) {
 	name := r.URL.Query().Get("name")
+	if s.fourEyesGate(w, r, me, "user_delete", "Kullanıcı silme: "+name, map[string]string{"name": name}) {
+		return
+	}
 	st := s.app.st
 	st.mu.Lock()
 	defer st.mu.Unlock()
