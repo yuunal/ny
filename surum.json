@@ -1,6 +1,6 @@
 {
-  "version": "1.22.0",
-  "url": "https://github.com/yuunal/ny/releases/download/v1.22.0/NetworkYonetimi-Setup-1.22.0.exe",
-  "sha256": "c82cb35b9e3b894d5dff0f36fdac15a042588f6c5d6246c7a354cfa7582cb102",
-  "notes": "- AD bilgisayarları sayfasında, ajanı olmayan etkin AD hesapları seçilip **\"WinRM ile ajan kur\"** düğmesiyle toplu uzaktan kurulum yapılabiliyor: yönetici bir kullanıcı adı/parola girer, sunucu her hedefe WinRM (NTLM) ile bağlanıp ajan paketini indirir, SHA-256'sını doğrular ve sessiz kurar.\n- Parola hiçbir yerde saklanmaz; yalnızca istek süresince bellekte tutulur. Denetim kaydına yalnızca hedef listesi ve sonuç özeti yazılır.\n- Yalnızca NTLM desteklenir (Kerberos/CredSSP yok); hedefte WinRM açık ve girilen hesap yerel yönetici olmalı."
+  "version": "1.23.0",
+  "url": "https://github.com/yuunal/ny/releases/download/v1.23.0/NetworkYonetimi-Setup-1.23.0.exe",
+  "sha256": "7216bdb56985a9e7b6e8e524d241ef97cd59ad02f9b38a515949797f8437b603",
+  "notes": "- Kartlar, KPI/durum kutuları, modal pencereler, açılır panel ve araç çubuğuna tutarlı bir gölge/derinlik sistemi eklendi (`--shadow-sm`/`--shadow-md`), hem koyu hem açık temada.\n- Köşe yuvarlaklığı tek bir ölçeğe (`--r-sm`/`--r-md`/`--r-pill`) toplandı; kartlar ve modallar daha yumuşak 8px köşelerle görünüyor.\n- Buton sistemi netleşti: tehlikeli işlem düğmesi (`.btn.dng`) artık yumuşak kırmızı zeminle ayrışıyor ve üzerine gelince dolu kırmızıya dönüyor; yeni bir \"hayalet\" (`.btn.ghost`) varyantı eklendi.\n- Klavyeyle gezinirken odaklanılan düğme/bağlantı/menü öğesi artık belirgin bir halka ile işaretleniyor (erişilebilirlik); form alanlarında odaklanınca ince bir vurgu halkası beliriyor.\n- Harita lejantı ve benzeri yarı saydam yüzeyler artık tema değişkenine bağlı (`--legend-bg`), sabit renk kodu kalmadı.\n- Sayfa başlığı ve servis/durum kartlarında ufak tipografi/boyut düzeltmeleriyle görsel hiyerarşi güçlendirildi.\n- Davranış/işlevsellik değişmedi; yalnızca CSS düzeyinde görünüm iyileştirmesi."
 }
