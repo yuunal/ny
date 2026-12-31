@@ -41,6 +41,15 @@ Kaldırma: `NetworkYonetimiAjan.exe /uninstall /S`. Elle deneme: `/CONSOLE` (hiz
 - Ajan verisi: `%ProgramData%\NetworkYonetimiAjan` (agent.json, agent.log).
 
 
+## 1.23.0 (Arayüz: profesyonel görünüm yenilemesi)
+- Kartlar, KPI/durum kutuları, modal pencereler, açılır panel ve araç çubuğuna tutarlı bir gölge/derinlik sistemi eklendi (`--shadow-sm`/`--shadow-md`), hem koyu hem açık temada.
+- Köşe yuvarlaklığı tek bir ölçeğe (`--r-sm`/`--r-md`/`--r-pill`) toplandı; kartlar ve modallar daha yumuşak 8px köşelerle görünüyor.
+- Buton sistemi netleşti: tehlikeli işlem düğmesi (`.btn.dng`) artık yumuşak kırmızı zeminle ayrışıyor ve üzerine gelince dolu kırmızıya dönüyor; yeni bir "hayalet" (`.btn.ghost`) varyantı eklendi.
+- Klavyeyle gezinirken odaklanılan düğme/bağlantı/menü öğesi artık belirgin bir halka ile işaretleniyor (erişilebilirlik); form alanlarında odaklanınca ince bir vurgu halkası beliriyor.
+- Harita lejantı ve benzeri yarı saydam yüzeyler artık tema değişkenine bağlı (`--legend-bg`), sabit renk kodu kalmadı.
+- Sayfa başlığı ve servis/durum kartlarında ufak tipografi/boyut düzeltmeleriyle görsel hiyerarşi güçlendirildi.
+- Davranış/işlevsellik değişmedi; yalnızca CSS düzeyinde görünüm iyileştirmesi.
+
 ## 1.22.0 (WinRM ile uzaktan ajan kurulumu)
 - AD bilgisayarları sayfasında, ajanı olmayan etkin AD hesapları seçilip **"WinRM ile ajan kur"** düğmesiyle toplu uzaktan kurulum yapılabiliyor: yönetici bir kullanıcı adı/parola girer, sunucu her hedefe WinRM (NTLM) ile bağlanıp ajan paketini indirir, SHA-256'sını doğrular ve sessiz kurar.
 - Parola hiçbir yerde saklanmaz; yalnızca istek süresince bellekte tutulur. Denetim kaydına yalnızca hedef listesi ve sonuç özeti yazılır.
