@@ -41,6 +41,16 @@ Kaldırma: `NetworkYonetimiAjan.exe /uninstall /S`. Elle deneme: `/CONSOLE` (hiz
 - Ajan verisi: `%ProgramData%\NetworkYonetimiAjan` (agent.json, agent.log).
 
 
+## 1.24.0 (Kenar çubuğu daraltma, mobil uyumluluk ve görsel ince ayarlar)
+- Kenar çubuğu artık daraltılabiliyor: başlık çubuğundaki ok düğmesiyle yalnızca simgeler kalacak şekilde küçültülüp genişletilebiliyor, tercih tarayıcıda hatırlanıyor.
+- Boş durum (`Henüz ... yok` gibi) ekranlarına küçük bir simge eklendi; 93 farklı boş-durum görünümünün tamamını kapsıyor.
+- Rozet/etiket sistemleri (`.chip`, `.tag`, `.hd-chip`) ortak bir temel üzerine toplandı; görünüşleri aynı kaldı, bakım kolaylaştı.
+- Sık tekrarlanan bazı satır-içi stiller (`color:var(--mut)` vb.) ortak yardımcı sınıflara taşındı.
+- **Mobil uyumluluk:** dar ekranlarda üst çubuktaki tarama/kullanıcı rozetleri ile tema/çıkış düğmeleri artık kenardan taşıp kesilmiyor; gerektiğinde kendi içinde yatay kaydırılabiliyor, çok dar telefonlarda tarama rozeti gizlenerek yer açılıyor.
+- BT Destek ve benzeri ekranlardaki durum kartı şeritleri (3-6 sütun) artık dar ekranlarda otomatik olarak 2-3 sütuna iniyor; önceden sabit sütun sayısı yüzünden telefonlarda kartlar kenardan kesiliyordu.
+- Genel bir arka plan/backend gözden geçirmesinden geçti: kimlik doğrulama, Palo Alto API'nin salt-okunur kalması, açık tarama sınırları (özel IP + 4096 adres tavanı) ve WinRM parola işleme gibi kritik noktalarda ek bir sorun bulunmadı.
+- Davranış/işlevsellik değişmedi; yalnızca arayüz ve mobil düzen iyileştirmesi.
+
 ## 1.23.0 (Arayüz: profesyonel görünüm yenilemesi)
 - Kartlar, KPI/durum kutuları, modal pencereler, açılır panel ve araç çubuğuna tutarlı bir gölge/derinlik sistemi eklendi (`--shadow-sm`/`--shadow-md`), hem koyu hem açık temada.
 - Köşe yuvarlaklığı tek bir ölçeğe (`--r-sm`/`--r-md`/`--r-pill`) toplandı; kartlar ve modallar daha yumuşak 8px köşelerle görünüyor.

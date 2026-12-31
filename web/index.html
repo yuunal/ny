@@ -28,9 +28,11 @@ header{display:flex;align-items:stretch;gap:10px;padding:0 10px 0 14px;border-bo
 .brand{display:flex;align-items:center;gap:12px;padding:6px 0}
 .brand b{font-size:14px;letter-spacing:.06em;line-height:1.05;display:block}
 .brand span{color:var(--ink);font-size:13px;line-height:1.25;white-space:nowrap}.brand svg.lg{height:26px;width:auto}.brand .vl{width:1px;height:22px;background:var(--line)}
-.chips{display:flex;gap:8px;margin-left:auto;align-items:center;padding:6px 0}
-.chip{border:1px solid var(--line);border-radius:var(--r-sm);padding:3px 10px;font-size:12px;line-height:1.3;background:var(--bg)}
-.chip small{display:block;color:var(--dim);font-size:11px}
+.chips{display:flex;gap:8px;margin-left:auto;align-items:center;padding:6px 0;overflow-x:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip,.tag,.hd-chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;line-height:1.3;font-weight:500}
+.chip{border:1px solid var(--line);border-radius:var(--r-sm);padding:3px 10px;background:var(--bg)}
+.chip small{display:block;color:var(--dim);font-size:11px;font-weight:400}
 .chip i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-right:6px;vertical-align:1px}
 .chip i.off{background:var(--red)}
 .btn{background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);padding:5px 12px;cursor:pointer;text-decoration:none;display:inline-block;font-size:12.5px;transition:background .12s,border-color .12s,color .12s}
@@ -51,6 +53,16 @@ nav.side a.on{background:#1f2429;color:#fff;border-left-color:var(--orange)}
 nav.side svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
 nav.side .bd{margin-left:auto;background:#4a2b2b;color:#f08b80;border-radius:3px;padding:0 6px;font-size:11px}
 main{flex:1;min-width:0;display:flex;position:relative}
+.wrap{position:relative}
+nav.side{transition:width .15s}
+nav.side.collapsed{width:56px}
+nav.side.collapsed h6{height:0;margin:14px 8px;padding:0;overflow:hidden;border-bottom:1px solid var(--line);font-size:0}
+nav.side.collapsed a{justify-content:center;padding:8px 6px}
+nav.side.collapsed a .lbl,nav.side.collapsed a .bd{display:none}
+.navColl{position:absolute;left:198px;top:16px;width:20px;height:20px;border-radius:50%;background:var(--panel);border:1px solid var(--line);color:var(--mut);display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:4;font-size:12px;padding:0;transition:left .15s}
+.navColl:hover{color:var(--ink);border-color:var(--mut)}
+nav.side.collapsed~.navColl{left:48px}
+@media(max-width:800px){.navColl{display:none}}
 #content{flex:1;min-width:0;overflow:auto;padding:20px 26px 40px}
 h2.pt{margin:0 0 2px;font-size:20px;font-weight:600;letter-spacing:-.01em;display:inline}
 .sub{color:var(--mut);margin-left:10px;font-size:12.5px}
@@ -73,7 +85,7 @@ h2.pt{margin:0 0 2px;font-size:20px;font-weight:600;letter-spacing:-.01em;displa
 .row:first-of-type{border-top:0}
 .row .m{flex:1;min-width:0}.row .m b{font-weight:600;display:block}.row .m small{color:var(--mut);display:block;overflow-wrap:anywhere}
 .row .t{color:var(--mut);font-size:12px;white-space:nowrap}
-.tag{display:inline-block;background:#3a2d22;color:var(--orange);border-radius:var(--r-sm);padding:1px 8px;font-size:12px;height:fit-content}
+.tag{background:#3a2d22;color:var(--orange);border-radius:var(--r-sm);padding:1px 8px;height:fit-content}
 .tag.b{background:#222d44;color:var(--blue)}.tag.g{background:#1f3a2c;color:var(--green)}.tag.r{background:#47292a;color:var(--red)}
 .bar{display:flex;align-items:center;gap:10px;margin:6px 0}.bar span{width:150px;flex:none;color:#bfc5cc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar i{height:8px;background:var(--line1);border-radius:1px;display:block;min-width:2px}.bar em{color:var(--mut);font-style:normal;font-size:12px}
@@ -112,7 +124,7 @@ aside#panel h4{margin:0 0 2px;font-size:15px}
 .hd-bar .fld{display:flex;flex-direction:column;gap:3px;min-width:0}
 .hd-bar .fld label{font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
 .hd-bar select,.hd-bar input{font-size:12.5px;padding:5px 7px}
-.hd-chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:3px 10px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);color:var(--ink)}
+.hd-chip{padding:3px 10px;border-radius:var(--r-pill);background:var(--panel2);border:1px solid var(--line);color:var(--ink)}
 .hd-thread{margin-top:14px;display:flex;flex-direction:column;gap:10px}
 .hd-msg{border-radius:10px;padding:10px 12px;max-width:92%;border:1px solid var(--line)}
 .hd-msg.in{background:var(--panel2);border-left:3px solid var(--blue);align-self:flex-start}
@@ -150,6 +162,7 @@ aside#panel h4{margin:0 0 2px;font-size:15px}
 .tag.sv4{background:#5a1740;color:#ff7ab8}.tag.sv3{background:#47292a;color:var(--red)}.tag.sv2{background:#3a2d22;color:var(--amber)}.tag.sv1{background:#222d44;color:var(--blue)}.tag.sv0{background:#2a2f36;color:var(--mut)}
 [data-theme=light] .tag.sv4{background:#f8dcec;color:#a3125f}[data-theme=light] .tag.sv3{background:#fbe1de;color:#b3261e}[data-theme=light] .tag.sv2{background:#fbeccb;color:#8a5d00}[data-theme=light] .tag.sv1{background:#e3ebfb;color:#2d52b3}[data-theme=light] .tag.sv0{background:#e6eaee;color:#56626f}
 .svc{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}.svc .c{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--dim);border-radius:var(--r-md);box-shadow:var(--shadow-sm);padding:10px 14px;cursor:pointer;transition:box-shadow .12s,transform .12s}.svc .c:hover{box-shadow:var(--shadow-md);transform:translateY(-1px)}.svc .c b{display:block;font-size:28px;font-weight:600}.svc .c small{color:var(--mut);font-size:12.5px}.svc .c.on{outline:2px solid var(--teal2)}
+.svc.svc6{grid-template-columns:repeat(6,1fr)}
 .svc .c.s4{border-top-color:#d6337f}.svc .c.s3{border-top-color:var(--red)}.svc .c.s2{border-top-color:var(--amber)}.svc .c.s1{border-top-color:var(--blue)}.svc .c.s0{border-top-color:var(--dim)}
 .mdl{position:fixed;inset:0;background:var(--overlay);z-index:50;display:flex;align-items:center;justify-content:center}.mdl .mb{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--shadow-md);width:460px;max-width:94vw;max-height:90vh;display:flex;flex-direction:column}
 .mdl h3{margin:0;padding:14px 16px 0}.mdl .mc{padding:4px 16px 8px;overflow:auto}.mdl .mf{display:flex;gap:8px;align-items:center;padding:10px 16px;border-top:1px solid var(--line)}
@@ -162,7 +175,8 @@ th.sc,td.sc{width:28px;text-align:center}.nw td{white-space:nowrap}.tnode{border
 .vsec code,.vpre{background:var(--panel2);border:1px solid var(--line);border-radius:3px;padding:1px 5px;font:12px monospace;word-break:break-all}.vpre{display:block;padding:8px;white-space:pre-wrap}
 .vsec a{color:var(--teal2)}.vpick{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:4px;padding:6px 8px;background:var(--panel2)}.vpick label{display:flex;gap:8px;align-items:center;font-size:13px;padding:2px 0}
 .vbar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:8px 0}.vbar i{display:block;height:100%;background:var(--teal2);transition:width .4s}
-@media(max-width:800px){.svc{grid-template-columns:repeat(2,1fr)}aside#panel.open.wide{width:100%}aside#panel.open.xwide{width:100%}}
+@media(max-width:800px){.svc{grid-template-columns:repeat(3,1fr)!important}aside#panel.open.wide{width:100%}aside#panel.open.xwide{width:100%}}
+@media(max-width:480px){.svc{grid-template-columns:repeat(2,1fr)!important}}
 .sub2{color:var(--mut);font-size:12.5px;margin:3px 0 0}
 .md{line-height:1.55;font-size:13.5px}.md h2{font-size:18px;margin:16px 0 8px}.md h3{font-size:15.5px;margin:14px 0 6px}.md h4{font-size:13.5px;margin:12px 0 4px}.md p{margin:8px 0}.md ul,.md ol{margin:8px 0;padding-left:22px}.md li{margin:3px 0}.md code{background:var(--panel2,rgba(255,255,255,.08));padding:1px 5px;border-radius:3px;font-size:12.5px}.md pre{background:var(--panel2,rgba(255,255,255,.08));padding:10px;border-radius:4px;overflow:auto}.md pre code{background:none;padding:0}.md a{color:var(--teal2)}.md a.btn{display:inline-block;color:var(--ink);margin:8px 6px 2px 0;text-decoration:none}
 .md li a.btn,.md p a.btn{display:block;width:max-content;max-width:100%}
@@ -183,7 +197,9 @@ th.sc,td.sc{width:28px;text-align:center}.nw td{white-space:nowrap}.tnode{border
 .alb{height:8px;border-radius:4px;background:var(--line);margin:8px 0 6px;overflow:hidden}.alb i{display:block;height:100%;background:var(--orange)}.alb i.ok{background:var(--green)}
 @media(max-width:1000px){.dg{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}.gauges{grid-template-columns:1fr 1fr}}
 .op{color:var(--red)}
-.empty{color:var(--mut);padding:50px 10px;text-align:center}
+.text-mut{color:var(--mut)}.text-ink{color:var(--ink)}.text-red{color:var(--red)}.ml-auto{margin-left:auto}
+.empty{color:var(--mut);padding:46px 10px 50px;text-align:center}
+.empty:before{content:"";display:block;width:34px;height:34px;margin:0 auto 10px;opacity:.55;background:url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%238a919b%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%2013l2.3-7.5a1%201%200%200%201%20.95-.7h11.5a1%201%200%200%201%20.95.7L21%2013%22%2F%3E%3Cpath%20d%3D%22M3%2013v6a1%201%200%200%200%201%201h16a1%201%200%200%200%201-1v-6%22%2F%3E%3Cpath%20d%3D%22M3%2013h5.2l1%201.8h5.6l1-1.8H21%22%2F%3E%3C%2Fsvg%3E') center/contain no-repeat}
 svg.ch text{fill:#8a919b;font-size:10.5px}
 .navTog{display:none}
 @media(max-width:800px){
@@ -195,6 +211,16 @@ svg.ch text{fill:#8a919b;font-size:10.5px}
   body.nav-open nav.side{transform:translateX(0)}
   #navBd{display:none;position:absolute;inset:0;background:rgba(0,0,0,.45);z-index:20}
   body.nav-open #navBd{display:block}
+  header{gap:6px;padding:0 8px 0 10px}
+  .brand{gap:8px}.brand .vl{display:none}
+  .chip{padding:3px 8px;flex:none;white-space:nowrap}
+  .chip small{display:none}
+}
+@media(max-width:480px){
+  .brand span{display:none}
+  .chips{gap:5px}
+  .chips .chip:nth-child(2){display:none}
+  header .btn{padding:5px 8px}
 }
 @media print{header,nav.side{display:none}}
 </style></head>
@@ -212,6 +238,7 @@ svg.ch text{fill:#8a919b;font-size:10.5px}
 <div id="licBanner" style="display:none"></div>
 <div class="wrap">
 <nav class="side" id="nav"></nav>
+<button id="navCollapse" class="navColl" title="Menüyü daralt" aria-label="Menüyü daralt">‹</button>
 <div id="navBd"></div>
 <main><div id="content"></div><aside id="panel"></aside></main>
 </div>
@@ -258,7 +285,7 @@ const canHD=()=>ME.role==="admin"||ME.role==="teknisyen"; // BT Destek: yanıt/d
 
 /* ---------- iskelet ---------- */
 function drawNav(){
-  $("#nav").innerHTML=NAV.map(n=>n.length===1?`<h6>${n[0]}</h6>`:((n[2]==="settings"||n[2]==="agents"||n[2]==="patches")&&!admin()?"":`<a data-v="${n[2]}" class="${view===n[2]?"on":""}">${ICON[n[1]]}${n[0]}${n[2]==="alerts"&&ALN?`<span class="bd">${ALN}</span>`:""}${n[2]==="list"&&DEV.some(d=>d.new)?`<span class="bd">${DEV.filter(d=>d.new).length}</span>`:""}</a>`)).join("");
+  $("#nav").innerHTML=NAV.map(n=>n.length===1?`<h6>${n[0]}</h6>`:((n[2]==="settings"||n[2]==="agents"||n[2]==="patches")&&!admin()?"":`<a data-v="${n[2]}" class="${view===n[2]?"on":""}" title="${esc(n[0])}">${ICON[n[1]]}<span class="lbl">${n[0]}</span>${n[2]==="alerts"&&ALN?`<span class="bd">${ALN}</span>`:""}${n[2]==="list"&&DEV.some(d=>d.new)?`<span class="bd">${DEV.filter(d=>d.new).length}</span>`:""}</a>`)).join("");
   $$("#nav a").forEach(a=>a.onclick=()=>{setView(a.dataset.v);closeNav()});
 }
 function setView(v){view=v;closePanel();location.hash=v;drawNav();render()}
@@ -418,7 +445,7 @@ function drawMapView(c){
 /* ---------- envanter ---------- */
 const COLS=[["online","Durum"],["ip","IP"],["dns_name","Ad"],["mac","MAC"],["vendor","Üretici"],["dtype","Tür"],["agent","Ajan"],["epp","Uç nokta"],["traffic","Trafik"],["site","Lokasyon"],["subnet","Alt ağ"],["owner","Sahibi"],["last_seen","Son görülme"]];
 const CELL={online:d=>`<span class="dot ${d.online?"":"off"}"></span>${d.online?"Çevrimiçi":"Çevrimdışı"}`,ip:d=>esc(d.ip),
-  dns_name:d=>esc(d.dns_name||d.hostname)+(d.new?' <span class="tag b">yeni</span>':"")+(d.approved?' <span class="tag g" title="Tanıdık / onaylı">onaylı</span>':""),mac:d=>esc(d.mac),vendor:d=>esc(d.vendor),dtype:d=>esc(d.dtype),agent:d=>d.agent?`<span class="tag g">kurulu</span> <small style="color:var(--mut)">v${esc(d.agent.inv.agent_version||"?")}</small>`:'<span style="color:var(--dim)">yok</span>',epp:d=>{const e=epSum(d.agent);return e.k==="-"?'<span style="color:var(--dim)">—</span>':`<span class="tag ${EPTAG[e.k]}">${e.t}</span>`},
+  dns_name:d=>esc(d.dns_name||d.hostname)+(d.new?' <span class="tag b">yeni</span>':"")+(d.approved?' <span class="tag g" title="Tanıdık / onaylı">onaylı</span>':""),mac:d=>esc(d.mac),vendor:d=>esc(d.vendor),dtype:d=>esc(d.dtype),agent:d=>d.agent?`<span class="tag g">kurulu</span> <small class="text-mut">v${esc(d.agent.inv.agent_version||"?")}</small>`:'<span style="color:var(--dim)">yok</span>',epp:d=>{const e=epSum(d.agent);return e.k==="-"?'<span style="color:var(--dim)">—</span>':`<span class="tag ${EPTAG[e.k]}">${e.t}</span>`},
   traffic:d=>{const t=trafOf(d.ip);return t.in+t.out?`↓ ${fmtB(t.in)} · ↑ ${fmtB(t.out)}`:'<span style="color:var(--dim)">—</span>'},
   site:d=>esc(d.site),subnet:d=>esc(d.subnet),owner:d=>esc(d.owner),last_seen:d=>esc(fmtT(d.last_seen))};
 const SK={ip:d=>ipKey(d.ip),traffic:d=>trafOf(d.ip).in+trafOf(d.ip).out};
@@ -580,13 +607,13 @@ async function showPanel(id){
   const d=DEV.find(x=>x.id===id);if(!d)return closePanel();
   const p=$("#panel"),t=trafOf(d.ip);
   p.classList.add("open");
-  p.innerHTML=`<div class="in"><button class="x" id="px">×</button><h4>${esc(hostOf(d)||d.ip)}</h4><div style="color:var(--mut)">${d.online?'<span class="dot"></span>Çevrimiçi':'<span class="dot off"></span>Çevrimdışı'}${d.new?' <span class="tag b">yeni</span>':""}</div>
+  p.innerHTML=`<div class="in"><button class="x" id="px">×</button><h4>${esc(hostOf(d)||d.ip)}</h4><div class="text-mut">${d.online?'<span class="dot"></span>Çevrimiçi':'<span class="dot off"></span>Çevrimdışı'}${d.new?' <span class="tag b">yeni</span>':""}</div>
   <dl class="dl"><dt>IP</dt><dd>${esc(d.ip)}</dd><dt>MAC</dt><dd>${esc(d.mac||"—")}</dd><dt>DNS adı</dt><dd>${esc(d.dns_name||"—")}</dd><dt>DHCP adı</dt><dd>${esc(d.hostname||"—")}</dd><dt>Üretici</dt><dd>${esc(d.vendor||"—")}</dd>
-  <dt>Tür</dt><dd>${esc(d.dtype)}${d.dtype_override?` <small style="color:var(--mut)">(otomatik: ${esc(d.auto_type)})</small>`:""}</dd><dt>Lokasyon</dt><dd>${esc(d.site||"—")}</dd><dt>Alt ağ</dt><dd>${esc(d.subnet||"—")} ${esc(d.zone?"("+d.zone+")":"")}</dd>
+  <dt>Tür</dt><dd>${esc(d.dtype)}${d.dtype_override?` <small class="text-mut">(otomatik: ${esc(d.auto_type)})</small>`:""}</dd><dt>Lokasyon</dt><dd>${esc(d.site||"—")}</dd><dt>Alt ağ</dt><dd>${esc(d.subnet||"—")} ${esc(d.zone?"("+d.zone+")":"")}</dd>
   <dt>Portlar</dt><dd>${d.ports.length?d.ports.join(", "):"—"}</dd><dt>Kaynaklar</dt><dd>${esc(d.sources.join(", ")||"—")}</dd><dt>İlk görülme</dt><dd>${esc(fmtT(d.first_seen))}</dd><dt>Son görülme</dt><dd>${esc(fmtT(d.last_seen))}</dd>
   <dt>Trafik (${WIN} dk)</dt><dd>↓ ${fmtB(t.in)} · ↑ ${fmtB(t.out)}</dd></dl>
   <div id="spark" style="margin-bottom:6px"></div>
-  ${admin()?`<div class="f"><label>Tanıdık / onaylı cihaz</label><label style="color:var(--ink)"><input type="checkbox" id="eap"${d.approved?" checked":""}> Yeni cihaz uyarısını kapat</label><label>Sahibi</label><input id="eo" value="${esc(d.owner)}"><label>Konum</label><input id="el" value="${esc(d.location)}"><label>Tür (elle)</label><select id="et"><option value="">Otomatik (${esc(d.auto_type)})</option>${TYPES.map(x=>`<option${x===d.dtype_override?" selected":""}>${x}</option>`).join("")}</select><label>Not</label><textarea id="en" rows="3">${esc(d.notes)}</textarea></div>
+  ${admin()?`<div class="f"><label>Tanıdık / onaylı cihaz</label><label class="text-ink"><input type="checkbox" id="eap"${d.approved?" checked":""}> Yeni cihaz uyarısını kapat</label><label>Sahibi</label><input id="eo" value="${esc(d.owner)}"><label>Konum</label><input id="el" value="${esc(d.location)}"><label>Tür (elle)</label><select id="et"><option value="">Otomatik (${esc(d.auto_type)})</option>${TYPES.map(x=>`<option${x===d.dtype_override?" selected":""}>${x}</option>`).join("")}</select><label>Not</label><textarea id="en" rows="3">${esc(d.notes)}</textarea></div>
   <div style="margin-top:12px;display:flex;gap:8px"><button class="btn pri" id="es">Kaydet</button><button class="btn dng" id="ed">Sil</button><span class="msg" id="em"></span></div>`:`<dl class="dl"><dt>Sahibi</dt><dd>${esc(d.owner||"—")}</dd><dt>Not</dt><dd>${esc(d.notes||"—")}</dd></dl>`}</div>`;
   $("#px").onclick=()=>{closePanel();if(view==="list")drawList($("#content"))};
   if(admin()){
@@ -741,7 +768,7 @@ async function drawVPN(c){
     {k:"p",t:"Eş adres",val:t=>t.peer||t.gateway||"—"},
     {k:"i",t:"Arayüz",val:t=>[t.local_if,t.tunnel_if].filter(Boolean).join(" → ")||"—"},
     {k:"l",t:"Yerel ağlar",val:t=>(t.local||[]).join(", ")||"—"},
-    {k:"r",t:"Uzak ağlar",val:t=>(t.remote||[]).join(", ")||"bilinmiyor",cell:t=>esc((t.remote||[]).join(", ")||"bilinmiyor")+(t.remote_by?` <small style="color:var(--mut)">(${esc(t.remote_by)})</small>`:"")+(t.default_route?' <span class="tag r" title="Varsayılan rota bu tünele gidiyor">tüm trafik</span>':"")}
+    {k:"r",t:"Uzak ağlar",val:t=>(t.remote||[]).join(", ")||"bilinmiyor",cell:t=>esc((t.remote||[]).join(", ")||"bilinmiyor")+(t.remote_by?` <small class="text-mut">(${esc(t.remote_by)})</small>`:"")+(t.default_route?' <span class="tag r" title="Varsayılan rota bu tünele gidiyor">tüm trafik</span>':"")}
   ],V.tunnels||[],{sort:"fw",empty:"IPsec tüneli bulunamadı. Tanımlıysa, aşağıdaki hata bölümüne bakın.",count:x=>x.length+" tünel"});
   else gridTable($("#vt"),"vpnu",[
     {k:"fw",t:"Güvenlik duvarı",type:"sel",val:u=>u.fw},
@@ -777,7 +804,7 @@ function drawPorts(c,embed){
   if(PTAB==="port")gridTable($("#pt"),"ports",[
     {k:"port",t:"Port",type:"num",val:r=>r.port,cell:r=>`<b class="op">${r.port}</b>`},{k:"name",t:"Servis",val:r=>r.name},
     {k:"n",t:"Cihaz",type:"num",val:r=>r.ds.length},{k:"on",t:"Çevrimiçi",type:"num",val:r=>r.on},
-    {k:"risk",t:"Dikkat",type:"sel",val:r=>r.risk,cell:r=>r.risk==="—"?"—":`<span class="tag ${rcl(r.risk)}">${r.risk}</span> <small style="color:var(--mut)">${esc(r.note)}</small>`}
+    {k:"risk",t:"Dikkat",type:"sel",val:r=>r.risk,cell:r=>r.risk==="—"?"—":`<span class="tag ${rcl(r.risk)}">${r.risk}</span> <small class="text-mut">${esc(r.note)}</small>`}
   ],rows,{sort:"n",dir:-1,count:L=>L.length+" port",empty:"Açık port bulunamadı. Taramayı başlatın.",onRow:r=>portPanel(r)});
   else gridTable($("#pt"),"portdev",[
     {k:"dev",t:"Cihaz",val:r=>hostOf(r.d)||r.d.ip},{k:"ip",t:"IP",val:r=>r.d.ip,sortv:r=>ipKey(r.d.ip)},{k:"type",t:"Tür",type:"sel",val:r=>r.d.dtype},
@@ -837,7 +864,7 @@ function usbMarkModal(ids,done){
 }
 function usbPanel(x,hasAcr,reload){
   const p=$("#panel");p.classList.add("open","wide");const e=usbEff(x),u=x.usb;
-  p.innerHTML=`<div class="in"><button class="x" id="px">×</button><h4>${esc(x.host)}</h4><div style="color:var(--mut)"><span class="dot ${x.online?"":"off"}"></span>${x.online?"Çevrimiçi":"Çevrimdışı"} · ${esc(x.ip)}${x.user?" · "+esc(x.user):""}</div>
+  p.innerHTML=`<div class="in"><button class="x" id="px">×</button><h4>${esc(x.host)}</h4><div class="text-mut"><span class="dot ${x.online?"":"off"}"></span>${x.online?"Çevrimiçi":"Çevrimdışı"} · ${esc(x.ip)}${x.user?" · "+esc(x.user):""}</div>
   <div class="card" style="padding:10px 12px;margin:10px 0">${e?`<span class="tag ${USBT[e][1]}">USB depolama: ${USBT[e][0]}</span>${x.man?' <span class="tag">elle işaretli</span>':""}`:'<span class="tag">Veri yok</span>'}</div>
   <dl class="dl"><dt>Ajanın okuduğu</dt><dd>${u?`${USBT[u.state][0]} · ${esc(u.src)}`:"—"}</dd>${x.man?`<dt>Elle işaret</dt><dd>${USBT[x.man][0]}${x.man_note?" · "+esc(x.man_note):""}</dd>`:""}<dt>Son okuma</dt><dd>${u?esc(fmtT(u.at)):"—"}</dd><dt>Geçmişte takılan</dt><dd>${u?u.hist:"—"} USB depolama aygıtı</dd><dt>Model</dt><dd>${esc(x.model||"—")}</dd><dt>Son görülme</dt><dd>${esc(fmtT(x.last_seen))}</dd></dl>
   <h4 style="margin:12px 0 4px">Şu an takılı harici diskler</h4>${u&&(u.dev||[]).length?`<table class="tb"><thead><tr><th>Aygıt</th><th>Boyut</th></tr></thead><tbody>${u.dev.map(d=>`<tr><td>${esc(d.name)}</td><td>${d.gb} GB</td></tr>`).join("")}</tbody></table>`:'<div class="sub2">Takılı USB disk yok.</div>'}
@@ -915,7 +942,7 @@ function vDevs(h){
 }
 function vDevPanel(d){
   const p=$("#panel");p.classList.add("open","wide");
-  p.innerHTML=`<div class="in"><button class="x" id="px">×</button><h4>${esc(d.host||d.ip)}</h4><div style="color:var(--mut)">${esc(d.ip)} · ${esc(d.type||"")}</div>
+  p.innerHTML=`<div class="in"><button class="x" id="px">×</button><h4>${esc(d.host||d.ip)}</h4><div class="text-mut">${esc(d.ip)} · ${esc(d.type||"")}</div>
   ${admin()?`<div style="margin:10px 0"><button class="btn pri" id="vrs">Bu cihazı tara</button> <span class="msg" id="vm"></span></div>`:""}
   <div class="vsec">${[...d.list].sort((a,b)=>b.sev-a.sev).map(f=>`<div class="row" data-k="${esc(f.key)}" style="cursor:pointer">${sevTag(f.sev)}<div class="m"><b>${esc(f.title)}</b><small>${f.port?f.port+"/"+f.proto:""} ${esc(f.evidence||"")}</small></div></div>`).join("")}</div></div>`;
   $("#px").onclick=closePanel;
@@ -980,9 +1007,9 @@ function vScanTab(h){
   schedCard($("#schedc"));dailyCard($("#dailyc"));
   const body=()=>{const b=$("#vmb");
     if(VMODE==="all")b.innerHTML=`<p class="sub2">Envanterdeki çevrimiçi cihazların hepsi taranır (${DEV.filter(d=>d.online).length} cihaz).</p>`;
-    else if(VMODE==="subnets")b.innerHTML=`<div class="vpick">${subs.map(s=>`<label><input type="checkbox" data-s="${esc(s)}" ${VSUB.has(s)?"checked":""}${ro}> ${esc(s)} <small style="color:var(--mut)">${cnt[s]||0} cihaz · canlı olanlar taranır</small></label>`).join("")||"Alt ağ yok"}</div>`;
+    else if(VMODE==="subnets")b.innerHTML=`<div class="vpick">${subs.map(s=>`<label><input type="checkbox" data-s="${esc(s)}" ${VSUB.has(s)?"checked":""}${ro}> ${esc(s)} <small class="text-mut">${cnt[s]||0} cihaz · canlı olanlar taranır</small></label>`).join("")||"Alt ağ yok"}</div>`;
     else if(VMODE==="devices"){const q=VDQ.toLowerCase(),L=DEV.filter(d=>d.ip&&(!q||[d.ip,d.hostname,d.dns_name,d.dtype,d.site].join(" ").toLowerCase().includes(q))).sort((a,b)=>ipKey(a.ip)-ipKey(b.ip));
-      b.innerHTML=`<input id="vdq" placeholder="Cihaz ara…" value="${esc(VDQ)}" style="width:260px;margin-bottom:6px"> <small class="sub2">${VDEV.size} seçili</small><div class="vpick">${L.slice(0,400).map(d=>`<label><input type="checkbox" data-d="${esc(d.ip)}" ${VDEV.has(d.ip)?"checked":""}${ro}> ${esc(d.ip)} · ${esc(hostOf(d)||"—")} <small style="color:var(--mut)">${esc(d.dtype)}</small></label>`).join("")}${L.length>400?`<div class="sub2">… ilk 400 gösteriliyor, aramayı daraltın</div>`:""}</div>`;
+      b.innerHTML=`<input id="vdq" placeholder="Cihaz ara…" value="${esc(VDQ)}" style="width:260px;margin-bottom:6px"> <small class="sub2">${VDEV.size} seçili</small><div class="vpick">${L.slice(0,400).map(d=>`<label><input type="checkbox" data-d="${esc(d.ip)}" ${VDEV.has(d.ip)?"checked":""}${ro}> ${esc(d.ip)} · ${esc(hostOf(d)||"—")} <small class="text-mut">${esc(d.dtype)}</small></label>`).join("")}${L.length>400?`<div class="sub2">… ilk 400 gösteriliyor, aramayı daraltın</div>`:""}</div>`;
       $("#vdq").oninput=e=>{VDQ=e.target.value;const pos=e.target.selectionStart;body();const i=$("#vdq");i.focus();i.setSelectionRange(pos,pos)}}
     else b.innerHTML=`<textarea id="vcu" rows="3" style="width:100%" placeholder="192.168.30.0/24, 192.168.40.15, 10.0.0.0/24"${ro}>${esc(VCUST||"")}</textarea>`;
     b.querySelectorAll("[data-s]").forEach(x=>x.onchange=()=>{x.checked?VSUB.add(x.dataset.s):VSUB.delete(x.dataset.s)});
@@ -1009,7 +1036,7 @@ function ptRulesHTML(prefix,offKey){
   const ids=Object.keys(VKB||{}).filter(id=>pfx.some(p=>id.startsWith(p))).sort();
   const off=PTCFG[offKey]||{};
   return `<div class="card" style="padding:12px;margin-bottom:12px"><h3 style="margin-top:0">Kurallar</h3><p class="sub2" style="margin-top:-4px">Devre dışı bırakılan kontroller için yeni bulgu üretilmez ve puana dahil edilmez.</p>
-   <div class="vpick">${ids.map(id=>`<label><input type="checkbox" data-rid="${id}" data-ok="${offKey}" ${off[id]?"":"checked"}${admin()?"":" disabled"}> ${esc(VKB[id].title)} <small style="color:var(--mut)">(${id})</small></label>`).join("")||'<div class="empty">Kontrol bulunamadı</div>'}</div></div>`;
+   <div class="vpick">${ids.map(id=>`<label><input type="checkbox" data-rid="${id}" data-ok="${offKey}" ${off[id]?"":"checked"}${admin()?"":" disabled"}> ${esc(VKB[id].title)} <small class="text-mut">(${id})</small></label>`).join("")||'<div class="empty">Kontrol bulunamadı</div>'}</div></div>`;
 }
 function ptBindRules(h){
   h.querySelectorAll("[data-rid]").forEach(x=>x.onchange=async()=>{
@@ -1091,7 +1118,7 @@ async function vWifiPT(h){
 function ptRulesHTML2(){
   const off=PTCFG.wifi_off||{},id="H-WIFICONN";
   return `<div class="card" style="padding:12px;margin-bottom:12px"><h3 style="margin-top:0">Kurallar</h3><p class="sub2" style="margin-top:-4px">Devre dışı bırakıldığında bu kontrol güvenlik puanına ve uyumluluk raporuna dahil edilmez.</p>
-   <div class="vpick"><label><input type="checkbox" data-rid="${id}" ${off[id]?"":"checked"}${admin()?"":" disabled"}> Bağlı kablosuz ağ güvenli şifreleme kullanıyor (WPA2/WPA3) <small style="color:var(--mut)">(${id})</small></label></div></div>`;
+   <div class="vpick"><label><input type="checkbox" data-rid="${id}" ${off[id]?"":"checked"}${admin()?"":" disabled"}> Bağlı kablosuz ağ güvenli şifreleme kullanıyor (WPA2/WPA3) <small class="text-mut">(${id})</small></label></div></div>`;
 }
 async function vDbPT(h){
   if(!PTCFG)await ptLoad();if(VT!=="dbpt")return;
@@ -1177,9 +1204,9 @@ function rptHTML(r,interactive){
   const stdc=r.std.find(x=>x.name==="CIS v8")||{pct:0};
   const kp=(t,v,s,c)=>`<div class="rp-c"><small>${t}</small><div class="rp-k"${c?` style="color:${c}"`:""}>${v}</div><div class="rp-s">${s||""}</div></div>`;
   const rv=interactive?RVIEW:"day",vlbl={day:"Günlük",week:"Haftalık",month:"Aylık"}[rv],vunit={day:"gün",week:"hafta",month:"ay"}[rv];
-  const hostRow=h=>`<tr data-ip="${esc(h.ip)}" data-name="${esc(h.name)}"><td>${esc(h.name||h.ip)}<br><small style="color:var(--mut)">${esc(h.ip)}${h.agent?" · ajan":""}</small></td><td><div class="rb" style="grid-template-columns:1fr 34px;margin:0"><i><b style="width:${h.risk}%;background:${h.risk>=60?SEVC[3]:h.risk>=30?SEVC[2]:SEVC[1]}"></b></i><em>${h.risk}</em></div></td><td>${[4,3,2,1].map(s=>h.sev[s]?`<span class="tag sv${s}">${h.sev[s]}</span> `:"").join("")}</td><td>${esc(h.top||"")}</td></tr>`;
+  const hostRow=h=>`<tr data-ip="${esc(h.ip)}" data-name="${esc(h.name)}"><td>${esc(h.name||h.ip)}<br><small class="text-mut">${esc(h.ip)}${h.agent?" · ajan":""}</small></td><td><div class="rb" style="grid-template-columns:1fr 34px;margin:0"><i><b style="width:${h.risk}%;background:${h.risk>=60?SEVC[3]:h.risk>=30?SEVC[2]:SEVC[1]}"></b></i><em>${h.risk}</em></div></td><td>${[4,3,2,1].map(s=>h.sev[s]?`<span class="tag sv${s}">${h.sev[s]}</span> `:"").join("")}</td><td>${esc(h.top||"")}</td></tr>`;
   return `<div class="rpt"><style>${RPT_CSS}</style>
-  <div style="margin-bottom:10px"><h2 style="margin-top:0;font-size:18px">Açık Tarama ve Uyumluluk Raporu</h2><small style="color:var(--mut)">Oluşturma: ${esc(fmtT(r.at))} · ${r.hosts} cihaz, ${r.agents} ajanlı bilgisayar (${r.hard_agents} tanesinde sertleştirme verisi), ${r.svc_n} hizmet incelendi</small></div>
+  <div style="margin-bottom:10px"><h2 style="margin-top:0;font-size:18px">Açık Tarama ve Uyumluluk Raporu</h2><small class="text-mut">Oluşturma: ${esc(fmtT(r.at))} · ${r.hosts} cihaz, ${r.agents} ajanlı bilgisayar (${r.hard_agents} tanesinde sertleştirme verisi), ${r.svc_n} hizmet incelendi</small></div>
   <div class="rp-grid"><div class="rp-c" style="text-align:center"><small>Güvenlik puanı (100 = en iyi)</small>${svgGauge(r.score,r.grade)}<div class="rp-s">${dTxt}</div></div>
    <div class="rp-c"><small>Açık sorun (düşük ve üstü)${interactive?' <span style="font-weight:400">(tıklayınca Bulgular\'a süzülür)</span>':""}</small><div class="rp-k">${open}</div><div class="rp-s">${rptSevBadges(tot,interactive)}</div><div class="rp-s" style="margin-top:8px">ağ bulgusu ${r.sev.slice(1).reduce((a,b)=>a+b,0)} · hizmet riski ${r.svc_sev.slice(1).reduce((a,b)=>a+b,0)} · uyumsuz kontrol ${r.ctl_sev.slice(1).reduce((a,b)=>a+b,0)}</div></div>
    <div class="rp-c"><small>Son 7 gün (orta ve üstü)</small><div class="rp-k">${r.new7} <span style="font-size:15px;color:var(--green)">/ ${r.res7} çözüldü</span></div><div class="rp-s">yeni / çözülen · 30 günde ${r.new30} yeni, ${r.res30} çözüldü</div><div class="rp-s" style="margin-top:8px">kabul edilen risk: ${r.accepted}</div></div>
@@ -1194,8 +1221,8 @@ function rptHTML(r,interactive){
   <div class="rp-c" style="margin-bottom:12px"><h3>Kablosuz ağ durumu</h3><div class="rp-s" style="margin:-6px 0 8px">${r.wifi_adp} bilgisayarda kablosuz bağdaştırıcı tespit edildi.</div>
    ${r.wifi_nets.length?`<table><thead><tr><th>Ağ adı (SSID)</th><th>Görülen güvenlik türleri</th><th>Kaç bilgisayarda görüldü</th></tr></thead><tbody>${r.wifi_nets.slice(0,15).map(n=>`<tr><td>${n.rogue?'<span class="tag r">olası sahte AP</span> ':""}${esc(n.ssid)}</td><td>${n.auths.map(a=>`<span class="tag ${a==="open"||a==="wep"?"r":"g"}">${esc(a)}</span>`).join(" ")}</td><td>${n.agents}</td></tr>`).join("")}</tbody></table>`:'<div class="empty">Kablosuz ağ verisi yok</div>'}
    ${r.wifi.length?`<h3 style="margin-top:14px">Şu an kablosuz ağa bağlı bilgisayarlar</h3><table><thead><tr><th>Bilgisayar</th><th>Bağlı olduğu ağ</th><th>Güvenlik</th></tr></thead><tbody>${r.wifi.map(w=>`<tr><td>${esc(w.host)}</td><td>${esc(w.ssid)}</td><td><span class="tag ${w.auth==="open"||w.auth==="wep"?"r":"g"}">${esc(w.auth)}</span></td></tr>`).join("")}</tbody></table>`:""}</div>
-  <div class="rp-c" style="margin-bottom:12px"><h3>Olası saldırı yolları</h3><div class="rp-s" style="margin:-6px 0 6px">Aynı cihazda bir araya gelen zayıflıklardan çıkarılır. Sömürü denenmez; yalnızca zincirleme risk gösterilir.</div>${r.paths.length?r.paths.map(p=>`<div class="rp-path" style="border-color:${SEVC[p.sev]}"><b>${sevTag(p.sev)} ${esc(p.title)}</b> · ${esc(p.host||p.ip)} <small style="color:var(--mut)">${esc(p.ip)}</small><ol>${p.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol></div>`).join(""):'<div class="empty">Zincirleme risk bulunmadı</div>'}</div>
-  <div class="rp-g2"><div class="rp-c"><h3>Riskli hizmetler</h3>${r.svc_risks.length?`<table><thead><tr><th>Risk</th><th>Bilgisayar</th><th>Standart</th></tr></thead><tbody>${r.svc_risks.slice(0,12).map(s=>`<tr><td>${sevTag(s.sev)} ${esc(s.title)}<br><small style="color:var(--mut)">${esc((s.svcs||[]).join(", "))}</small></td><td>${s.hosts}</td><td><small>${esc((s.std||[]).slice(0,2).join("; "))}</small></td></tr>`).join("")}</tbody></table>`:'<div class="empty">Riskli hizmet yok (ya da ajan verisi henüz gelmedi)</div>'}</div>
+  <div class="rp-c" style="margin-bottom:12px"><h3>Olası saldırı yolları</h3><div class="rp-s" style="margin:-6px 0 6px">Aynı cihazda bir araya gelen zayıflıklardan çıkarılır. Sömürü denenmez; yalnızca zincirleme risk gösterilir.</div>${r.paths.length?r.paths.map(p=>`<div class="rp-path" style="border-color:${SEVC[p.sev]}"><b>${sevTag(p.sev)} ${esc(p.title)}</b> · ${esc(p.host||p.ip)} <small class="text-mut">${esc(p.ip)}</small><ol>${p.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol></div>`).join(""):'<div class="empty">Zincirleme risk bulunmadı</div>'}</div>
+  <div class="rp-g2"><div class="rp-c"><h3>Riskli hizmetler</h3>${r.svc_risks.length?`<table><thead><tr><th>Risk</th><th>Bilgisayar</th><th>Standart</th></tr></thead><tbody>${r.svc_risks.slice(0,12).map(s=>`<tr><td>${sevTag(s.sev)} ${esc(s.title)}<br><small class="text-mut">${esc((s.svcs||[]).join(", "))}</small></td><td>${s.hosts}</td><td><small>${esc((s.std||[]).slice(0,2).join("; "))}</small></td></tr>`).join("")}</tbody></table>`:'<div class="empty">Riskli hizmet yok (ya da ajan verisi henüz gelmedi)</div>'}</div>
    <div class="rp-c"><h3>Uyumsuz kontroller</h3>${r.controls.filter(c=>c.fail&&!c.exempt).length?`<table><thead><tr><th>Kontrol</th><th>Uyumsuz</th></tr></thead><tbody>${r.controls.filter(c=>c.fail&&!c.exempt).slice(0,12).map(c=>`<tr><td>${sevTag(c.sev)} ${esc(c.title)}</td><td>${c.fail}/${c.ok+c.fail}</td></tr>`).join("")}</tbody></table>`:'<div class="empty">Uyumsuz kontrol yok</div>'}</div></div>
   <div class="rp-c"><h3>Son taramalar</h3>${r.scans.length?`<table><thead><tr><th>Başlangıç</th><th>Kapsam</th><th>Profil</th><th>Cihaz</th><th>Yeni (orta+)</th><th>Kritik</th><th>Yüksek</th><th>Başlatan</th></tr></thead><tbody>${[...r.scans].reverse().slice(0,10).map(s=>`<tr><td>${esc(fmtT(s.started))}</td><td>${esc(s.target)}</td><td>${esc(s.profile)}</td><td>${s.hosts}</td><td>${s.new}</td><td>${s.crit}</td><td>${s.high}</td><td>${esc(s.by)}${s.stopped?" (durduruldu)":""}</td></tr>`).join("")}</tbody></table>`:'<div class="empty">Tarama kaydı yok</div>'}</div>
   <p class="rp-s" style="margin-top:12px">Yöntem: ağ keşfi → port taraması → hizmet/sürüm tespiti → salt okunur zafiyet doğrulama (istismar ve kaba kuvvet yok) → ajanla yerel sertleştirme ve hizmet incelemesi → standartlara eşleme → risk puanı. Puan: kritik 25, yüksek 10, orta 4, düşük 1 ağırlıkla cihaz başına 0-100 risk; kurum riski cihaz ortalaması ile en kötü %10'un karışımıdır.</p></div>`;
@@ -1255,7 +1282,7 @@ async function drawPhish(c){
   const L=await fetch("/api/phish/campaigns").then(r=>r.json()).catch(()=>[]);if(view!=="phish"||PHV!=="list")return;
   c.innerHTML=head("Oltalama simülasyonu","kullanıcılara sahte oltalama e-postası gönderip tıklama/veri girme oranlarını izleyin",
     (admin()?`<button class="btn" id="phNew">+ Yeni simülasyon</button> `:"")+`<button class="btn" id="phTplBtn">E-posta şablonları</button>`+helpBtn("phish"))+
-    `<div class="card" style="padding:0">${L.length?`<table><thead><tr><th>Ad</th><th>Kategori</th><th>Durum</th><th>Hedef</th><th>Gönderildi</th><th>Açıldı</th><th>Tıklandı</th><th>Veri girdi</th><th>Oluşturma</th></tr></thead><tbody>${L.map(x=>`<tr data-id="${x.id}" style="cursor:pointer"><td>${esc(x.name)}</td><td>${esc(x.category||"")}</td><td><span class="tag ${phStatTag(x.status)}">${esc(x.status)}</span></td><td>${x.stats.Total}</td><td>${x.stats.Sent}</td><td>${x.stats.Opened}</td><td>${x.stats.Clicked}</td><td>${x.stats.Submitted?`<b style="color:var(--red)">${x.stats.Submitted}</b>`:0}</td><td>${fmtT(x.created)}</td></tr>`).join("")}</tbody></table>`:'<div class="empty">Henüz bir oltalama simülasyonu oluşturulmadı.</div>'}</div>`;
+    `<div class="card" style="padding:0">${L.length?`<table><thead><tr><th>Ad</th><th>Kategori</th><th>Durum</th><th>Hedef</th><th>Gönderildi</th><th>Açıldı</th><th>Tıklandı</th><th>Veri girdi</th><th>Oluşturma</th></tr></thead><tbody>${L.map(x=>`<tr data-id="${x.id}" style="cursor:pointer"><td>${esc(x.name)}</td><td>${esc(x.category||"")}</td><td><span class="tag ${phStatTag(x.status)}">${esc(x.status)}</span></td><td>${x.stats.Total}</td><td>${x.stats.Sent}</td><td>${x.stats.Opened}</td><td>${x.stats.Clicked}</td><td>${x.stats.Submitted?`<b class="text-red">${x.stats.Submitted}</b>`:0}</td><td>${fmtT(x.created)}</td></tr>`).join("")}</tbody></table>`:'<div class="empty">Henüz bir oltalama simülasyonu oluşturulmadı.</div>'}</div>`;
   $$("#content tbody tr").forEach(tr=>tr.onclick=()=>{PHID=tr.dataset.id;PHV="detail";drawPhish(c)});
   $("#phTplBtn").onclick=()=>{PHV="tpl";drawPhish(c)};
   if($("#phNew"))$("#phNew").onclick=()=>phNewModal(c);
@@ -1288,7 +1315,7 @@ async function phAdPicker(ta){
   const users=await fetch("/api/ad/users").then(r=>r.json()).catch(()=>[]);
   if(!users.length){modal("AD kullanıcıları","<p>E-postası olan, etkin bir AD kullanıcısı bulunamadı. Ayarlar › Active Directory bölümünde eşitlemeyi çalıştırın.</p>","Tamam",async()=>true);return}
   const body=`<div style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><input id="pf-adq" placeholder="Ara…" style="flex:1"><label style="display:flex;gap:6px;align-items:center;white-space:nowrap"><input type="checkbox" id="pf-adall"> Tümünü seç</label></div>
-   <div style="max-height:320px;overflow:auto">${users.map((u,i)=>`<label style="display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)" data-s="${esc((u.name+" "+u.sam+" "+u.mail).toLowerCase())}"><input type="checkbox" value="${i}" class="pf-adu"> <span>${esc(u.name||u.sam)} <small style="color:var(--mut)">${esc(u.mail)}</small></span></label>`).join("")}</div>`;
+   <div style="max-height:320px;overflow:auto">${users.map((u,i)=>`<label style="display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)" data-s="${esc((u.name+" "+u.sam+" "+u.mail).toLowerCase())}"><input type="checkbox" value="${i}" class="pf-adu"> <span>${esc(u.name||u.sam)} <small class="text-mut">${esc(u.mail)}</small></span></label>`).join("")}</div>`;
   const o=modal("AD kullanıcılarından hedef seç",body,"Seçilenleri ekle",async o=>{
     const picked=[...o.querySelectorAll('input.pf-adu:checked')].map(x=>users[+x.value]);
     if(!picked.length)return "en az bir kullanıcı seçin";
@@ -1307,13 +1334,13 @@ async function phDetail(c){
   const s=x.stats,funnel=[{k:"Gönderildi",n:s.Sent,c:"#6b7ebd"},{k:"Açıldı",n:s.Opened,c:"#3aa7a0"},{k:"Tıklandı",n:s.Clicked,c:"#d9a441"},{k:"Veri girdi",n:s.Submitted,c:SEVC[3]}];
   c.innerHTML=head(esc(x.name),`${esc(x.category||"")} · <span class="tag ${phStatTag(x.status)}">${esc(x.status)}</span> · oluşturan: ${esc(x.by)} · ${fmtT(x.created)}`,
     `<a class="btn" id="phBack">← Listeye dön</a>`)+
-    `<div class="rp-grid">${[["Toplam hedef",s.Total],["Gönderildi",s.Sent],["Açıldı",s.Opened],["Tıklandı",s.Clicked],["Veri girdi",s.Submitted],["Farkındalık e-postası",s.Aware]].map(([t,v],i)=>`<div class="rp-c"><small>${t}</small><div class="rp-k"${i===4&&v?' style="color:var(--red)"':""}>${v}</div>${i>0&&s.Total?`<div class="rp-s">%${Math.round(v*100/s.Total)}</div>`:""}</div>`).join("")}</div>
+    `<div class="rp-grid">${[["Toplam hedef",s.Total],["Gönderildi",s.Sent],["Açıldı",s.Opened],["Tıklandı",s.Clicked],["Veri girdi",s.Submitted],["Farkındalık e-postası",s.Aware]].map(([t,v],i)=>`<div class="rp-c"><small>${t}</small><div class="rp-k"${i===4&&v?' class="text-red"':""}>${v}</div>${i>0&&s.Total?`<div class="rp-s">%${Math.round(v*100/s.Total)}</div>`:""}</div>`).join("")}</div>
     <div class="card" style="padding:12px;margin-bottom:12px"><h3 style="margin-top:0">Huni (funnel)</h3>${rbars(funnel,"#6b7ebd")}</div>
     <div class="card" style="padding:12px;margin-bottom:12px"><p class="sub2" style="margin:0 0 8px">Not: sahte sayfaya girilen parolalar hiçbir zaman kaydedilmez veya sunucuya gönderilmez; yalnızca girilen kullanıcı adı/e-posta alanı ve zaman damgası tutulur.</p>
     <button class="btn" id="phCsv">CSV indir</button> ${admin()&&x.status==="taslak"?`<button class="btn" id="phEdit">Düzenle</button> <button class="btn pri" id="phStart">Gönderimi başlat (${s.Total} alıcı)</button>`:""}
     ${admin()&&x.status!=="taslak"?`<button class="btn" id="phAware">Farkındalık e-postası gönder</button>`:""}
     ${admin()?`<button class="btn er" id="phDel">Simülasyonu sil</button>`:""}</div>
-    <div class="card" style="padding:0"><table><thead><tr><th>Ad</th><th>E-posta</th><th>Gönderildi</th><th>Açıldı</th><th>Tıklandı</th><th>Veri girdi</th><th>Farkındalık</th></tr></thead><tbody>${x.targets.map(t=>`<tr><td>${esc(t.name)}</td><td>${esc(t.email)}</td><td>${t.sent_at?fmtT(t.sent_at):(t.send_err?`<span style="color:var(--red)" title="${esc(t.send_err)}">hata</span>`:"—")}</td><td>${t.opened_at?fmtT(t.opened_at):"—"}</td><td>${t.clicked_at?fmtT(t.clicked_at):"—"}</td><td>${t.submitted_at?`<b style="color:var(--red)">${fmtT(t.submitted_at)}</b>`:"—"}</td><td>${t.aware_at?fmtT(t.aware_at):"—"}</td></tr>`).join("")}</tbody></table></div>`;
+    <div class="card" style="padding:0"><table><thead><tr><th>Ad</th><th>E-posta</th><th>Gönderildi</th><th>Açıldı</th><th>Tıklandı</th><th>Veri girdi</th><th>Farkındalık</th></tr></thead><tbody>${x.targets.map(t=>`<tr><td>${esc(t.name)}</td><td>${esc(t.email)}</td><td>${t.sent_at?fmtT(t.sent_at):(t.send_err?`<span class="text-red" title="${esc(t.send_err)}">hata</span>`:"—")}</td><td>${t.opened_at?fmtT(t.opened_at):"—"}</td><td>${t.clicked_at?fmtT(t.clicked_at):"—"}</td><td>${t.submitted_at?`<b class="text-red">${fmtT(t.submitted_at)}</b>`:"—"}</td><td>${t.aware_at?fmtT(t.aware_at):"—"}</td></tr>`).join("")}</tbody></table></div>`;
   $("#phBack").onclick=()=>{PHV="list";PHID=null;drawPhish(c)};
   $("#phCsv").onclick=()=>location.href="/api/phish/campaign/export.csv?id="+x.id;
   if($("#phStart"))$("#phStart").onclick=async()=>{if(!confirm("Gönderim başlasın mı? Bu işlem geri alınamaz."))return;await J("POST","/api/phish/campaign/start",{ID:x.id});setTimeout(()=>drawPhish(c),500)};
@@ -1321,7 +1348,7 @@ async function phDetail(c){
   if($("#phDel"))$("#phDel").onclick=async()=>{if(!confirm("Bu simülasyon silinsin mi?"))return;await J("DELETE","/api/phish/campaign?id="+x.id);PHV="list";PHID=null;drawPhish(c)};
   if($("#phAware"))$("#phAware").onclick=()=>{
     const body=`<label>Kime gönderilsin</label><select id="aw-w"><option value="clicked">Yalnızca bağlantıya tıklayanlara</option><option value="submitted">Yalnızca veri girenlere</option><option value="all">Tüm hedeflere</option><option value="custom">Seçili hedefler…</option></select>
-     <div id="aw-pick" style="display:none;max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px;margin-top:6px">${x.targets.map(t=>`<label style="display:flex;gap:8px;align-items:center;padding:3px 0"><input type="checkbox" class="aw-t" value="${esc(t.id)}"> <span>${esc(t.name)} <small style="color:var(--mut)">${esc(t.email)}</small></span></label>`).join("")}</div>
+     <div id="aw-pick" style="display:none;max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px;margin-top:6px">${x.targets.map(t=>`<label style="display:flex;gap:8px;align-items:center;padding:3px 0"><input type="checkbox" class="aw-t" value="${esc(t.id)}"> <span>${esc(t.name)} <small class="text-mut">${esc(t.email)}</small></span></label>`).join("")}</div>
      <label>Konu</label><input id="aw-s" value="${esc(phishAwareSubjectJS)}">
      <label>İçerik (HTML)</label><textarea id="aw-b" rows="8" style="font-family:monospace;font-size:12px">${esc(phishAwareBodyJS)}</textarea>`;
     const o=modal("Farkındalık e-postası gönder",body,"Gönder",async o=>{
@@ -1397,10 +1424,10 @@ async function svcPanel(x){
   p.innerHTML=`<div class="in"><button class="x" id="px">×</button><h4>${esc(x.name)}</h4><div class="empty">yükleniyor…</div></div>`;$("#px").onclick=closePanel;
   const L=await fetch("/api/svc/hosts?name="+encodeURIComponent(x.name)).then(r=>r.json()).catch(()=>[]);if(!$("#panel").classList.contains("open"))return;
   const sel=new Set(),rules=[...new Map(L.flatMap(h=>h.risks).map(k=>[k.rule,k])).values()];
-  const draw=()=>{p.innerHTML=`<div class="in"><button class="x" id="px">×</button><h4>${esc(x.name)}</h4><div style="color:var(--mut)">${esc(x.disp)} · ${L.length} bilgisayarda</div>
+  const draw=()=>{p.innerHTML=`<div class="in"><button class="x" id="px">×</button><h4>${esc(x.name)}</h4><div class="text-mut">${esc(x.disp)} · ${L.length} bilgisayarda</div>
    ${rules.length?`<div style="margin:8px 0">${rules.map(k=>sevTag(k.sev)+" "+esc(k.title)).join("<br>")}${admin()?`<div style="margin-top:6px">${rules.map(k=>`<button class="btn" data-ex="${esc(k.rule)}">${esc(k.rule)} için istisna tanımla</button>`).join(" ")}</div>`:""}</div>`:""}
    ${admin()?`<div style="margin:10px 0;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><small>Seçilenlere (${sel.size}):</small>${Object.entries(SVACT).map(([k,t])=>`<button class="btn${["stop","disabled"].includes(k)?" dng":""}" data-bulk="${k}"${sel.size?"":" disabled"}>${t}</button>`).join("")}</div>`:""}
-   <table><thead><tr>${admin()?'<th><input type="checkbox" id="sAll"></th>':""}<th>Bilgisayar</th><th>Durum</th><th>Başlangıç</th><th>Hesap</th></tr></thead><tbody>${L.map(h=>`<tr>${admin()?`<td><input type="checkbox" data-id="${esc(h.id)}"${sel.has(h.id)?" checked":""}></td>`:""}<td>${esc(h.host)}<br><small style="color:var(--mut)">${esc(h.ip)}${h.online?"":" · çevrimdışı"}</small></td><td><span class="tag ${h.state==="running"?"g":""}">${SVST[h.state]||h.state}</span></td><td>${SVMD[h.mode]||h.mode}</td><td><small>${esc(h.acct||"")}</small><br><small style="color:var(--mut)">${esc(h.path||"")}</small></td></tr>`).join("")}</tbody></table></div>`;
+   <table><thead><tr>${admin()?'<th><input type="checkbox" id="sAll"></th>':""}<th>Bilgisayar</th><th>Durum</th><th>Başlangıç</th><th>Hesap</th></tr></thead><tbody>${L.map(h=>`<tr>${admin()?`<td><input type="checkbox" data-id="${esc(h.id)}"${sel.has(h.id)?" checked":""}></td>`:""}<td>${esc(h.host)}<br><small class="text-mut">${esc(h.ip)}${h.online?"":" · çevrimdışı"}</small></td><td><span class="tag ${h.state==="running"?"g":""}">${SVST[h.state]||h.state}</span></td><td>${SVMD[h.mode]||h.mode}</td><td><small>${esc(h.acct||"")}</small><br><small class="text-mut">${esc(h.path||"")}</small></td></tr>`).join("")}</tbody></table></div>`;
    $("#px").onclick=closePanel;
    $$("#panel [data-id]").forEach(c=>c.onchange=()=>{c.checked?sel.add(c.dataset.id):sel.delete(c.dataset.id);draw()});
    if($("#sAll"))$("#sAll").onchange=e=>{e.target.checked?L.forEach(h=>sel.add(h.id)):sel.clear();draw()};
@@ -1421,7 +1448,7 @@ async function vComp(h){
     {k:"st",t:"Durum",type:"sel",val:c=>c.exempt?"istisna":c.fail?"uyumsuz":c.ok?"uyumlu":"veri yok",cell:c=>c.exempt?'<span class="tag b">istisna</span>':c.fail?'<span class="tag r">uyumsuz</span>':c.ok?'<span class="tag g">uyumlu</span>':'<span class="tag">veri yok</span>',sortv:c=>c.exempt?1:c.fail?3:c.ok?0:2},
     {k:"sev",t:"Önem",type:"sel",val:c=>SEVN[c.sev],sortv:c=>c.sev,cell:c=>sevTag(c.sev)},
     {k:"id",t:"Kod",val:c=>c.id},{k:"t",t:"Kontrol",val:c=>c.title},{k:"cat",t:"Kategori",type:"sel",val:c=>c.cat},
-    {k:"ok",t:"Uyumlu",type:"num",val:c=>c.ok},{k:"fail",t:"Uyumsuz",type:"num",val:c=>c.fail,cell:c=>c.fail?`<b style="color:var(--red)">${c.fail}</b>`:"0"},
+    {k:"ok",t:"Uyumlu",type:"num",val:c=>c.ok},{k:"fail",t:"Uyumsuz",type:"num",val:c=>c.fail,cell:c=>c.fail?`<b class="text-red">${c.fail}</b>`:"0"},
     {k:"std",t:"Standartlar",val:c=>c.std.join(" "),cell:c=>c.std.map(s=>`<span class="tag b" title="${esc(s)}">${esc(s.split(" ").slice(0,3).join(" "))}</span>`).join(" ")}
   ],r.controls,{sort:"st",dir:-1,count:x=>x.length+" kontrol",onRow:c=>ctlPanel(c)});
 }
@@ -1445,7 +1472,7 @@ async function adSvcTab(b,ag){
   let q="",f="";
   const draw=()=>{const L=r.svc.filter(s=>(!q||(s.n+" "+s.d).toLowerCase().includes(q))&&(f===""||(f==="risk"?rk[s.n.toLowerCase()]:f===s.s)));
     L.sort((a,b)=>((rk[b.n.toLowerCase()]||[{sev:-1}])[0].sev)-((rk[a.n.toLowerCase()]||[{sev:-1}])[0].sev)||a.n.localeCompare(b.n));
-    $("#svl").innerHTML=`<div class="cnt">${L.length} / ${r.svc.length} hizmet</div><table><thead><tr><th>Hizmet</th><th>Durum</th><th>Başlangıç</th></tr></thead><tbody>${L.slice(0,300).map(s=>{const k=rk[s.n.toLowerCase()]||[];return `<tr><td><b>${esc(s.n)}</b><br><small style="color:var(--mut)">${esc(s.d)}</small>${admin()?`<br>${[s.s==="running"?"stop":"start",s.m==="disabled"?"manual":"disabled",s.m==="auto"?"manual":"auto"].map(a=>`<button class="btn" style="padding:1px 7px;font-size:11px;margin:3px 3px 0 0" data-a="${a}" data-n="${esc(s.n)}">${SVACT[a]}</button>`).join("")}`:""}${k.map(x=>`<br>${sevTag(x.sev)} <small>${esc(x.title)}${x.note?" · "+esc(x.note):""}</small>`).join("")}</td><td><span class="tag ${s.s==="running"?"g":""}">${SVST[s.s]}</span></td><td>${SVMD[s.m]}</td></tr>`}).join("")}</tbody></table>`;
+    $("#svl").innerHTML=`<div class="cnt">${L.length} / ${r.svc.length} hizmet</div><table><thead><tr><th>Hizmet</th><th>Durum</th><th>Başlangıç</th></tr></thead><tbody>${L.slice(0,300).map(s=>{const k=rk[s.n.toLowerCase()]||[];return `<tr><td><b>${esc(s.n)}</b><br><small class="text-mut">${esc(s.d)}</small>${admin()?`<br>${[s.s==="running"?"stop":"start",s.m==="disabled"?"manual":"disabled",s.m==="auto"?"manual":"auto"].map(a=>`<button class="btn" style="padding:1px 7px;font-size:11px;margin:3px 3px 0 0" data-a="${a}" data-n="${esc(s.n)}">${SVACT[a]}</button>`).join("")}`:""}${k.map(x=>`<br>${sevTag(x.sev)} <small>${esc(x.title)}${x.note?" · "+esc(x.note):""}</small>`).join("")}</td><td><span class="tag ${s.s==="running"?"g":""}">${SVST[s.s]}</span></td><td>${SVMD[s.m]}</td></tr>`}).join("")}</tbody></table>`;
     $$("#svl [data-a]").forEach(bt=>bt.onclick=()=>svcDo([ag.id],bt.dataset.n,bt.dataset.a,()=>{}))};
   b.innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><input id="svq" placeholder="Hizmet ara…" style="width:200px"><select id="svf"><option value="">Tümü</option><option value="risk">Riskli olanlar</option><option value="running">Çalışan</option><option value="stopped">Durmuş</option></select>${admin()?'<button class="btn" id="svr">Şimdi yenile</button>':""}<small class="sub2">Son okuma: ${r.at?esc(fmtT(r.at)):"—"}${r.online?"":" · bilgisayar çevrimdışı, komutlar çevrimiçi olunca uygulanır"}</small></div><div id="svl"></div>`;
   $("#svq").oninput=e=>{q=e.target.value.toLowerCase();draw()};$("#svf").onchange=e=>{f=e.target.value;draw()};
@@ -1457,8 +1484,8 @@ async function adCompTab(b,ag){
   b.innerHTML='<div class="empty">yükleniyor…</div>';
   const r=await fetch("/api/compliance/agent?id="+ag.id).then(r=>r.json()).catch(()=>null);if(!r||!$("#adtb"))return;
   const ok=r.controls.filter(c=>c.status==="ok").length,bad=r.controls.filter(c=>c.status==="fail").length;
-  b.innerHTML=`<p class="sub2" style="margin-top:0">${ok} uyumlu · <b style="color:var(--red)">${bad} uyumsuz</b> · ${r.controls.length-ok-bad} veri yok. ${r.at?"Son okuma: "+esc(fmtT(r.at)):"Henüz sertleştirme verisi gelmedi (ajan 1.13.0)."}${admin()?' <button class="btn" id="cpr">Şimdi yenile</button>':""}</p>
-  <table><thead><tr><th>Durum</th><th>Kontrol</th><th>Standart</th></tr></thead><tbody>${[...r.controls].sort((a,b)=>({fail:0,unk:2,ok:3}[a.status]-({fail:0,unk:2,ok:3}[b.status]))||b.sev-a.sev).map(c=>`<tr><td>${c.exempt?'<span class="tag b">istisna</span>':c.status==="fail"?'<span class="tag r">uyumsuz</span>':c.status==="ok"?'<span class="tag g">uyumlu</span>':'<span class="tag">veri yok</span>'}</td><td>${c.status==="fail"?sevTag(c.sev)+" ":""}<b>${esc(c.title)}</b>${c.status==="fail"?`<br><small style="color:var(--mut)">${esc(c.why)}</small><br><small>${esc(c.fix)}</small>`:""}</td><td><small>${esc(c.std.map(s=>s.split(" ").slice(0,3).join(" ")).join(", "))}</small></td></tr>`).join("")}</tbody></table>`;
+  b.innerHTML=`<p class="sub2" style="margin-top:0">${ok} uyumlu · <b class="text-red">${bad} uyumsuz</b> · ${r.controls.length-ok-bad} veri yok. ${r.at?"Son okuma: "+esc(fmtT(r.at)):"Henüz sertleştirme verisi gelmedi (ajan 1.13.0)."}${admin()?' <button class="btn" id="cpr">Şimdi yenile</button>':""}</p>
+  <table><thead><tr><th>Durum</th><th>Kontrol</th><th>Standart</th></tr></thead><tbody>${[...r.controls].sort((a,b)=>({fail:0,unk:2,ok:3}[a.status]-({fail:0,unk:2,ok:3}[b.status]))||b.sev-a.sev).map(c=>`<tr><td>${c.exempt?'<span class="tag b">istisna</span>':c.status==="fail"?'<span class="tag r">uyumsuz</span>':c.status==="ok"?'<span class="tag g">uyumlu</span>':'<span class="tag">veri yok</span>'}</td><td>${c.status==="fail"?sevTag(c.sev)+" ":""}<b>${esc(c.title)}</b>${c.status==="fail"?`<br><small class="text-mut">${esc(c.why)}</small><br><small>${esc(c.fix)}</small>`:""}</td><td><small>${esc(c.std.map(s=>s.split(" ").slice(0,3).join(" ")).join(", "))}</small></td></tr>`).join("")}</tbody></table>`;
   if($("#cpr"))$("#cpr").onclick=async()=>{await J("POST","/api/svc/collect",{ids:[ag.id]});$("#cpr").textContent="İstek gönderildi (1-3 dk)";$("#cpr").disabled=true};
 }
 /* ---- zamanlama ---- */
@@ -1496,7 +1523,7 @@ function dailyCard(host){
 
 function portPanel(r){
   const p=$("#panel");p.classList.add("open");
-  p.innerHTML=`<div class="in"><button class="x" id="px">×</button><h4>Port <span class="op">${r.port}</span> açık</h4><div style="color:var(--mut)">${esc(r.name)}${r.risk!=="—"?` · dikkat: ${r.risk} (${esc(r.note)})`:""}</div><div style="margin-top:12px">${[...r.ds].sort((a,b)=>ipKey(a.ip)-ipKey(b.ip)).map(d=>`<div class="row" data-id="${esc(d.id)}" style="cursor:pointer"><span class="dot ${d.online?"":"off"}"></span><div class="m"><b>${esc(hostOf(d)||d.ip)}</b><small>${esc(d.ip)} · ${esc(d.dtype)}</small></div></div>`).join("")}</div></div>`;
+  p.innerHTML=`<div class="in"><button class="x" id="px">×</button><h4>Port <span class="op">${r.port}</span> açık</h4><div class="text-mut">${esc(r.name)}${r.risk!=="—"?` · dikkat: ${r.risk} (${esc(r.note)})`:""}</div><div style="margin-top:12px">${[...r.ds].sort((a,b)=>ipKey(a.ip)-ipKey(b.ip)).map(d=>`<div class="row" data-id="${esc(d.id)}" style="cursor:pointer"><span class="dot ${d.online?"":"off"}"></span><div class="m"><b>${esc(hostOf(d)||d.ip)}</b><small>${esc(d.ip)} · ${esc(d.dtype)}</small></div></div>`).join("")}</div></div>`;
   $("#px").onclick=closePanel;$$("#panel .row[data-id]").forEach(x=>x.onclick=()=>{selId=x.dataset.id;showPanel(selId)});
 }
 
@@ -1524,7 +1551,7 @@ async function drawSW(c){
 async function swRemoved(){
   const h=$("#swrm");if(!h)return;
   const L=await fetch("/api/software/removed").then(r=>r.json()).catch(()=>[]);if(!$("#swrm"))return;
-  h.innerHTML=`<div class="card" style="padding:12px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><h3 style="margin:0">Kaldırılan yazılımlar (günlük)</h3><button class="btn" id="swrc" style="margin-left:auto">CSV indir</button></div><p class="sub2" style="margin:0 0 8px">Yazılım taramasında listeden kaybolan yazılımlar. Tarih-saat, kaldırmanın ajan tarafından fark edildiği andır; gerçek kaldırma zamanı daha önce olabilir. Sürüm yükseltmeleri kaldırma sayılmaz. Son 5000 kayıt tutulur.</p><div id="swrt"></div></div>`;
+  h.innerHTML=`<div class="card" style="padding:12px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><h3 style="margin:0">Kaldırılan yazılımlar (günlük)</h3><button class="btn" id="swrc" class="ml-auto">CSV indir</button></div><p class="sub2" style="margin:0 0 8px">Yazılım taramasında listeden kaybolan yazılımlar. Tarih-saat, kaldırmanın ajan tarafından fark edildiği andır; gerçek kaldırma zamanı daha önce olabilir. Sürüm yükseltmeleri kaldırma sayılmaz. Son 5000 kayıt tutulur.</p><div id="swrt"></div></div>`;
   gridTable($("#swrt"),"swrm",[{k:"t",t:"Tarih-saat",val:x=>fmtT(x.t),sortv:x=>x.t},{k:"host",t:"Bilgisayar",val:x=>x.host},{k:"name",t:"Yazılım",val:x=>x.name},{k:"v",t:"Sürüm",val:x=>x.version||""},{k:"p",t:"Yayıncı",val:x=>x.publisher||""}],L,{sort:"t",dir:-1,empty:"Henüz kaldırılan yazılım kaydı yok. Kayıt, bir bilgisayarın yazılım listesi yenilendiğinde önceki listeyle karşılaştırılarak oluşur.",count:l=>l.length+" kayıt",ps:25});
   $("#swrc").onclick=()=>dlCSV("kaldirilan-yazilimlar-"+stamp()+".csv",["Tarih-saat","Bilgisayar","Yazılım","Sürüm","Yayıncı"],L.map(x=>[fmtT(x.t),x.host,x.name,x.version,x.publisher]));
 }
@@ -1541,7 +1568,7 @@ function swApp(h){
     const rows=SWL.filter(x=>SWQF==="banned"?x.banned:SWQF==="multi"?(x.vers||[]).length>1:SWQF==="single"?x.count===1:true);
     gridTable($("#swt"),"sw",[
       {k:"name",t:"Yazılım",val:x=>x.name},{k:"pub",t:"Yayıncı",val:x=>x.publisher||"",cell:x=>esc(x.publisher||"—")},
-      {k:"ver",t:"Sürümler (bilgisayar)",val:x=>(x.vers||[]).map(v=>v.v+" ("+v.n+")").join(", "),cell:x=>(x.vers||[]).map(v=>esc(v.v||"?")+` <small style="color:var(--mut)">×${v.n}</small>`).join(" · ")},{k:"vn",t:"Sürüm sayısı",type:"num",val:x=>(x.vers||[]).length},{k:"cnt",t:"Bilgisayar",type:"num",val:x=>x.count},
+      {k:"ver",t:"Sürümler (bilgisayar)",val:x=>(x.vers||[]).map(v=>v.v+" ("+v.n+")").join(", "),cell:x=>(x.vers||[]).map(v=>esc(v.v||"?")+` <small class="text-mut">×${v.n}</small>`).join(" · ")},{k:"vn",t:"Sürüm sayısı",type:"num",val:x=>(x.vers||[]).length},{k:"cnt",t:"Bilgisayar",type:"num",val:x=>x.count},
       {k:"bn",t:"Politika",type:"sel",val:x=>x.banned?"yasaklı":"—",cell:x=>x.banned?`<span class="tag r" title="Eşleşen kural: ${esc(x.banned)}">yasaklı</span>`:""}
     ],rows,{empty:"Kayıt yok. Bilgisayarlara ajan kurulunca liste dolar.",count:L=>L.length+" yazılım",onRow:x=>swPanel(x)})};
   $("#swcsv").onclick=()=>dlCSV("yazilim-"+stamp()+".csv",["Yazılım","Yayıncı","Sürüm","Bilgisayar sayısı","Bilgisayarlar","Yasaklı kural"],SWL.map(x=>[x.name,x.publisher,(x.vers||[]).map(v=>v.v+" ("+v.n+")").join(", "),x.count,x.pcs.map(p=>p.host).join(", "),x.banned||""]));swPolicy();
@@ -1688,8 +1715,8 @@ function secPanel(x){
 }
 function swPanel(x){
   const p=$("#panel");p.classList.add("open");
-  p.innerHTML=`<div class="in"><button class="x" id="px">×</button><h4>${esc(x.name)}</h4><div style="color:var(--mut)">${esc(x.publisher||"")}</div>
-  <div style="margin:10px 0">${x.pcs.map((q,i)=>`<label style="display:flex;gap:8px;align-items:center;padding:3px 0">${admin()?`<input type="checkbox" class="pc" data-i="${i}" ${q.silent?"checked":""}>`:""}<span>${esc(q.host)} <small style="color:var(--mut)">${esc(q.version||"")}${q.silent?"":" · sessiz kaldırma yok"}</small></span></label>`).join("")}</div>
+  p.innerHTML=`<div class="in"><button class="x" id="px">×</button><h4>${esc(x.name)}</h4><div class="text-mut">${esc(x.publisher||"")}</div>
+  <div style="margin:10px 0">${x.pcs.map((q,i)=>`<label style="display:flex;gap:8px;align-items:center;padding:3px 0">${admin()?`<input type="checkbox" class="pc" data-i="${i}" ${q.silent?"checked":""}>`:""}<span>${esc(q.host)} <small class="text-mut">${esc(q.version||"")}${q.silent?"":" · sessiz kaldırma yok"}</small></span></label>`).join("")}</div>
   ${admin()?`<div class="f"><label>Ek bağımsız değişken (isteğe bağlı)</label><input id="ua" placeholder="/S veya /VERYSILENT"></div><div style="margin-top:10px;display:flex;gap:8px;align-items:center"><button class="btn dng" id="ub">Seçilenlerden kaldır</button><span class="msg" id="um"></span></div><p style="color:var(--mut);font-size:12px">Kaldırma, bilgisayardaki ajan bir sonraki bağlanışında (en çok ~1 dk) yapılır. Sonuç Ajanlar > Komut geçmişinde görünür.</p>`:""}</div>`;
   $("#px").onclick=closePanel;
   if(admin())$("#ub").onclick=async()=>{
@@ -1735,7 +1762,7 @@ async function drawAgents(c){
 async function agUpd(){
   const h=$("#aupd");if(!h)return;const u=await fetch("/api/agents/update").then(r=>r.json()).catch(()=>null);if(!u||!$("#aupd"))return;
   const old=Object.entries(u.counts).filter(([v])=>verLess(v,u.version)).reduce((n,[,c])=>n+c,0),cur=AGS.length-old;
-  h.innerHTML=`<h3>Ajan güncelleme</h3><p class="sub2">Sunucudaki ajan sürümü <b>${esc(u.version)}</b>. ${cur} ajan güncel, ${old} ajan eski sürümde${u.failed?`, <span style="color:var(--red)">${u.failed} ajanda son güncelleme denemesi başarısız</span>`:""}. Eski sürümdeki ajanlar bir sonraki check-in'de (en geç 1-2 dk) dosyayı sunucudan indirir, SHA-256'yı doğrular, kendini değiştirir ve yeniden başlar. Güncelleme özelliği yalnızca <b>1.9.1 ve sonrası</b> ajanlarda vardır; daha eski ajanları son bir kez elle yenilemek gerekir.</p>
+  h.innerHTML=`<h3>Ajan güncelleme</h3><p class="sub2">Sunucudaki ajan sürümü <b>${esc(u.version)}</b>. ${cur} ajan güncel, ${old} ajan eski sürümde${u.failed?`, <span class="text-red">${u.failed} ajanda son güncelleme denemesi başarısız</span>`:""}. Eski sürümdeki ajanlar bir sonraki check-in'de (en geç 1-2 dk) dosyayı sunucudan indirir, SHA-256'yı doğrular, kendini değiştirir ve yeniden başlar. Güncelleme özelliği yalnızca <b>1.9.1 ve sonrası</b> ajanlarda vardır; daha eski ajanları son bir kez elle yenilemek gerekir.</p>
   <div class="frm"><label>Otomatik güncelleme</label><select id="aum"><option value="https"${u.mode==="https"?" selected":""}>Yalnızca HTTPS bağlantıda (önerilen)</option><option value="always"${u.mode==="always"?" selected":""}>HTTP'de de (güvensiz ağda önerilmez)</option><option value="off"${u.mode==="off"?" selected":""}>Kapalı</option></select></div>
   ${u.https?"":`<p class="sub2" style="color:var(--orange)">Sunucu şu an HTTP ile çalışıyor. "Yalnızca HTTPS" seçiliyken ajanlar güncellenmez. "HTTP'de de" seçilirse, aynı ağdaki biri trafiği değiştirebilirse sahte dosya gönderebilir (SHA-256 aynı kanaldan gelir).</p>`}
   <div style="margin-top:8px;display:flex;gap:8px;align-items:center"><button class="btn pri" id="aus">Kaydet</button><span class="msg" id="aum2"></span></div>`;
@@ -1749,7 +1776,7 @@ async function cmdHist(id){
 }
 function agPanel(a){
   const i=a.inv,p=$("#panel");p.classList.add("open");
-  p.innerHTML=`<div class="in"><button class="x" id="px">×</button><h4>${esc(agName(a))}</h4><div style="color:var(--mut)"><span class="dot ${a.online?"":"off"}"></span>${a.online?"Çevrimiçi":"Çevrimdışı"}</div>
+  p.innerHTML=`<div class="in"><button class="x" id="px">×</button><h4>${esc(agName(a))}</h4><div class="text-mut"><span class="dot ${a.online?"":"off"}"></span>${a.online?"Çevrimiçi":"Çevrimdışı"}</div>
   <dl class="dl"><dt>IP</dt><dd>${esc(i.ip||a.remote_ip)}</dd><dt>MAC</dt><dd>${esc(i.mac||"—")}</dd><dt>Alan adı</dt><dd>${esc(i.domain||"—")}</dd><dt>Kullanıcı</dt><dd>${esc(i.user||"—")}</dd><dt>Model</dt><dd>${esc(i.model||"—")}</dd><dt>Seri no</dt><dd>${esc(i.serial||"—")}</dd><dt>İşlemci</dt><dd>${esc(i.cpu||"—")} ${i.cores?"("+i.cores+" çekirdek)":""}</dd><dt>RAM</dt><dd>${i.ram_gb?i.ram_gb+" GB":"—"}</dd><dt>Disk</dt><dd>${i.disk_total_gb?`${i.disk_free_gb} GB boş / ${i.disk_total_gb} GB`:"—"}</dd><dt>İşletim sistemi</dt><dd>${esc(i.os||"—")} ${esc(i.os_version||"")}</dd><dt>Son açılış</dt><dd>${esc(i.boot_time||"—")}</dd><dt>İlk kayıt</dt><dd>${esc(fmtT(a.first_seen))}</dd><dt>Son görülme</dt><dd>${esc(fmtT(a.last_seen))}</dd><dt>Yazılım</dt><dd>${a.sw_count}</dd></dl>
   <button class="btn dng" id="ad">Ajan kaydını sil</button> <span class="msg" id="am"></span><p style="color:var(--mut);font-size:12px">Kayıt silinirse ajan bir sonraki bağlanışında yeniden kaydolur. Ajanı bilgisayardan kaldırmak için orada <code>/uninstall /S</code> çalıştırın.</p></div>`;
   $("#px").onclick=closePanel;
@@ -1805,7 +1832,7 @@ async function drawHD(c){
   HDL=await fetch("/api/helpdesk/tickets"+(HDShowPassive?"?passive=1":"")).then(r=>r.json()).catch(()=>[]);if(view!=="hd")return;
   const acik=HDL.filter(t=>t.status==="açık").length,islem=HDL.filter(t=>t.status==="işlemde").length,bekl=HDL.filter(t=>t.status==="beklemede").length,kapali=HDL.filter(t=>t.status==="çözüldü"||t.status==="kapandı").length,gecikti=HDL.filter(t=>t.sla_status==="gecikti").length;
   c.innerHTML=head("BT Destek",HDShowPassive?`${HDL.length} pasif talep`:`${HDL.length} talep · ${acik+islem+bekl} açık`,(admin()?`<button class="btn${HDShowPassive?" pri":""}" id="hdPassBtn">${HDShowPassive?"Aktiflere dön":"Pasifler"}</button><button class="btn" id="hdPollBtn">Kontrol et</button>`:"")+(canHD()&&!HDShowPassive?`<button class="btn pri" id="hdNew">+ Yeni talep</button>`:"")+helpBtn("hd"))+
-   `<div class="svc" id="hdq" style="grid-template-columns:repeat(6,1fr)">${[["","Toplam",HDL.length,""],["açık","Açık",acik,"s3"],["işlemde","İşlemde",islem,"s2"],["beklemede","Beklemede",bekl,"s2"],["kapali","Çözüldü/Kapandı",kapali,"s1"],["sla","SLA aşıldı",gecikti,gecikti?"s3":""]].map(([k,t,n,cls])=>`<div class="c ${cls}${HDQF===k?" on":""}" data-q="${k}"><b>${n}</b><small>${t}</small></div>`).join("")}</div>
+   `<div class="svc svc6" id="hdq">${[["","Toplam",HDL.length,""],["açık","Açık",acik,"s3"],["işlemde","İşlemde",islem,"s2"],["beklemede","Beklemede",bekl,"s2"],["kapali","Çözüldü/Kapandı",kapali,"s1"],["sla","SLA aşıldı",gecikti,gecikti?"s3":""]].map(([k,t,n,cls])=>`<div class="c ${cls}${HDQF===k?" on":""}" data-q="${k}"><b>${n}</b><small>${t}</small></div>`).join("")}</div>
    <div class="card" style="padding:0"><div id="hdt"></div></div>`;
   $$("#hdq .c").forEach(el=>el.onclick=()=>{HDQF=HDQF===el.dataset.q?null:el.dataset.q;drawHD(c)});
   const list=HDL.filter(t=>!HDQF?true:HDQF==="kapali"?(t.status==="çözüldü"||t.status==="kapandı"):HDQF==="sla"?t.sla_status==="gecikti":t.status===HDQF);
@@ -2020,8 +2047,8 @@ function patRenderTable(){
 }
 function patPanel(x){
   const p=$("#panel");p.classList.add("open");
-  const itemsHtml=x.items.length?x.items.map(it=>`<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;cursor:pointer"><input type="checkbox" class="pit" data-id="${esc(it.id)}" style="margin-top:3px"><span>${patSevTag(it.severity)} <b>${esc(it.kb||"—")}</b> ${esc(it.title)}<br><small style="color:var(--mut)">${it.size_mb?it.size_mb.toFixed(0)+" MB":""}${it.reboot?" · yeniden başlatma gerekebilir":""}</small></span></label>`).join(""):'<div class="empty">Eksik güncelleme yok.</div>';
-  p.innerHTML=`<div class="in"><button class="x" id="px">×</button><h4>${esc(x.host)}</h4><div style="color:var(--mut);font-size:12px"><span class="dot ${x.online?"":"off"}"></span>${x.online?"Çevrimiçi":"Çevrimdışı"} · Son tarama: ${esc(x.at?fmtT(x.at):"—")} · Kurulum durumu: ${esc(patInstTxt(x))}${x.install_at?` (${esc(fmtT(x.install_at))})`:""}${x.err?` · <span style="color:var(--red)">${esc(x.err)}</span>`:""}</div>
+  const itemsHtml=x.items.length?x.items.map(it=>`<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;cursor:pointer"><input type="checkbox" class="pit" data-id="${esc(it.id)}" style="margin-top:3px"><span>${patSevTag(it.severity)} <b>${esc(it.kb||"—")}</b> ${esc(it.title)}<br><small class="text-mut">${it.size_mb?it.size_mb.toFixed(0)+" MB":""}${it.reboot?" · yeniden başlatma gerekebilir":""}</small></span></label>`).join(""):'<div class="empty">Eksik güncelleme yok.</div>';
+  p.innerHTML=`<div class="in"><button class="x" id="px">×</button><h4>${esc(x.host)}</h4><div style="color:var(--mut);font-size:12px"><span class="dot ${x.online?"":"off"}"></span>${x.online?"Çevrimiçi":"Çevrimdışı"} · Son tarama: ${esc(x.at?fmtT(x.at):"—")} · Kurulum durumu: ${esc(patInstTxt(x))}${x.install_at?` (${esc(fmtT(x.install_at))})`:""}${x.err?` · <span class="text-red">${esc(x.err)}</span>`:""}</div>
   <div style="margin-top:12px">${itemsHtml}</div>
   ${x.items.length?`<div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn" id="piAll">Tümünü seç</button><button class="btn pri" id="piGo">Seçilenleri yükle</button></div>`:""}
   <div style="margin-top:10px;display:flex;gap:8px;align-items:center"><button class="btn" id="piScan">Şimdi tara</button><span class="msg" id="pim"></span></div></div>`;
@@ -2068,7 +2095,7 @@ async function drawSettings(c){
     const giris=u=>u.source==="ad"?"Active Directory":"Yerel parola";
     T.innerHTML=`<div class="card" style="padding:0"><h3 style="margin:0;padding:14px 16px 0">Kullanıcılar ve roller</h3>
     <table><thead><tr><th>Kullanıcı</th><th>Rol</th><th>Giriş türü</th><th>MFA</th><th></th></tr></thead><tbody>${USERS.map(u=>`
-    <tr class="urow" data-n="${esc(u.name)}" style="cursor:pointer"><td style="display:flex;align-items:center;gap:10px">${avatarImg(u.name,u.avatar,32)}<div><b>${esc(u.display_name||u.name)}${u.name===ME.user?' <small style="color:var(--mut)">(siz)</small>':""}</b><br><small style="color:var(--mut)">${esc(u.name)}</small></div></td>
+    <tr class="urow" data-n="${esc(u.name)}" style="cursor:pointer"><td style="display:flex;align-items:center;gap:10px">${avatarImg(u.name,u.avatar,32)}<div><b>${esc(u.display_name||u.name)}${u.name===ME.user?' <small class="text-mut">(siz)</small>':""}</b><br><small class="text-mut">${esc(u.name)}</small></div></td>
     <td><span class="tag${u.role==="admin"?" g":u.role==="viewer"?" b":""}">${u.role==="admin"?"Yönetici":u.role==="teknisyen"?"Teknisyen":"İzleyici"}</span></td>
     <td>${esc(giris(u))}</td>
     <td><span class="tag${u.totp?" g":""}" style="${u.totp?"":"background:var(--panel2);color:var(--mut)"}">${u.totp?"Açık":"Kapalı"}</span></td>
@@ -2092,7 +2119,7 @@ async function drawSettings(c){
     T.innerHTML=`<div class="card"><h3>Güvenlik duvarları</h3><div class="hint">DHCP kirası, ARP tablosu, arayüzler ve trafik günlükleri cihazın API'si ile okunur. Şu an Palo Alto (XML API) desteklenir; salt okunur bir yönetici rolü yeterlidir (Operational Requests, Log ve XML API okuma izni). Diğer markalar için destek eklenecek.</div><div id="fws"></div><button class="btn" id="fa">+ Güvenlik duvarı ekle</button></div>${save}`;
     const draw=()=>{$("#fws").innerHTML=S.firewalls.map((f,i)=>`<div class="fw" data-i="${i}"><div class="frm"><label>Ad</label><input type="text" data-k="name" value="${esc(f.name)}"><label>Adres</label><input type="text" data-k="host" value="${esc(f.host)}" placeholder="192.168.30.2"><label>API anahtarı</label><input type="password" data-k="api_key" autocomplete="new-password" placeholder="${f.key_state==="saved"?"●●●●●●●● (kayıtlı)":"<key> ile </key> arasındaki metin"}"><div class="help">${f.key_state==="saved"?"Kayıtlı anahtar var; boş bırakırsanız korunur. Anahtar şifreli saklanır, ekrana geri gelmez.":"Anahtarı sohbet veya e-postada paylaşmayın."}</div>
       <label>Atlanacak zone'lar</label><input type="text" data-k="skip_zones" value="${esc((f.skip_zones||[]).join(", "))}"><div class="help">Virgülle ayırın: untrust, wan, internet</div>
-      <label>Seçenekler</label><div><label style="color:var(--ink)"><input type="checkbox" data-k="active_scan"${f.active_scan?" checked":""}> Aktif tarama (ping, port)</label><br><label style="color:var(--ink)"><input type="checkbox" data-k="traffic"${f.traffic?" checked":""}> Trafik günlüklerini izle</label><br><label style="color:var(--ink)"><input type="checkbox" data-k="verify_ssl"${f.verify_ssl?" checked":""}> Sertifikayı doğrula</label></div></div>
+      <label>Seçenekler</label><div><label class="text-ink"><input type="checkbox" data-k="active_scan"${f.active_scan?" checked":""}> Aktif tarama (ping, port)</label><br><label class="text-ink"><input type="checkbox" data-k="traffic"${f.traffic?" checked":""}> Trafik günlüklerini izle</label><br><label class="text-ink"><input type="checkbox" data-k="verify_ssl"${f.verify_ssl?" checked":""}> Sertifikayı doğrula</label></div></div>
       <button class="btn ft">Bağlantıyı dene</button> <button class="btn dng fr">Kaldır</button> <span class="msg"></span></div>`).join("")||'<div class="empty" style="padding:14px">Henüz güvenlik duvarı eklenmedi.</div>';
       $$(".fw .ft").forEach(b=>b.onclick=async()=>{collect();const i=+b.closest(".fw").dataset.i,f=S.firewalls[i],m=b.parentElement.querySelector(".msg");m.className="msg";m.textContent="deneniyor…";
         const r=await(await J("POST","/api/settings/test-firewall",{id:f.key_state==="saved"?f.id:"",host:f.host,verify_ssl:f.verify_ssl,api_key:f.api_key||""})).json();m.textContent=(r.ok?"✓ ":"✗ ")+r.message;m.className="msg "+(r.ok?(r.warn?"wn":"ok"):"er")});
@@ -2103,13 +2130,13 @@ async function drawSettings(c){
     <label>Ek IP blokları</label><textarea id="s_nets" rows="4" placeholder="10.10.0.0/24">${esc(lines(S.networks))}</textarea><div class="help">Güvenlik duvarı arayüzlerine ek olarak taranacak ağlar. Her satıra bir blok.</div>
     <label>Hariç tutulan bloklar</label><textarea id="s_ex" rows="4" placeholder="192.168.30.0/28">${esc(lines(S.exclude))}</textarea><div class="help">Taranmayacak ve envantere alınmayacak IP bloğu veya adresler.</div></div></div>${save}`;
   if(STAB==="nets"){setNets(T);return}
-  if(STAB==="scan")T.innerHTML=`<div class="card"><h3>Tarama ve zamanlama</h3><div class="frm"><label>Otomatik tarama</label><label style="color:var(--ink)"><input type="checkbox" id="s_se"${S.schedule.enabled?" checked":""}> Açık</label>
+  if(STAB==="scan")T.innerHTML=`<div class="card"><h3>Tarama ve zamanlama</h3><div class="frm"><label>Otomatik tarama</label><label class="text-ink"><input type="checkbox" id="s_se"${S.schedule.enabled?" checked":""}> Açık</label>
     <label>Tarama aralığı (dk)</label><input type="number" id="s_sm" min="0" value="${S.schedule.scan_minutes}"><label>Taranacak portlar</label><div><textarea id="s_ports" rows="4" style="width:100%;font-family:monospace;font-size:12.5px" spellcheck="false">${esc(S.scan.ports_spec||"")}</textarea><div id="s_pp" style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"></div><div class="help" id="s_pc" style="margin-top:4px"></div></div>
     <label>İş parçacığı</label><input type="number" id="s_th" value="${S.scan.threads}"><label>Zaman aşımı (sn)</label><input type="number" step="0.1" id="s_to" value="${S.scan.timeout}"><label>Alt ağ başına en çok adres</label><input type="number" id="s_mh" value="${S.scan.max_hosts_per_subnet}"></div></div>${save}`;
-  if(STAB==="scan"){const pc=()=>{const n=specCount($("#s_ports").value);$("#s_pc").innerHTML=n<0?'<span style="color:var(--red)">Geçersiz port ifadesi</span>':`${n} port taranacak. Örnek yazım: <code>22, 80, 8000-8100</code>.${n>3000?' Tüm portlar uzun sürer, zamanlanmış taramayı seyreltmeyi düşünün.':""}`};
-    $("#s_pp").innerHTML='Ön ayar: '+(PCAT?PCAT.presets:[]).map(p=>`<button class="btn" data-p="${esc(p.spec)}" type="button">${esc(p.name)} <small style="color:var(--mut)">${p.count}</small></button>`).join("");
+  if(STAB==="scan"){const pc=()=>{const n=specCount($("#s_ports").value);$("#s_pc").innerHTML=n<0?'<span class="text-red">Geçersiz port ifadesi</span>':`${n} port taranacak. Örnek yazım: <code>22, 80, 8000-8100</code>.${n>3000?' Tüm portlar uzun sürer, zamanlanmış taramayı seyreltmeyi düşünün.':""}`};
+    $("#s_pp").innerHTML='Ön ayar: '+(PCAT?PCAT.presets:[]).map(p=>`<button class="btn" data-p="${esc(p.spec)}" type="button">${esc(p.name)} <small class="text-mut">${p.count}</small></button>`).join("");
     $$("#s_pp button").forEach(b=>b.onclick=()=>{$("#s_ports").value=b.dataset.p;pc()});$("#s_ports").oninput=pc;pc()}
-  if(STAB==="traf")T.innerHTML=`<div class="card"><h3>Trafik izleme</h3><div class="frm"><label>Trafik izleme</label><label style="color:var(--ink)"><input type="checkbox" id="s_te"${S.traffic.enabled?" checked":""}> Açık</label><label>Sorgu aralığı (sn)</label><input type="number" id="s_tp" value="${S.traffic.poll_seconds}"><label>Saklama süresi (gün)</label><input type="number" id="s_tr" value="${S.traffic.retention_days}"></div></div>${save}`;
+  if(STAB==="traf")T.innerHTML=`<div class="card"><h3>Trafik izleme</h3><div class="frm"><label>Trafik izleme</label><label class="text-ink"><input type="checkbox" id="s_te"${S.traffic.enabled?" checked":""}> Açık</label><label>Sorgu aralığı (sn)</label><input type="number" id="s_tp" value="${S.traffic.poll_seconds}"><label>Saklama süresi (gün)</label><input type="number" id="s_tr" value="${S.traffic.retention_days}"></div></div>${save}`;
   if(STAB==="alerts"){await setAlerts(T);return}
   if(STAB==="hd"){await setHD(T);return}
   if(STAB==="certs"){await setCerts(T);return}
@@ -2117,7 +2144,7 @@ async function drawSettings(c){
   if(STAB==="upd"){await setUpd(T);return}
   if(STAB==="lic"){await setLic(T);return}
   if(STAB==="audit"){await setAudit(T);return}
-  if(STAB==="acc"){T.innerHTML=`<div class="card"><h3>Erişim ve güvenlik</h3><div class="frm"><label>Oturum süresi (saat)</label><input type="number" id="s_ss" value="${S.auth.session_hours}"><label>Başarısız giriş sınırı</label><input type="number" id="s_mf" value="${S.auth.max_failures}"><div class="help">Aşılınca o IP adresi 10 dakika engellenir.</div></div><div class="hint" style="color:var(--mut)">Dinleme adresi ve HTTPS, sunucudaki config.json dosyasından değiştirilir (Hakkında sekmesine bakın).</div></div>${save}`;const ax=document.createElement("div");T.appendChild(ax);setAcc(ax)}
+  if(STAB==="acc"){T.innerHTML=`<div class="card"><h3>Erişim ve güvenlik</h3><div class="frm"><label>Oturum süresi (saat)</label><input type="number" id="s_ss" value="${S.auth.session_hours}"><label>Başarısız giriş sınırı</label><input type="number" id="s_mf" value="${S.auth.max_failures}"><div class="help">Aşılınca o IP adresi 10 dakika engellenir.</div></div><div class="hint">Dinleme adresi ve HTTPS, sunucudaki config.json dosyasından değiştirilir (Hakkında sekmesine bakın).</div></div>${save}`;const ax=document.createElement("div");T.appendChild(ax);setAcc(ax)}
   if(STAB==="about")T.innerHTML=`<div class="card"><h3>Hakkında</h3><dl class="dl"><dt>Sürüm</dt><dd>${esc(ME.version||"")}</dd><dt>Veri klasörü</dt><dd>C:\\ProgramData\\NetworkYonetimi</dd><dt>Günlük dosyası</dt><dd>agenv.log (aynı klasör)</dd><dt>Ayar dosyası</dt><dd>config.json (dinleme adresi, https)</dd><dt>Yedekleme</dt><dd>store.json, traffic.json ve secret.key dosyalarını birlikte yedekleyin.</dd></dl></div>`;
   const sv=$("#sv");if(sv)sv.onclick=async()=>{collect();const r=await J("PUT","/api/settings",S),j=await r.json(),m=$("#sm");
     if(j.ok){m.textContent="Kaydedildi, ayarlar uygulandı.";m.className="msg ok";S=null;S=await fetch("/api/settings").then(r=>r.json());if(STAB==="fw")drawSettings($("#content"))}else{m.textContent=(j.errors||[j.error]).join(" · ");m.className="msg er"}};
@@ -2241,11 +2268,11 @@ function ssEv(h){
 async function ssCfg(h){
   const r=await fetch("/api/sessions/cfg").then(r=>r.json()).catch(()=>null);if(!r||view!=="sess"||SST!=="cfg")return;const c=r.cfg;
   h.innerHTML=`<div class="card" style="padding:14px;max-width:760px"><div class="f">
-   <label style="color:var(--ink)"><input type="checkbox" id="sce"${c.enabled?" checked":""}> Oturum geçmişini topla</label>
+   <label class="text-ink"><input type="checkbox" id="sce"${c.enabled?" checked":""}> Oturum geçmişini topla</label>
    <label>Ajan, ilk okumada geriye kaç gün baksın (1-90)</label><input type="number" id="scb" min="1" max="90" value="${c.backfill_days}">
    <label>Kayıtlar kaç gün saklansın (30-730)</label><input type="number" id="sck" min="30" max="730" value="${c.keep_days}">
    <label>Mesai saatleri (bunun dışındaki logon "mesai dışı" işaretlenir)</label><div style="display:flex;gap:8px;align-items:center"><input type="number" id="scs" min="0" max="23" value="${c.work_start}" style="width:80px"> – <input type="number" id="scf" min="1" max="24" value="${c.work_end}" style="width:80px"></div>
-   <label style="color:var(--ink)"><input type="checkbox" id="scw"${c.weekend_off?" checked":""}> Cumartesi ve pazar mesai dışı sayılsın</label>
+   <label class="text-ink"><input type="checkbox" id="scw"${c.weekend_off?" checked":""}> Cumartesi ve pazar mesai dışı sayılsın</label>
    <label>Yeniden başlatılmayan bilgisayar uyarısı (gün; 0 = kapalı, çekirdek açıklığına göre)</label><input type="number" id="scu" min="0" max="365" value="${c.uptime_alert_days}">
    </div><div style="margin-top:12px;display:flex;gap:8px;align-items:center"><button class="btn pri" id="scsave">Kaydet</button><span class="msg" id="scm"></span></div>
    <p class="sub2" style="margin-top:14px">${r.hosts} bilgisayar kayıtlı · ${r.hosts_events} tanesi olay günlüğü verisi gönderiyor · ${r.events} olay saklanıyor.<br>Ajan olay günlüğünü her 15 dakikada bir, düşük öncelikli ve yalnızca yeni kayıtları okur; sunucuya check-in ile iletir. Logon saatleri kişisel veridir: çalışanlara KVKK kapsamında bilgi verilmesi gerekir.</p></div>`;
@@ -2301,7 +2328,7 @@ function asList(b){
   b.innerHTML=`<div class="card" style="padding:10px 12px;margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
    ${admin()?`<button class="btn pri" id="anew">+ Yeni kayıt</button><span class="sub2" id="asn" style="margin:0 6px">0 seçili</span>`:""}
    ${A("zimmet","Zimmet tutanağı")}${A("iade","İade tutanağı")}${A("set","Toplu düzenle")}${A("scrap","Hurdaya ayır")}${A("archive","Arşivle")}${A("salv","Kurtarma listesine ekle")}${A("verify","Sayıldı işaretle")}
-   <button class="btn" id="acsv" style="margin-left:auto">CSV indir</button></div><div class="card" style="padding:12px;overflow:auto"><div id="ast" class="nw"></div></div>`;
+   <button class="btn" id="acsv" class="ml-auto">CSV indir</button></div><div class="card" style="padding:12px;overflow:auto"><div id="ast" class="nw"></div></div>`;
   const upd=()=>{const n=$("#asn");if(n)n.textContent=ASSEL.size+" seçili"};
   gridTable($("#ast"),"asl",asCols(),rows,{sort:"tag",dir:1,sel:ASSEL,idf:a=>a.id,onSel:upd,onRow:a=>asPanel(a.id),count:asSum,empty:admin()?'Henüz kayıt yok. "Ayarlar / İçe aktar" sekmesinden Excel dosyanızı yükleyebilir, "Envanterden aktar" ile tespit edilen cihazları ekleyebilir veya "+ Yeni kayıt" kullanabilirsiniz.':"Kayıt yok"});
   upd();
@@ -2342,9 +2369,9 @@ async function asPanel(id){
   const a=await fetch("/api/assets/item/"+id).then(r=>r.ok?r.json():null).catch(()=>null);if(!a)return;
   const hdT=a.tag?await fetch("/api/helpdesk/tickets?asset_tag="+encodeURIComponent(a.tag)).then(r=>r.ok?r.json():[]).catch(()=>[]):[];
   const p=$("#panel");p.classList.add("open","wide");const ed=admin()&&a.state==="aktif";
-  const hist=[...(a.hist||[])].reverse().map(h=>`<div style="border-top:1px solid var(--line);padding:6px 0"><b>Rev. ${h.rev}</b> · ${esc(fmtT(h.at))} · ${esc(h.by)}${h.note?` · <i>${esc(h.note)}</i>`:""}${(h.ch||[]).map(c=>`<div style="color:var(--mut)">${esc(c.f)}: ${esc(c.o||"—")} → <span style="color:var(--ink)">${esc(c.n||"—")}</span></div>`).join("")}</div>`).join("");
+  const hist=[...(a.hist||[])].reverse().map(h=>`<div style="border-top:1px solid var(--line);padding:6px 0"><b>Rev. ${h.rev}</b> · ${esc(fmtT(h.at))} · ${esc(h.by)}${h.note?` · <i>${esc(h.note)}</i>`:""}${(h.ch||[]).map(c=>`<div class="text-mut">${esc(c.f)}: ${esc(c.o||"—")} → <span class="text-ink">${esc(c.n||"—")}</span></div>`).join("")}</div>`).join("");
   const asg=(a.assigns||[]).slice().reverse().map(x=>`<tr><td>${esc(x.user)}</td><td>${esc(x.from)}</td><td>${esc(x.to||"devam ediyor")}</td><td>${x.doc?`<a style="cursor:pointer;color:var(--teal2)" class="adoc" data-no="${esc(x.doc)}">${esc(x.doc)}</a>`:"—"}</td></tr>`).join("");
-  p.innerHTML=`<div class="in"><button class="x" id="px">×</button><h4>${esc(a.tag)} · ${esc(a.model||a.type||a.cat)}</h4><div style="color:var(--mut)">${stTag(a.status)} ${a.state!=="aktif"?`<span class="tag">${a.state==="hurda"?"hurda":"arşiv"}</span>`:""} Rev. ${a.rev} · güncelleme ${esc(fmtT(a.updated))} (${esc(a.updated_by)})</div>
+  p.innerHTML=`<div class="in"><button class="x" id="px">×</button><h4>${esc(a.tag)} · ${esc(a.model||a.type||a.cat)}</h4><div class="text-mut">${stTag(a.status)} ${a.state!=="aktif"?`<span class="tag">${a.state==="hurda"?"hurda":"arşiv"}</span>`:""} Rev. ${a.rev} · güncelleme ${esc(fmtT(a.updated))} (${esc(a.updated_by)})</div>
   ${a.scrap?`<div class="card" style="padding:8px 10px;margin-top:8px"><b>Hurda:</b> ${esc(a.scrap.reason)} · ${esc(a.scrap.date)}${a.scrap.note?" · "+esc(a.scrap.note):""}${a.scrap.doc?` · <a style="cursor:pointer;color:var(--teal2)" class="adoc" data-no="${esc(a.scrap.doc)}">${esc(a.scrap.doc)}</a>`:""}</div>`:""}
   <div class="f" style="display:grid;grid-template-columns:1fr 1fr;gap:0 10px">${ASF.map(([k,l,dl])=>`<div><label>${l}</label><input id="pf_${k}" value="${esc(k==="unit"?(a.unit||""):a[k]??"")}" ${dl?`list="dl-${dl}"`:""} ${ed?"":"disabled"}></div>`).join("")}
    <div><label>Kullanım durumu</label><select id="pf_status" ${ed?"":"disabled"}>${AS.statuses.map(s=>`<option${s===a.status?" selected":""}>${esc(s)}</option>`).join("")}</select></div><div></div>
@@ -2375,8 +2402,8 @@ async function asDisc(b){
   if(!ASDISC)ASDISC=await fetch("/api/assets/discovered").then(r=>r.json()).catch(()=>[]);if(view!=="assets"||AST!=="disc")return;
   const nw=ASDISC.filter(d=>!d.matched),mt=ASDISC.filter(d=>d.matched),miss=mt.filter(d=>d.missing);
   b.innerHTML=`<div class="card" style="padding:12px 14px;margin-bottom:10px"><span class="sub2">Ajanlardan ve ağ taramasından gelen cihazlar. Ajanı olan bilgisayarların model, işlemci, RAM, disk, işletim sistemi ve seri no bilgisi hazır gelir; kategori ve cins tahmindir, aktarmadan sonra düzeltebilirsiniz. Eşleştirme MAC, seri no veya bilgisayar adıyla yapılır.</span></div>
-  <div class="card" style="padding:12px;margin-bottom:12px"><div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><h3 style="margin:0">Envanter takibinde olmayan cihazlar (${nw.length})</h3><span class="sub2" id="d1n">0 seçili</span>${admin()?'<button class="btn pri" id="d1go" style="margin-left:auto">Seçilenleri aktar</button>':""}</div><div id="d1" class="nw"></div></div>
-  <div class="card" style="padding:12px"><div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><h3 style="margin:0">Eşleşen kayıtlar (${mt.length}) · eksik bilgisi tamamlanabilen: ${miss.length}</h3>${admin()?'<button class="btn pri" id="d2go" style="margin-left:auto">Seçilenlerin eksiklerini tamamla</button><button class="btn" id="d2all">Tümünün eksiklerini tamamla</button>':""}</div><div id="d2" class="nw"></div></div>`;
+  <div class="card" style="padding:12px;margin-bottom:12px"><div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><h3 style="margin:0">Envanter takibinde olmayan cihazlar (${nw.length})</h3><span class="sub2" id="d1n">0 seçili</span>${admin()?'<button class="btn pri" id="d1go" class="ml-auto">Seçilenleri aktar</button>':""}</div><div id="d1" class="nw"></div></div>
+  <div class="card" style="padding:12px"><div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><h3 style="margin:0">Eşleşen kayıtlar (${mt.length}) · eksik bilgisi tamamlanabilen: ${miss.length}</h3>${admin()?'<button class="btn pri" id="d2go" class="ml-auto">Seçilenlerin eksiklerini tamamla</button><button class="btn" id="d2all">Tümünün eksiklerini tamamla</button>':""}</div><div id="d2" class="nw"></div></div>`;
   const cols=[{k:"kind",t:"Kaynak",type:"sel",val:d=>d.kind},{k:"host",t:"Ad",val:d=>d.host||"",cell:d=>`<span class="dot ${d.online?"":"off"}"></span>${esc(d.host||"—")}`},{k:"ip",t:"IP",val:d=>d.ip},{k:"mac",t:"MAC",val:d=>d.mac},{k:"serial",t:"Seri no",val:d=>d.serial},{k:"model",t:"Model / üretici",val:d=>d.model},{k:"cpu",t:"İşlemci",val:d=>d.cpu},{k:"ram",t:"RAM",val:d=>d.ram},{k:"disk",t:"Disk",val:d=>d.disk},{k:"os",t:"İşletim sistemi",val:d=>d.os},{k:"cat",t:"Kategori / cins (tahmin)",val:d=>d.cat+" / "+d.type}];
   const u1=()=>{$("#d1n").textContent=ASD1.size+" seçili"};
   gridTable($("#d1"),"asd1",cols,nw,{sel:ASD1,idf:d=>d.key,onSel:u1,count:L=>L.length+" cihaz",empty:"Aktarılacak yeni cihaz yok."});u1();
@@ -2397,7 +2424,7 @@ async function asDocs(b){
 /* --- hurda ve arşiv --- */
 function asScrap(b){
   const rows=AS.assets.filter(a=>a.state==="hurda");
-  b.innerHTML=`<div class="card" style="padding:10px 12px;margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="sub2" id="asn2">0 seçili</span>${admin()?'<button class="btn" id="hrs">Aktife geri al</button><button class="btn" id="hdc">Hurda tutanağı üret</button>':""}<button class="btn" id="hcsv" style="margin-left:auto">CSV indir</button></div><div class="card" style="padding:12px;overflow:auto"><div id="hst" class="nw"></div></div>`;
+  b.innerHTML=`<div class="card" style="padding:10px 12px;margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="sub2" id="asn2">0 seçili</span>${admin()?'<button class="btn" id="hrs">Aktife geri al</button><button class="btn" id="hdc">Hurda tutanağı üret</button>':""}<button class="btn" id="hcsv" class="ml-auto">CSV indir</button></div><div class="card" style="padding:12px;overflow:auto"><div id="hst" class="nw"></div></div>`;
   const cols=[{k:"tag",t:"Demirbaş no",val:a=>a.tag},{k:"d",t:"Hurda tarihi",val:a=>a.scrap?.date||""},{k:"r",t:"Neden",type:"sel",val:a=>a.scrap?.reason||""},{k:"n",t:"Açıklama",val:a=>a.scrap?.note||""},{k:"doc",t:"Tutanak",val:a=>a.scrap?.doc||"",cell:a=>a.scrap?.doc?`<a style="cursor:pointer;color:var(--teal2)" class="adoc" data-no="${esc(a.scrap.doc)}">${esc(a.scrap.doc)}</a>`:"—"},{k:"loc",t:"Lokasyon",val:a=>a.loc},{k:"cat",t:"Kategori",type:"sel",val:a=>a.cat},{k:"type",t:"Cinsi",type:"sel",val:a=>a.type},{k:"model",t:"Marka-Model",val:a=>a.model},{k:"cpu",t:"İşlemci",val:a=>a.cpu},{k:"ram",t:"RAM",val:a=>a.ram},{k:"serial",t:"Seri no",val:a=>a.serial},{k:"qty",t:"Adet",type:"num",val:a=>a.qty},{k:"cost",t:"Maliyet (USD)",type:"num",val:a=>asCost(a)}];
   const upd=()=>{$("#asn2").textContent=ASSEL2.size+" seçili"};
   gridTable($("#hst"),"ashr",cols,rows,{sort:"d",dir:-1,sel:ASSEL2,idf:a=>a.id,onSel:upd,onRow:a=>asPanel(a.id),count:asSum,empty:"Hurdaya ayrılmış kayıt yok."});upd();
@@ -2410,7 +2437,7 @@ function asScrap(b){
 }
 function asArch(b){
   const rows=AS.assets.filter(a=>a.state==="arsiv");
-  b.innerHTML=`<div class="card" style="padding:10px 12px;margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="sub2" id="asn3">0 seçili</span>${admin()?'<button class="btn" id="ars">Aktife geri al</button><button class="btn dng" id="ard">Kalıcı sil</button>':""}<button class="btn" id="acsv2" style="margin-left:auto">CSV indir</button></div><div class="card" style="padding:12px;overflow:auto"><div id="art" class="nw"></div></div>`;
+  b.innerHTML=`<div class="card" style="padding:10px 12px;margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="sub2" id="asn3">0 seçili</span>${admin()?'<button class="btn" id="ars">Aktife geri al</button><button class="btn dng" id="ard">Kalıcı sil</button>':""}<button class="btn" id="acsv2" class="ml-auto">CSV indir</button></div><div class="card" style="padding:12px;overflow:auto"><div id="art" class="nw"></div></div>`;
   const cols=[{k:"tag",t:"Demirbaş no",val:a=>a.tag},{k:"at",t:"Arşiv tarihi",val:a=>(a.arch_at||"").slice(0,10)},{k:"why",t:"Neden",val:a=>a.arch_why||""},...asCols().slice(1,6),{k:"user",t:"Son kullanıcı",val:a=>a.user},{k:"upd",t:"Güncelleme",val:a=>(a.updated||"").slice(0,16).replace("T"," ")}];
   const upd=()=>{$("#asn3").textContent=ASSEL3.size+" seçili"};
   gridTable($("#art"),"asar",cols.filter((c,i,arr)=>arr.findIndex(x=>x.k===c.k)===i),rows,{sort:"at",dir:-1,sel:ASSEL3,idf:a=>a.id,onSel:upd,onRow:a=>asPanel(a.id),count:asSum,empty:"Arşivde kayıt yok."});upd();
@@ -2424,7 +2451,7 @@ function asArch(b){
 async function asSalv(b){
   b.innerHTML='<div class="empty">Yükleniyor…</div>';if(!ASSALV)ASSALV=await fetch("/api/assets/salvage").then(r=>r.json()).catch(()=>[]);if(view!=="assets"||AST!=="salv")return;
   b.innerHTML=`<div class="card" style="padding:12px 14px;margin-bottom:10px"><span class="sub2">Yangın veya tahliye durumunda <b>güvenli olduğunda</b> önce kurtarılacak cihazların sıralı listesi. Öncelik 1 en önce alınacaklardır. Yazdırılabilir liste kâğıda basılıp sistem odasında ve güvenlikte bulundurulabilir. Can güvenliği her zaman önceliklidir.</span></div>
-  <div class="card" style="padding:10px 12px;margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${admin()?'<button class="btn pri" id="svn">+ Yeni kalem</button>':""}<button class="btn" id="svp">Yazdırılabilir liste</button><button class="btn" id="svc" style="margin-left:auto">CSV indir</button></div><div class="card" style="padding:12px;overflow:auto"><div id="svt"></div></div>`;
+  <div class="card" style="padding:10px 12px;margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${admin()?'<button class="btn pri" id="svn">+ Yeni kalem</button>':""}<button class="btn" id="svp">Yazdırılabilir liste</button><button class="btn" id="svc" class="ml-auto">CSV indir</button></div><div class="card" style="padding:12px;overflow:auto"><div id="svt"></div></div>`;
   gridTable($("#svt"),"assv",[{k:"pri",t:"Öncelik",type:"sel",val:i=>SALV[i.pri][0],sortv:i=>i.pri,cell:i=>`<span class="tag ${SALV[i.pri][1]}">${esc(SALV[i.pri][0])}</span>`},{k:"loc",t:"Lokasyon",val:i=>i.loc},{k:"type",t:"Cinsi",val:i=>i.type||i.cat},{k:"model",t:"Marka-Model",val:i=>i.model},{k:"qty",t:"Adet",type:"num",val:i=>i.qty},{k:"note",t:"Not (nasıl / nereye taşınır)",val:i=>i.note},{k:"upd",t:"Güncelleme",val:i=>(i.updated||"").slice(0,16).replace("T"," ")}],ASSALV,{sort:"pri",dir:1,onRow:admin()?i=>asSalvModal(i):null,count:L=>L.length+" kalem · "+L.reduce((n,i)=>n+i.qty,0)+" adet",empty:"Kurtarma listesi boş."});
   $("#svp").onclick=()=>window.open("/api/assets/salvage/print","_blank");
   $("#svc").onclick=()=>dlCSV("kurtarma-listesi-"+stamp()+".csv",["Öncelik","Lokasyon","Cinsi","Marka-Model","Adet","Not"],[...ASSALV].sort((a,b)=>a.pri-b.pri).map(i=>[i.pri,i.loc,i.type||i.cat,i.model,i.qty,i.note]));
@@ -2453,7 +2480,7 @@ function asCfg(b){
   const send=async apply=>{const f=$("#xf").files[0];if(!f){$("#xr").textContent="Önce bir .xlsx dosyası seçin";return}
     const fd=new FormData();fd.append("file",f);fd.append("apply",apply?"1":"0");$("#xr").textContent="İşleniyor…";
     const r=await fetch("/api/assets/import",{method:"POST",headers:{"X-Requested-With":"ag"},body:fd});const d=await r.json().catch(()=>({}));
-    if(!r.ok){$("#xr").innerHTML=`<span style="color:var(--red)">${esc(d.error||"Hata")}</span>`;$("#xa").disabled=true;return}
+    if(!r.ok){$("#xr").innerHTML=`<span class="text-red">${esc(d.error||"Hata")}</span>`;$("#xa").disabled=true;return}
     const x=d.result;$("#xr").innerHTML=`<b>${apply?"İçe aktarıldı":"Önizleme"}:</b> ${x.assets} aktif kayıt, ${x.scrap} hurda kaydı, ${x.salvage} kurtarma kalemi${x.skipped?`, ${x.skipped} kayıt zaten vardı (atlandı)`:""}. Sayfalar: ${esc(x.sheets.join(", "))}.${(x.warn||[]).length?"<br>Uyarılar: "+esc(x.warn.join("; ")):""}`;
     $("#xa").disabled=apply||(x.assets+x.scrap+x.salvage===0);if(apply){await asRefresh()}};
   $("#xp").onclick=()=>send(false);$("#xa").onclick=()=>{if(confirm("Önizlemedeki kayıtlar içe aktarılsın mı?"))send(true)};
@@ -2477,10 +2504,10 @@ async function drawAlerts(c){
   gridTable($("#alt"),"alerts",[
     {k:"lv",t:"Önem",type:"sel",val:a=>a.level,sortv:a=>({"yüksek":3,"orta":2,"bilgi":1}[a.level]||0),cell:a=>`<span class="tag ${ALV[a.level]||""}">${esc(a.level)}</span>`},
     {k:"kd",t:"Tür",type:"sel",val:a=>KIND[a.kind]||a.kind},
-    {k:"ti",t:"Uyarı",val:a=>a.title,cell:a=>`<b>${esc(a.title)}</b><br><small style="color:var(--mut)">${esc(a.msg)}</small>`},
+    {k:"ti",t:"Uyarı",val:a=>a.title,cell:a=>`<b>${esc(a.title)}</b><br><small class="text-mut">${esc(a.msg)}</small>`},
     {k:"fi",t:"İlk görülme",val:a=>a.first,cell:a=>esc(fmtT(a.first))},
     {k:"la",t:"Son görülme",val:a=>a.last,cell:a=>esc(fmtT(a.last))},
-    {k:"st",t:"Durum",type:"sel",val:a=>stT[a.status]||a.status,cell:a=>esc(stT[a.status]||a.status)+(a.ack_by?` <small style="color:var(--mut)">(${esc(a.ack_by)})</small>`:"")},
+    {k:"st",t:"Durum",type:"sel",val:a=>stT[a.status]||a.status,cell:a=>esc(stT[a.status]||a.status)+(a.ack_by?` <small class="text-mut">(${esc(a.ack_by)})</small>`:"")},
     ...(admin()?[{k:"ac",t:"",val:a=>"",cell:a=>a.status==="open"?`<button class="btn aa" data-k="${esc(a.key)}">Okundu</button>`:""}]:[])
   ],rows,{sort:"lv",dir:-1,empty:"Açık uyarı yok. Her şey yolunda görünüyor.",count:x=>x.length+" uyarı",onRow:a=>alertPanel(a,()=>drawAlerts(c))});
   $$(".aa").forEach(b=>b.onclick=async e=>{e.stopPropagation();await J("POST","/api/alerts/ack",{keys:[b.dataset.k]});drawAlerts(c)});
@@ -2530,7 +2557,7 @@ function drawDashAlerts(d){
 /* ---------- Hesabım / 2FA ---------- */
 function myPanel(){
   const p=$("#panel");p.classList.add("open");
-  p.innerHTML=`<div class="in"><button class="x" id="px">×</button><h4>Hesabım</h4><div style="color:var(--mut)">${esc(ME.user)} · ${ME.role==="admin"?"admin":"izleyici"}</div>
+  p.innerHTML=`<div class="in"><button class="x" id="px">×</button><h4>Hesabım</h4><div class="text-mut">${esc(ME.user)} · ${ME.role==="admin"?"admin":"izleyici"}</div>
   <div style="display:flex;align-items:center;gap:14px;margin-top:16px">
     <div style="position:relative">${avatarImg(ME.user,ME.avatar,56)}<input type="file" id="avf" accept="image/png,image/jpeg,image/gif,image/webp" style="display:none"></div>
     <div><button class="btn" id="avb">Resim yükle</button>${ME.avatar?' <button class="btn dng" id="avd">Kaldır</button>':""}<p class="hint" style="margin:4px 0 0">PNG, JPEG, GIF veya WEBP · en fazla 2 MB</p></div>
@@ -2580,7 +2607,7 @@ function drawTraffic(c){
   $$(".tabs a").forEach(a=>{a.className=a.dataset.t===TTAB?"on":"";a.onclick=()=>{TTAB=a.dataset.t;drawTraffic($("#content"))}});
   bindTools(()=>drawTraffic($("#content")));
   const st=Object.entries(TRAF.status||{});
-  $("#tst").innerHTML=st.length?`<div class="cnt" style="margin-bottom:10px">${st.map(([n,s])=>`${esc(n)}: ${s.error?`<span style="color:var(--red)">✗ ${esc(s.error)}</span>`:s.last_poll?`✓ ${fmtT(s.last_poll)}`:"bekliyor"}`).join(" &nbsp;·&nbsp; ")}</div>`:`<div class="cnt" style="margin-bottom:10px">Trafik toplama kapalı veya güvenlik duvarı tanımlı değil.</div>`;
+  $("#tst").innerHTML=st.length?`<div class="cnt" style="margin-bottom:10px">${st.map(([n,s])=>`${esc(n)}: ${s.error?`<span class="text-red">✗ ${esc(s.error)}</span>`:s.last_poll?`✓ ${fmtT(s.last_poll)}`:"bekliyor"}`).join(" &nbsp;·&nbsp; ")}</div>`:`<div class="cnt" style="margin-bottom:10px">Trafik toplama kapalı veya güvenlik duvarı tanımlı değil.</div>`;
   const T=$("#tt");
   if(TTAB==="app")return trafApps(T);
   if(TTAB==="blk")return trafBlocked(T);
@@ -2626,7 +2653,7 @@ async function trafApps(T){
 async function trafAppIPs(app){
   const L=await fetch("/api/traffic/apps?days="+TDAYS+"&app="+encodeURIComponent(app)).then(r=>r.json()).catch(()=>[]);
   const p=$("#panel");p.classList.add("open");
-  p.innerHTML=`<div class="in"><button class="x" id="px">×</button><h4>${esc(app)}</h4><div style="color:var(--mut)">Bu uygulamayı en çok kullanan cihazlar</div><div style="margin-top:10px">${(L||[]).slice(0,40).map(x=>{const d=DEV.find(y=>y.ip===x.k);return `<div class="row"><div class="m"><b>${esc(d?hostOf(d)||x.k:x.k)}</b><small>${esc(x.k)}</small></div><div class="t">↓ ${fmtB(x.in)} · ↑ ${fmtB(x.out)}</div></div>`}).join("")||'<div class="empty">Veri yok</div>'}</div></div>`;
+  p.innerHTML=`<div class="in"><button class="x" id="px">×</button><h4>${esc(app)}</h4><div class="text-mut">Bu uygulamayı en çok kullanan cihazlar</div><div style="margin-top:10px">${(L||[]).slice(0,40).map(x=>{const d=DEV.find(y=>y.ip===x.k);return `<div class="row"><div class="m"><b>${esc(d?hostOf(d)||x.k:x.k)}</b><small>${esc(x.k)}</small></div><div class="t">↓ ${fmtB(x.in)} · ↑ ${fmtB(x.out)}</div></div>`}).join("")||'<div class="empty">Veri yok</div>'}</div></div>`;
   $("#px").onclick=closePanel;
 }
 async function trafBlocked(T){
@@ -2680,8 +2707,8 @@ async function setAlerts(T){
   const g=(o,...k)=>{for(const x of k)if(o[x]!==undefined)return o[x];return ""};
   const cfg=c;
   T.innerHTML=`<div class="card"><h3>Uyarı eşikleri</h3><div class="frm"><label>Ajan kaç gün görünmezse uyarı</label><input type="number" id="al_d" value="${g(cfg,"agent_offline_days","AgentOfflineDays")}"><label>Disk boş alan uyarısı (%)</label><input type="number" id="al_p" value="${g(cfg,"disk_warn_pct","DiskWarnPct")}"><label>Son yedekleme kaç gün eskiyse uyarı</label><input type="number" id="al_bk" value="${g(cfg,"backup_warn_days","BackupWarnDays")}"><label>Bildirim gönderilecek en düşük önem</label><select id="al_m"><option value="yüksek">yüksek</option><option value="orta">orta ve üstü</option><option value="bilgi">hepsi</option></select></div></div>
-  <div class="card"><h3>E-posta (SMTP)</h3><div class="frm"><label>Açık</label><label style="color:var(--ink)"><input type="checkbox" id="al_ee"${g(e,"enabled","Enabled")?" checked":""}> E-posta bildirimi gönder</label><label>Sunucu</label><input id="al_eh" value="${esc(g(e,"host","Host"))}" placeholder="smtp.firma.com"><label>Port</label><input type="number" id="al_ep" value="${g(e,"port","Port")}"><label>Şifreleme</label><select id="al_et"><option value="starttls">STARTTLS (587)</option><option value="ssl">SSL/TLS (465)</option><option value="none">Yok (25)</option></select>
-  <label>Sertifika doğrulama</label><label style="color:var(--ink)"><input type="checkbox" id="al_ei"${g(e,"insecure_tls","InsecureTLS")?" checked":""}> Doğrulamayı atla (önerilmez)</label><label>Kullanıcı</label><input id="al_eu" value="${esc(g(e,"user","User"))}" autocomplete="off"><label>Parola</label><input id="al_ew" type="password" autocomplete="new-password" placeholder="${r.smtp_pass_set?"kayıtlı (değiştirmek için yazın)":""}"><label>Gönderen</label><input id="al_ef" value="${esc(g(e,"from","From"))}" placeholder="ag@firma.com"><label>Alıcılar</label><input id="al_et2" value="${esc(g(e,"to","To"))}" placeholder="bt@firma.com, ..."></div></div>
+  <div class="card"><h3>E-posta (SMTP)</h3><div class="frm"><label>Açık</label><label class="text-ink"><input type="checkbox" id="al_ee"${g(e,"enabled","Enabled")?" checked":""}> E-posta bildirimi gönder</label><label>Sunucu</label><input id="al_eh" value="${esc(g(e,"host","Host"))}" placeholder="smtp.firma.com"><label>Port</label><input type="number" id="al_ep" value="${g(e,"port","Port")}"><label>Şifreleme</label><select id="al_et"><option value="starttls">STARTTLS (587)</option><option value="ssl">SSL/TLS (465)</option><option value="none">Yok (25)</option></select>
+  <label>Sertifika doğrulama</label><label class="text-ink"><input type="checkbox" id="al_ei"${g(e,"insecure_tls","InsecureTLS")?" checked":""}> Doğrulamayı atla (önerilmez)</label><label>Kullanıcı</label><input id="al_eu" value="${esc(g(e,"user","User"))}" autocomplete="off"><label>Parola</label><input id="al_ew" type="password" autocomplete="new-password" placeholder="${r.smtp_pass_set?"kayıtlı (değiştirmek için yazın)":""}"><label>Gönderen</label><input id="al_ef" value="${esc(g(e,"from","From"))}" placeholder="ag@firma.com"><label>Alıcılar</label><input id="al_et2" value="${esc(g(e,"to","To"))}" placeholder="bt@firma.com, ..."></div></div>
   <div class="card"><h3>Webhook</h3><div class="frm"><label>Adres</label><input id="al_w" value="${esc(g(cfg,"webhook","Webhook"))}" placeholder="https://... (Teams/Slack/Mattermost uyumlu: {&quot;text&quot;: ...})"></div><div class="hint" style="margin-top:8px">Bildirim, yeni açılan uyarıları tek mesajda özetler.</div></div>
   <div class="sticky"><button class="btn pri" id="alsv">Kaydet</button> <button class="btn" id="alts">Test bildirimi gönder</button> <span class="msg" id="alm"></span></div>`;
   $("#al_m").value=g(cfg,"min_notify","MinNotify")||"orta";$("#al_et").value=g(e,"tls","TLS")||"starttls";
@@ -2697,7 +2724,7 @@ async function setHD(T){
   const SLA={};HD_PRIS.forEach(p=>SLA[p]={first_hours:0,resolve_hours:0,...(c.sla||{})[p]});
   const CATS=(c.categories||[]).map(x=>({name:x.name||"",keywords:(x.keywords||[]).join(", "),default_assignee:x.default_assignee||""}));
   const TECHS=(c.technicians||[]).map(x=>({name:x.name||"",email:x.email||""}));
-  const ck=(id,v,t)=>`<label style="color:var(--ink)"><input type="checkbox" id="${id}"${v?" checked":""}> ${t}</label>`;
+  const ck=(id,v,t)=>`<label class="text-ink"><input type="checkbox" id="${id}"${v?" checked":""}> ${t}</label>`;
   T.innerHTML=`<div class="card"><h3>BT Destek — e-posta ile talep</h3><p class="hint">Çalışanların bir destek kutusuna (ör. destek@firma.com) gönderdiği e-postalardan otomatik talep oluşturur. Kutu IMAP ile düzenli aralıklarla kontrol edilir.</p>
   <div class="frm"><label>Açık</label>${ck("hd_e",c.enabled,"E-posta ile talep almayı etkinleştir")}
   <label>IMAP sunucu</label><input id="hd_h" value="${esc(c.imap_host)}" placeholder="mail.firma.com"><label>Port</label><input type="number" id="hd_p" value="${c.imap_port||993}">
@@ -2782,7 +2809,7 @@ async function setCerts(T){
     $$("#cttgs .fr").forEach(b=>b.onclick=()=>{TG.splice(+b.closest(".fw").dataset.i,1);drawTgs()})};
   drawTgs();
   $("#ctta").onclick=()=>{TG.push({id:"",host:"",port:443,label:""});drawTgs()};
-  const drawRes=()=>{$("#ctres").innerHTML=RES.length?`<table><thead><tr><th>Hedef</th><th>Kalan</th><th>Bitiş</th><th>Veren</th><th>Güven</th><th>Kontrol</th></tr></thead><tbody>${RES.map(x=>`<tr><td>${esc(x.label)} <small style="color:var(--mut)">(${esc(x.host)}:${x.port})</small></td><td>${certDaysTag(x)}</td><td>${x.err?esc(x.err):esc(fmtT(x.not_after))}</td><td>${esc(x.issuer||"—")}</td><td>${x.err?"—":(x.trusted?"✓ güvenilir":"⚠ doğrulanamadı")}</td><td>${esc(fmtT(x.checked_at))}</td></tr>`).join("")}</tbody></table>`:'<div class="empty">Henüz kontrol edilmedi. Hedef ekleyip kaydedin.</div>'};
+  const drawRes=()=>{$("#ctres").innerHTML=RES.length?`<table><thead><tr><th>Hedef</th><th>Kalan</th><th>Bitiş</th><th>Veren</th><th>Güven</th><th>Kontrol</th></tr></thead><tbody>${RES.map(x=>`<tr><td>${esc(x.label)} <small class="text-mut">(${esc(x.host)}:${x.port})</small></td><td>${certDaysTag(x)}</td><td>${x.err?esc(x.err):esc(fmtT(x.not_after))}</td><td>${esc(x.issuer||"—")}</td><td>${x.err?"—":(x.trusted?"✓ güvenilir":"⚠ doğrulanamadı")}</td><td>${esc(fmtT(x.checked_at))}</td></tr>`).join("")}</tbody></table>`:'<div class="empty">Henüz kontrol edilmedi. Hedef ekleyip kaydedin.</div>'};
   drawRes();
   const say=(t,ok)=>{$("#ctm").textContent=t;$("#ctm").className="msg "+(ok?"ok":"er")};
   $("#ctsv").onclick=async()=>{
@@ -2802,7 +2829,7 @@ async function setAcc(T){
   const a=await fetch("/api/admin/access").then(r=>r.json()).catch(()=>({}));
   T.innerHTML=`<div class="card"><h3>Yedekleme</h3><p class="hint">Veri klasöründeki tüm dosyaları (ayarlar, cihazlar, trafik, ajanlar, uyarılar, <b>şifreleme anahtarı</b>) tek zip olarak indirir. Dosya parolaları ve anahtarı içerdiği için güvenli yerde saklayın.</p><a class="btn pri" href="/api/backup" download>Yedeği indir</a></div>
   <div class="card"><h3>HTTPS</h3><p class="hint">Şu an: <b>${a.https?"HTTPS":"HTTP"}</b>${a.config_https!==a.https?` · config.json'da ${a.config_https?"HTTPS":"HTTP"} olarak ayarlı, yeniden başlatma bekliyor`:""}. HTTPS açılınca otomatik üretilen (kendinden imzalı) sertifika kullanılır; tarayıcı bir kez uyarı verir.</p>
-  <label style="color:var(--ink)"><input type="checkbox" id="hs"${a.config_https?" checked":""}> HTTPS kullan</label> <button class="btn" id="hsv">Kaydet</button> <button class="btn dng" id="hsr">Hizmeti yeniden başlat</button> <span class="msg" id="hsm"></span>
+  <label class="text-ink"><input type="checkbox" id="hs"${a.config_https?" checked":""}> HTTPS kullan</label> <button class="btn" id="hsv">Kaydet</button> <button class="btn dng" id="hsr">Hizmeti yeniden başlat</button> <span class="msg" id="hsm"></span>
   <p class="hint" style="margin-top:10px"><b>Dikkat:</b> HTTP ↔ HTTPS değişince adres şeması değişir. Kurulu ajanlar eski adrese bağlanmaya çalışır ve çevrimdışı görünür; ajanları yeni adresle yeniden kurmanız (Ajanlar › Kurulum bilgisi) gerekir. Yeniden başlatma birkaç saniye sürer; hizmet yalnızca Windows hizmeti olarak çalışıyorsa otomatik geri gelir.</p></div>`;
   const say=(t,ok)=>{$("#hsm").textContent=t;$("#hsm").className="msg "+(ok?"ok":"er")};
   $("#hsv").onclick=async()=>{const r=await(await J("PUT","/api/admin/access",{https:$("#hs").checked})).json();say(r.ok?"Kaydedildi. Geçerli olması için hizmeti yeniden başlatın.":r.error,r.ok)};
@@ -2812,7 +2839,7 @@ async function setAcc(T){
 /* ---------- Active Directory ---------- */
 async function setAD(T){
   const r=await fetch("/api/ad/settings").then(r=>r.json()),c=r.cfg;
-  const ck=(id,v,t)=>`<label style="color:var(--ink)"><input type="checkbox" id="${id}"${v?" checked":""}> ${t}</label>`;
+  const ck=(id,v,t)=>`<label class="text-ink"><input type="checkbox" id="${id}"${v?" checked":""}> ${t}</label>`;
   T.innerHTML=`<div class="card"><h3>Active Directory / LDAP</h3><p class="hint">Alan denetleyicisine salt okunur bir servis hesabıyla bağlanır. AD ile girişte parola yalnızca AD'ye gönderilir, bu sunucuda saklanmaz. Rol, kullanıcının AD grup üyeliğinden gelir (iç içe gruplar dahil).</p>
   <div class="frm"><label>Sunucu (DC)</label><input id="ad_h" value="${esc(c.host)}" placeholder="dc01.firma.local"><label>Bağlantı</label><select id="ad_t"><option value="ldaps">LDAPS (636, önerilir)</option><option value="starttls">STARTTLS (389)</option><option value="none">Şifresiz (389, önerilmez)</option></select><label>Port</label><input type="number" id="ad_p" value="${c.port}"><label>Sertifika</label>${ck("ad_i",c.insecure_tls,"Doğrulamayı atla (kendinden imzalı sertifika)")}
   <label>Servis hesabı</label><input id="ad_b" value="${esc(c.bind_dn)}" placeholder="svc-ldap@firma.local" autocomplete="off"><label>Parola</label><input id="ad_w" type="password" autocomplete="new-password" placeholder="${r.pass_set?"kayıtlı (değiştirmek için yazın)":""}"><label>Base DN</label><input id="ad_d" value="${esc(c.base_dn)}" placeholder="DC=firma,DC=local">
@@ -2843,11 +2870,11 @@ async function drawAD(c){
   $("#adb").innerHTML=`<div class="kpis"><div class="kpi"><small>AD bilgisayar hesabı</small><b>${L.length}</b><em>son çekim: ${esc(fmtT(r.at))}</em></div><div class="kpi"><small>Envanterde bulunmayan</small><b>${un}</b><em>AD'de var, ağda görülmedi</em></div><div class="kpi"><small>Eski hesap (${r.stale_days}+ gün)</small><b>${st}</b><em>temizlik adayı</em></div><div class="kpi"><small>AD dışı Windows cihaz</small><b>${r.not_in_ad||0}</b><em>çevrimiçi, AD'de adı yok</em></div></div>
   <div class="kpis" style="margin-top:10px"><div class="kpi"><small>Ajan kurulu (etkin hesaplar)</small><b>${withAg.length}</b><em>${pct(withAg.length)} · ${agOn} çevrimiçi, ${agOff} çevrimdışı</em></div><div class="kpi"><small>Ajan yok</small><b>${agNo}</b><em>${pct(agNo)} · kurulum gerekiyor</em></div><div class="kpi"><small>Eski ajan sürümü</small><b>${agOld}</b><em>en yeni: v${esc(lat)}</em></div><div class="kpi"><small>Devre dışı hesap</small><b>${dis}</b><em>${never} etkin hesap hiç oturum açmamış</em></div></div>
   <div class="kpis" style="margin-top:10px"><div class="kpi"><small>İşletim sistemi dağılımı (etkin)</small><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${Object.entries(oc).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<span class="tag ${k==="Eski Windows"?"r":k==="Windows 11"?"g":"b"}" style="font-size:13px;padding:3px 9px">${esc(k)} · ${v} (${pct(v)})</span>`).join("")}</div></div><div class="kpi"><small>90+ gündür oturum açmayan (etkin)</small><b>${s90}</b><em>${st} hesap ${r.stale_days}+ gün</em></div></div>${r.err?`<div class="cnt" style="color:var(--amber);margin-bottom:8px">${esc(r.err)}</div>`:""}
-  ${admin()&&agNo>0?`<div class="card" style="padding:10px 12px;margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="sub2" style="margin:0">Ajanı olmayan ${agNo} etkin bilgisayar var.</span><button class="btn pri" id="wrOpen" style="margin-left:auto">WinRM ile ajan kur</button></div>`:""}
+  ${admin()&&agNo>0?`<div class="card" style="padding:10px 12px;margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="sub2" style="margin:0">Ajanı olmayan ${agNo} etkin bilgisayar var.</span><button class="btn pri" id="wrOpen" class="ml-auto">WinRM ile ajan kur</button></div>`:""}
   <div class="card" style="padding:12px;margin-top:10px"><div id="adt"></div></div>`;
   if($("#wrOpen"))$("#wrOpen").onclick=()=>winrmModal(act.filter(x=>!x.ag));
   gridTable($("#adt"),"adc",[
-    {k:"n",t:"Bilgisayar",val:x=>x.name},{k:"os",t:"İşletim sistemi",type:"sel",val:x=>x.os||"—",cell:x=>esc(x.os||"—")+(x.os_ver?` <small style="color:var(--mut)">${esc(x.os_ver)}</small>`:"")},
+    {k:"n",t:"Bilgisayar",val:x=>x.name},{k:"os",t:"İşletim sistemi",type:"sel",val:x=>x.os||"—",cell:x=>esc(x.os||"—")+(x.os_ver?` <small class="text-mut">${esc(x.os_ver)}</small>`:"")},
     {k:"ou",t:"OU",type:"sel",val:x=>x.ou||"—"},
     {k:"us",t:"Kullanıcı adı",val:x=>x.user_sam||""},{k:"un",t:"Ad Soyad",val:x=>x.user_name||""},{k:"um",t:"E-posta",val:x=>x.user_mail||""},
     {k:"ll",t:"Son oturum",val:x=>x.last_logon||"",cell:x=>x.last_logon?esc(fmtT(x.last_logon))+(x.stale_days>=0?` <small style="color:${x.stale?"var(--amber)":"var(--mut)"}">(${x.stale_days} gün)</small>`:""):"—"},
@@ -2862,10 +2889,10 @@ function winrmModal(targets){
   if(!list.length){alert("Ajanı olmayan, etkin AD bilgisayarı yok.");return}
   const body=`<div style="max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:6px 10px;margin-bottom:10px">
    <label style="display:block;margin-bottom:4px"><input type="checkbox" id="wrAll" checked> Tümü (${list.length})</label>
-   ${list.map((x,i)=>`<label style="display:block;padding:2px 0"><input type="checkbox" class="wrc" data-i="${i}" checked> ${esc(x.name)} <small style="color:var(--mut)">${esc(x.host)}</small></label>`).join("")}
+   ${list.map((x,i)=>`<label style="display:block;padding:2px 0"><input type="checkbox" class="wrc" data-i="${i}" checked> ${esc(x.name)} <small class="text-mut">${esc(x.host)}</small></label>`).join("")}
   </div><div class="f">${minp("wru","Kullanıcı adı")}${minp("wrp","Parola","","","password")}${minp("wrd","Etki alanı (boşsa yerel hesap)")}
-   <label style="color:var(--ink)"><input type="checkbox" id="wrh"> WinRM için HTTPS (5986) kullan</label>
-   <label style="color:var(--ink)"><input type="checkbox" id="wri"> Hedefin WinRM sertifikasını doğrulama (yalnızca HTTPS)</label></div>
+   <label class="text-ink"><input type="checkbox" id="wrh"> WinRM için HTTPS (5986) kullan</label>
+   <label class="text-ink"><input type="checkbox" id="wri"> Hedefin WinRM sertifikasını doğrulama (yalnızca HTTPS)</label></div>
   <p class="sub2">Parola hiçbir yerde saklanmaz; yalnızca bu işlem süresince kullanılır. Hedefte WinRM açık ve girilen hesap hedefte yerel yönetici olmalı (yalnızca NTLM desteklenir).</p>`;
   const o=modal("WinRM ile uzaktan ajan kurulumu",body,"Kur",async o=>{
     const idxs=[...o.querySelectorAll(".wrc:checked")].map(c=>+c.dataset.i),sel=idxs.map(i=>list[i]);
@@ -2908,7 +2935,7 @@ async function adPanel(x,tab){
   const find=vu?vu.findings.filter(f=>f.ip===ip&&f.status==="open").sort((a,b)=>b.sev-a.sev):[];
   const online=ag?ag.online:(dev?dev.online:false);
   const T=[["gen","Genel"],["hw","Donanım"],["sw","Yazılım"],["tr","Trafik"],["op","Açık"+(find.length?` (${find.length})`:"")],["ep","Uç nokta güvenliği"],["svc","Servisler"],["comp","Uyumluluk"]];
-  p.innerHTML=`<div class="in"><button class="x" id="px">×</button><h4>${esc(x.name)}</h4><div style="color:var(--mut)"><span class="dot ${online?"":"off"}"></span>${online?"Çevrimiçi":"Çevrimdışı"}${ip?" · "+esc(ip):""}${x.disabled?' · <span class="tag r">AD hesabı devre dışı</span>':""}</div>
+  p.innerHTML=`<div class="in"><button class="x" id="px">×</button><h4>${esc(x.name)}</h4><div class="text-mut"><span class="dot ${online?"":"off"}"></span>${online?"Çevrimiçi":"Çevrimdışı"}${ip?" · "+esc(ip):""}${x.disabled?' · <span class="tag r">AD hesabı devre dışı</span>':""}</div>
   <div class="tabs" style="margin-top:10px">${T.map(([k,t])=>`<a data-t="${k}" class="${ADT===k?"on":""}">${t}</a>`).join("")}</div><div id="adtb"></div></div>`;
   $("#px").onclick=closePanel;
   $$("#panel .tabs a").forEach(a=>a.onclick=()=>{ADT=a.dataset.t;$$("#panel .tabs a").forEach(z=>z.classList.toggle("on",z===a));body()});
@@ -2997,7 +3024,7 @@ async function setUpd(T){
   $("#usv").onclick=async()=>{const x=await(await J("PUT","/api/update",{url:$("#uu").value})).json();say(x.ok?"Kaydedildi":x.error,x.ok)};
   $("#uck2").onclick=async()=>{say2("denetleniyor…",1);const x=await(await J("POST","/api/update/check")).json();
     if(!x.ok){$("#ur").innerHTML="";return say2(x.error,0)}say2("");
-    $("#ur").innerHTML=x.newer?`<div class="fw"><b style="color:var(--green)">Yeni sürüm var: ${esc(x.latest)}</b> <span style="color:var(--mut)">(kurulu: ${esc(x.current)})</span><div style="margin:6px 0;white-space:pre-wrap">${esc(x.notes||"")}</div>${x.can_apply?'<button class="btn pri" id="uap">İndir ve kur</button> <span class="hint">İndirilen dosyanın SHA-256 değeri doğrulanır, veriler yedeklenir, hizmet kısa süre yeniden başlar.</span>':`<a class="btn" href="${esc(x.url)}" target="_blank" rel="noopener">Kurulum dosyasını indir</a> <span class="hint">Otomatik kurulum için indirme adresi https olmalı, bilgi dosyasında sha256 bulunmalı ve sunucu Windows'ta çalışmalı.</span>`}</div>`:`<div class="fw" style="color:var(--green)">Güncelsiniz (${esc(x.current)}).</div>`;
+    $("#ur").innerHTML=x.newer?`<div class="fw"><b style="color:var(--green)">Yeni sürüm var: ${esc(x.latest)}</b> <span class="text-mut">(kurulu: ${esc(x.current)})</span><div style="margin:6px 0;white-space:pre-wrap">${esc(x.notes||"")}</div>${x.can_apply?'<button class="btn pri" id="uap">İndir ve kur</button> <span class="hint">İndirilen dosyanın SHA-256 değeri doğrulanır, veriler yedeklenir, hizmet kısa süre yeniden başlar.</span>':`<a class="btn" href="${esc(x.url)}" target="_blank" rel="noopener">Kurulum dosyasını indir</a> <span class="hint">Otomatik kurulum için indirme adresi https olmalı, bilgi dosyasında sha256 bulunmalı ve sunucu Windows'ta çalışmalı.</span>`}</div>`:`<div class="fw" style="color:var(--green)">Güncelsiniz (${esc(x.current)}).</div>`;
     const ap=$("#uap");if(ap)ap.onclick=async()=>{if(!confirm("Sürüm "+x.latest+" indirilip kurulsun mu? Hizmet birkaç saniye kapanır; ajanlar yeniden bağlanır."))return;say2("indiriliyor… (birkaç dakika sürebilir)",1);const y=await(await J("POST","/api/update/apply")).json();say2(y.ok?y.msg:y.error,y.ok);if(y.ok)setTimeout(()=>location.reload(),60000)}};
 }
 
@@ -3075,11 +3102,11 @@ async function serverPanel(){
   const inS=d.net_in||[],outS=d.net_out||[],inRate=inS.length?inS[inS.length-1]/60:0,outRate=outS.length?outS[outS.length-1]/60:0;
   const bi=d.backups||{},lic=d.license||{};
   const licTxt=lic.licensed?(lic.expires?`Lisanslı · ${esc(lic.expires)} tarihine kadar`:"Süresiz")+(lic.computers?` · ${lic.computers} bilgisayar sınırı`:" · bilgisayar sınırı yok"):lic.trial?`Deneme · ${lic.trial_days_left} gün kaldı`:"Deneme süresi doldu";
-  $("#panel").innerHTML=`<div class="in"><button class="x" id="px">×</button><h4>${esc(d.ip)}</h4><div style="color:var(--mut)">Network Yönetimi sunucusu</div>
+  $("#panel").innerHTML=`<div class="in"><button class="x" id="px">×</button><h4>${esc(d.ip)}</h4><div class="text-mut">Network Yönetimi sunucusu</div>
   <div style="margin-top:14px">${sy.mem_total?gauge("İşlemci",sy.cpu||0,(sy.cpu||0).toFixed(0)+"%"):""}</div>
   <div style="margin-top:10px">${sy.mem_total?gauge("Bellek",memP,`${fmtB(sy.mem_used)} / ${fmtB(sy.mem_total)}`):""}</div>
   <div style="margin-top:10px">${sy.disk_total?gauge("Disk",dskP,`${fmtB(sy.disk_free)} boş / ${fmtB(sy.disk_total)}`):""}</div>
-  <div style="margin-top:16px"><b style="font-size:13px">Ağ trafiği</b> <small style="color:var(--mut)">son 30 dakika</small>
+  <div style="margin-top:16px"><b style="font-size:13px">Ağ trafiği</b> <small class="text-mut">son 30 dakika</small>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px"><small>Gelen</small><b>${fmtB(inRate)}/sn</b></div>${spark(inS,260,30,css("--green"),true)}
     <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px"><small>Giden</small><b>${fmtB(outRate)}/sn</b></div>${spark(outS,260,30,css("--blue"),true)}
     <p class="hint" style="margin-top:4px">Güvenlik duvarı günlüklerinden toplanan ağdaki toplam trafik.</p></div>
@@ -3102,7 +3129,7 @@ async function setLic(T){
   T.innerHTML=`<div class="card"><h3>Lisans durumu</h3><p class="hint">Kurulumdan itibaren 30 günlük deneme süresi tanınır. Süre dolduğunda, geçerli bir lisans anahtarı yüklenmeden veriler görüntülenmeye devam eder ama yeni işlem/kayıt (tarama başlatma, ayar değiştirme vb.) yapılamaz.</p>
   <dl class="dl"><dt>Durum</dt><dd>${status}</dd>
   ${l.licensed||l.customer?`<dt>Müşteri</dt><dd>${esc(l.customer||"—")}</dd><dt>Bilgisayar sınırı</dt><dd>${l.computers?l.computers+" bilgisayar":"sınırsız"}</dd><dt>Bitiş</dt><dd>${l.expires?esc(l.expires):"süresiz"}</dd>`:""}
-  ${l.error?`<dt>Son hata</dt><dd style="color:var(--red)">${esc(l.error)}</dd>`:""}</dl></div>
+  ${l.error?`<dt>Son hata</dt><dd class="text-red">${esc(l.error)}</dd>`:""}</dl></div>
   <div class="card"><h3>Lisans anahtarı yükle</h3><p class="hint">Size iletilen <code>.lic</code> dosyasını seçin, veya içeriğini aşağıya yapıştırın.</p>
   <input type="file" id="licFile" accept=".lic,.json,.txt" style="display:none">
   <div style="margin-bottom:8px"><button class="btn" id="licPick">Dosyadan seç…</button> <span class="sub2" id="licFn" style="vertical-align:middle"></span></div>
@@ -3144,6 +3171,9 @@ async function init(){
   $("#logout").onclick=async()=>{await J("POST","/logout");location.href="/login"};
   $("#navTog").onclick=()=>document.body.classList.toggle("nav-open");
   $("#navBd").onclick=closeNav;
+  const setNavColl=on=>{$("#nav").classList.toggle("collapsed",on);$("#navCollapse").textContent=on?"›":"‹";$("#navCollapse").title=on?"Menüyü genişlet":"Menüyü daralt"};
+  try{setNavColl(localStorage.getItem("ny-navcollapsed")==="1")}catch(e){}
+  $("#navCollapse").onclick=()=>{const on=!$("#nav").classList.contains("collapsed");setNavColl(on);try{localStorage.setItem("ny-navcollapsed",on?"1":"0")}catch(e){}};
   const v=location.hash.slice(1);if(["dash","map","list","traffic","settings","sw","agents","schema","vpn","ports","alerts","ad","sess","assets","phish","patches","wiki","hd"].includes(v))view=v;
   try{PCAT=await fetch("/api/ports/catalog").then(r=>r.json());Object.entries(PCAT.ports).forEach(([p,i])=>{PORTN[p]=i.n;if(i.r)PORTR[p]=[i.r,i.t||""]})}catch(e){}
   await loadAll();loadAlN();drawNav();render();poll();
