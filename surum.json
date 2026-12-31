@@ -1,6 +1,6 @@
 {
-  "version": "1.21.9",
-  "url": "https://github.com/yuunal/ny/releases/download/v1.21.9/NetworkYonetimi-Setup-1.21.9.exe",
-  "sha256": "b5841c5e10b0ccb499ee97eaeb452864cf0fe2218dd3fd3014379875116be8a0",
-  "notes": "- Açık tarama'daki yeni sekme \"Yedekleme\" iken, Ayarlar › Erişim ve yedek'teki sunucunun kendi yapılandırma yedeği indirme bölümü de aynı adı taşıyordu; karışmaması için sekme ve ilgili uyarı türü \"Yedekleme durumu\" olarak yeniden adlandırıldı.\n- Yama Yönetimi'nde eksik güncellemesi olmayan bir bilgisayar, kurulum hiç tetiklenmediği için yanıltıcı biçimde turuncu \"güncellenmedi\" etiketiyle görünüyordu; artık bu durumda yeşil \"eksik yok\" gösteriliyor (sütun adı da netlik için \"Kurulum durumu\" oldu).\n- Wiki'deki Açık Tarama, BT Destek ve Ayarlar sayfalarına, bu oturumda eklenen Sertifikalar, Yedekleme durumu, SLA takibi ve talep pasife alma özelliklerini anlatan bölümler eklendi (daha önce dokümante edilmemişlerdi)."
+  "version": "1.22.0",
+  "url": "https://github.com/yuunal/ny/releases/download/v1.22.0/NetworkYonetimi-Setup-1.22.0.exe",
+  "sha256": "c82cb35b9e3b894d5dff0f36fdac15a042588f6c5d6246c7a354cfa7582cb102",
+  "notes": "- AD bilgisayarları sayfasında, ajanı olmayan etkin AD hesapları seçilip **\"WinRM ile ajan kur\"** düğmesiyle toplu uzaktan kurulum yapılabiliyor: yönetici bir kullanıcı adı/parola girer, sunucu her hedefe WinRM (NTLM) ile bağlanıp ajan paketini indirir, SHA-256'sını doğrular ve sessiz kurar.\n- Parola hiçbir yerde saklanmaz; yalnızca istek süresince bellekte tutulur. Denetim kaydına yalnızca hedef listesi ve sonuç özeti yazılır.\n- Yalnızca NTLM desteklenir (Kerberos/CredSSP yok); hedefte WinRM açık ve girilen hesap yerel yönetici olmalı."
 }
