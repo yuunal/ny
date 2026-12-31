@@ -303,7 +303,7 @@ func (s *Server) usersList(w http.ResponseWriter, r *http.Request, _ *User) {
 	defer s.app.st.mu.RUnlock()
 	out := []map[string]any{}
 	for _, u := range s.app.st.D.Users {
-		out = append(out, map[string]any{"name": u.Name, "role": u.Role, "created": u.Created, "totp": u.TOTPOn, "source": u.Source, "display_name": u.DisplayName, "avatar": u.Avatar})
+		out = append(out, map[string]any{"name": u.Name, "role": u.Role, "created": u.Created, "totp": u.TOTPOn, "totp_required": u.TOTPRequired, "source": u.Source, "display_name": u.DisplayName, "avatar": u.Avatar})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i]["name"].(string) < out[j]["name"].(string) })
 	jsonOut(w, 200, out)
@@ -351,8 +351,11 @@ func adminCount(us []User) int {
 	return n
 }
 
-func (s *Server) userUpdate(w http.ResponseWriter, r *http.Request, _ *User) {
-	var b struct{ Role, Password string }
+func (s *Server) userUpdate(w http.ResponseWriter, r *http.Request, u0 *User) {
+	var b struct {
+		Role, Password string
+		TOTPRequired   *bool `json:"totp_required"`
+	}
 	if readJSON(r, &b) != nil {
 		errOut(w, 400, "geçersiz istek")
 		return
@@ -382,6 +385,10 @@ func (s *Server) userUpdate(w http.ResponseWriter, r *http.Request, _ *User) {
 			return
 		}
 		u.Role = b.Role
+	}
+	if b.TOTPRequired != nil && *b.TOTPRequired != u.TOTPRequired {
+		u.TOTPRequired = *b.TOTPRequired
+		s.audit(u0.Name, "kullanıcı için 2FA zorunluluğu "+map[bool]string{true: "açıldı", false: "kapatıldı"}[*b.TOTPRequired], u.Name)
 	}
 	st.saveLocked()
 	jsonOut(w, 200, map[string]any{"ok": true})

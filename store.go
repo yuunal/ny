@@ -27,10 +27,11 @@ type User struct {
 	Created string `json:"created"`
 	Source  string `json:"source,omitempty"` // "" yerel | "ad" Active Directory
 	// iki adımlı doğrulama (TOTP); gizli anahtarlar secret.key ile şifrelenir
-	TOTP        string `json:"totp,omitempty"`
-	TOTPPending string `json:"totp_pending,omitempty"`
-	TOTPOn      bool   `json:"totp_on,omitempty"`
-	TOTPUsed    int64  `json:"totp_used,omitempty"`
+	TOTP         string `json:"totp,omitempty"`
+	TOTPPending  string `json:"totp_pending,omitempty"`
+	TOTPOn       bool   `json:"totp_on,omitempty"`
+	TOTPUsed     int64  `json:"totp_used,omitempty"`
+	TOTPRequired bool   `json:"totp_required,omitempty"` // yönetici tarafından zorunlu kılındı; TOTPOn olana kadar hesap kısıtlı kullanılır
 	// profil
 	DisplayName string `json:"display_name,omitempty"` // boşsa kullanıcı adı gösterilir
 	Avatar      string `json:"avatar,omitempty"`       // data/avatars altındaki dosya adı
@@ -78,10 +79,23 @@ type Settings struct {
 		File string `json:"file,omitempty"` // yüklenen lisans dosyasının ham içeriği (imzalı JSON)
 	} `json:"license"`
 	Software struct {
-		Banned []string `json:"banned"`
+		Banned   []string    `json:"banned"`
+		Licenses []SWLicense `json:"licenses"`
 	} `json:"software"`
-	Helpdesk HDCfg   `json:"helpdesk"`
-	Certs    CertCfg `json:"certs"`
+	Helpdesk    HDCfg          `json:"helpdesk"`
+	Certs       CertCfg        `json:"certs"`
+	Integration IntegrationCfg `json:"integration"`
+	Patch       PatchCfg       `json:"patch"`
+}
+
+// PatchCfg: yama kurulumu için bakım penceresi. Tarama (patch_scan) her zaman olduğu gibi
+// otomatik çalışmaya devam eder; bu yalnızca KURULUM komutlarının (yönetici ekrandan elle
+// başlattıktan sonra) ajana ne zaman gönderileceğini sınırlar — kurulumu asla kendiliğinden
+// başlatmaz. Pencere kapalıyken (varsayılan) kurulum komutları hemen gönderilir (eski davranış).
+type PatchCfg struct {
+	WindowEnabled bool   `json:"window_enabled"`
+	WindowStart   string `json:"window_start"` // "HH:MM", sunucu yerel saati
+	WindowEnd     string `json:"window_end"`   // "HH:MM"; Start > End ise gece yarısını geçen pencere (ör. 22:00-06:00)
 }
 
 type UpdateCfg struct {
@@ -137,6 +151,7 @@ func defaultSettings() Settings {
 	s.Alerts.Email.Port, s.Alerts.Email.TLS = 587, "starttls"
 	s.Software.Banned = []string{}
 	s.Helpdesk = defaultHDCfg()
+	s.Patch.WindowStart, s.Patch.WindowEnd = "02:00", "05:00"
 	return s
 }
 

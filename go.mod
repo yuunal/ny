@@ -5,6 +5,7 @@ go 1.26.0
 require (
 	github.com/go-ldap/ldap/v3 v3.4.15
 	github.com/masterzen/winrm v0.0.0-20261203182748-da935e8e1142
+	github.com/skip2/go-qrcode v0.0.0-20200617195104-da1b6568686e
 	golang.org/x/sys v0.51.0
 	golang.org/x/text v0.34.0
 )

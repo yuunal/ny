@@ -277,6 +277,26 @@ func (a *App) evalAlerts() {
 			}
 		}
 	}
+	// yazılım lisans/sözleşme takibi: bitiş tarihi yaklaşan/geçen ve koltuk aşımı olan lisanslar
+	for _, l := range set.Software.Licenses {
+		if d, ok := swLicenseDaysLeft(l.Expiry); ok {
+			wd := l.warnDays()
+			if d < 0 {
+				add("swlic:exp:"+l.ID, "sw_license", "yüksek", l.Name+": lisans/sözleşme süresi doldu", fmt.Sprintf("Bitiş %s idi.", l.Expiry))
+			} else if d <= wd {
+				lvl := "orta"
+				if d <= 7 {
+					lvl = "yüksek"
+				}
+				add("swlic:warn:"+l.ID, "sw_license", lvl, fmt.Sprintf("%s: lisans/sözleşme %d gün içinde doluyor", l.Name, d), "Bitiş: "+l.Expiry)
+			}
+		}
+		if l.Seats > 0 {
+			if n := a.swInstalledCount(l.Name); n > l.Seats {
+				add("swlic:over:"+l.ID, "sw_license", "orta", fmt.Sprintf("%s: lisans koltuk sayısı aşıldı", l.Name), fmt.Sprintf("%d bilgisayarda kurulu, satın alınan koltuk: %d", n, l.Seats))
+			}
+		}
+	}
 	// BT Destek: SLA aşımı (ilk yanıt ve/veya çözüm hedefi) — öncelik bazlı (bkz. Ayarlar > BT Destek)
 	if sla := hdSLAResolved(set.Helpdesk); len(sla) > 0 {
 		a.hd.mu.Lock()

@@ -11,6 +11,7 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
+	"net/url"
 	"os"
 	"regexp"
 	"sort"
@@ -84,6 +85,16 @@ func (s *Server) userOf(r *http.Request) *User {
 	return nil
 }
 
+// totpEnforced: yönetici bu kullanıcı için 2FA'yı zorunlu kılmış ama kullanıcı henüz
+// kurmamış/açmamış — /api/me (durumu görmek için) ve /api/2fa/* (kurulum yapabilmek için)
+// dışındaki tüm /api/* uçları, kurulum tamamlanana kadar engellenir.
+func totpEnforced(u *User, path string) bool {
+	if !u.TOTPRequired || u.TOTPOn {
+		return false
+	}
+	return path != "/api/me" && !strings.HasPrefix(path, "/api/2fa/")
+}
+
 func (s *Server) auth(admin bool, h func(http.ResponseWriter, *http.Request, *User)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		u := s.userOf(r)
@@ -92,8 +103,12 @@ func (s *Server) auth(admin bool, h func(http.ResponseWriter, *http.Request, *Us
 			if isAPI {
 				errOut(w, 401, "oturum gerekli")
 			} else {
-				http.Redirect(w, r, "/login", http.StatusFound)
+				http.Redirect(w, r, "/login?return="+url.QueryEscape(r.URL.Path), http.StatusFound)
 			}
+			return
+		}
+		if isAPI && totpEnforced(u, r.URL.Path) {
+			errOut(w, 403, "yönetici hesabınız için iki adımlı doğrulamayı zorunlu kıldı; devam etmeden önce kurulumu tamamlayın")
 			return
 		}
 		if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Header.Get("X-Requested-With") != "ag" {
@@ -125,8 +140,12 @@ func (s *Server) authRoles(roles []string, h func(http.ResponseWriter, *http.Req
 			if isAPI {
 				errOut(w, 401, "oturum gerekli")
 			} else {
-				http.Redirect(w, r, "/login", http.StatusFound)
+				http.Redirect(w, r, "/login?return="+url.QueryEscape(r.URL.Path), http.StatusFound)
 			}
+			return
+		}
+		if isAPI && totpEnforced(u, r.URL.Path) {
+			errOut(w, 403, "yönetici hesabınız için iki adımlı doğrulamayı zorunlu kıldı; devam etmeden önce kurulumu tamamlayın")
 			return
 		}
 		if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Header.Get("X-Requested-With") != "ag" {
@@ -178,7 +197,30 @@ func (s *Server) Routes() http.Handler {
 			w.Write(b)
 		}
 	}
-	m.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusNoContent) })
+	staticFile := func(path, ctype string, cache bool) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			b, err := webFS.ReadFile(path)
+			if err != nil {
+				w.WriteHeader(http.StatusNotFound)
+				return
+			}
+			w.Header().Set("Content-Type", ctype)
+			if cache {
+				w.Header().Set("Cache-Control", "public, max-age=86400")
+			} else {
+				w.Header().Set("Cache-Control", "no-cache")
+			}
+			w.Write(b)
+		}
+	}
+	m.HandleFunc("GET /favicon.ico", staticFile("web/favicon.ico", "image/x-icon", true))
+	m.HandleFunc("GET /manifest.json", staticFile("web/manifest.json", "application/manifest+json; charset=utf-8", false))
+	// sw.js kök kapsamda (/) servis edilir ki kayıt kapsamı tüm uygulamayı kapsasın.
+	m.HandleFunc("GET /sw.js", staticFile("web/sw.js", "text/javascript; charset=utf-8", false))
+	m.HandleFunc("GET /icons/icon-192.png", staticFile("web/icons/icon-192.png", "image/png", true))
+	m.HandleFunc("GET /icons/icon-512.png", staticFile("web/icons/icon-512.png", "image/png", true))
+	m.HandleFunc("GET /icons/icon-maskable-512.png", staticFile("web/icons/icon-maskable-512.png", "image/png", true))
+	m.HandleFunc("GET /icons/apple-touch-icon.png", staticFile("web/icons/apple-touch-icon.png", "image/png", true))
 	m.HandleFunc("GET /login", page("login.html"))
 	m.HandleFunc("GET /assets/vis-network.min.js", func(w http.ResponseWriter, r *http.Request) {
 		b, _ := webFS.ReadFile("web/vis-network.min.js")
@@ -201,7 +243,7 @@ func (s *Server) Routes() http.Handler {
 	m.HandleFunc("POST /api/setup", s.setup)
 	m.HandleFunc("GET /api/me", s.auth(false, func(w http.ResponseWriter, r *http.Request, u *User) {
 		ls := s.app.licenseStatus()
-		jsonOut(w, 200, map[string]any{"auth": true, "user": u.Name, "role": u.Role, "version": Version, "totp": u.TOTPOn, "https": s.secure,
+		jsonOut(w, 200, map[string]any{"auth": true, "user": u.Name, "role": u.Role, "version": Version, "totp": u.TOTPOn, "totp_required": u.TOTPRequired, "https": s.secure,
 			"display_name": u.DisplayName, "avatar": u.Avatar, "source": u.Source, "license": ls})
 	}))
 	m.HandleFunc("GET /api/state", s.auth(false, s.state))
@@ -263,6 +305,8 @@ func (s *Server) Routes() http.Handler {
 	m.HandleFunc("GET /api/patches", s.auth(true, s.patchesList))
 	m.HandleFunc("GET /api/security", s.auth(true, s.securityList))
 	m.HandleFunc("GET /api/patches/network", s.auth(true, s.patchesNetwork))
+	m.HandleFunc("GET /api/patches/window", s.auth(true, s.patchWindowGet))
+	m.HandleFunc("PUT /api/patches/window", s.auth(true, s.patchWindowPut))
 	m.HandleFunc("GET /api/helpdesk/tickets", s.auth(false, s.hdList))
 	m.HandleFunc("GET /api/helpdesk/tickets/{id}", s.auth(false, s.hdGet))
 	m.HandleFunc("POST /api/helpdesk/tickets", s.authRoles(hdRoles, s.hdCreate))
@@ -314,6 +358,10 @@ func (s *Server) Routes() http.Handler {
 	m.HandleFunc("GET /api/assets/item/{id}", s.auth(false, s.assetGet))
 	m.HandleFunc("PUT /api/assets/item/{id}", s.auth(true, s.assetUpdate))
 	m.HandleFunc("DELETE /api/assets/item/{id}", s.auth(true, s.assetDelete))
+	m.HandleFunc("GET /api/assets/item/{id}/qr.png", s.auth(false, s.assetQRPng))
+	m.HandleFunc("GET /api/assets/item/{id}/label", s.auth(false, s.assetLabelPrint))
+	m.HandleFunc("GET /api/assets/labels", s.auth(false, s.assetLabelsBulk))
+	m.HandleFunc("GET /a/{id}", s.auth(false, func(w http.ResponseWriter, r *http.Request, _ *User) { page("index.html")(w, r) }))
 	m.HandleFunc("GET /api/usb", s.auth(false, s.usbList))
 	m.HandleFunc("GET /api/backup-status", s.auth(false, s.backupList))
 	m.HandleFunc("POST /api/usb/mark", s.auth(true, s.usbMark))
@@ -372,6 +420,8 @@ func (s *Server) Routes() http.Handler {
 	m.HandleFunc("GET /api/traffic/blocked", s.auth(false, s.trafficBlocked))
 	m.HandleFunc("GET /api/software/policy", s.auth(false, s.swPolicyGet))
 	m.HandleFunc("PUT /api/software/policy", s.auth(true, s.swPolicyPut))
+	m.HandleFunc("GET /api/software/licenses", s.auth(false, s.swLicensesList))
+	m.HandleFunc("PUT /api/software/licenses", s.auth(true, s.swLicensesPut))
 	m.HandleFunc("POST /api/2fa/setup", s.auth(false, s.totpSetup))
 	m.HandleFunc("POST /api/2fa/enable", s.auth(false, s.totpEnable))
 	m.HandleFunc("POST /api/2fa/disable", s.auth(false, s.totpDisable))
@@ -380,6 +430,13 @@ func (s *Server) Routes() http.Handler {
 	m.HandleFunc("GET /api/admin/access", s.auth(true, s.accessGet))
 	m.HandleFunc("PUT /api/admin/access", s.auth(true, s.accessPut))
 	m.HandleFunc("POST /api/admin/restart", s.auth(true, s.restart))
+	m.HandleFunc("GET /api/settings/integration", s.auth(true, s.integrationGet))
+	m.HandleFunc("POST /api/settings/integration-key", s.auth(true, s.integrationKeyCreate))
+	m.HandleFunc("DELETE /api/settings/integration-key", s.auth(true, s.integrationKeyRevoke))
+	m.HandleFunc("GET /api/ext/status", s.authAPIKey(s.extStatus))
+	m.HandleFunc("GET /api/ext/devices", s.authAPIKey(s.extDevices))
+	m.HandleFunc("GET /api/ext/alerts", s.authAPIKey(s.extAlerts))
+	m.HandleFunc("GET /api/ext/compliance", s.authAPIKey(s.extCompliance))
 	return secHeaders(m)
 }
 

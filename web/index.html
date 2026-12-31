@@ -1,6 +1,11 @@
 <!doctype html>
 <html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNiIgZmlsbD0iIzE0MTcxYiIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEuNSA5KSBzY2FsZSguNikiPjxwYXRoIGQ9Ik0zIDI2VjJoNi4ybDkuNiAxNVYySDI1djI0aC02LjJMOS4yIDExdjE1eiIgZmlsbD0iI2ZmZiIvPjxwYXRoIGQ9Ik0yNyAyaDYuNmw1LjQgOS40TDQ0LjQgMkg1MWwtOS4yIDE1LjRWMjZoLTZWMTcuNHoiIGZpbGw9IiMzYWE3YTAiLz48L2c+PC9zdmc+">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="theme-color" content="#11161c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="NY">
 <script>try{var t=localStorage.getItem("ny-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <title>Network Yönetimi</title>
 <style>
@@ -1542,10 +1547,10 @@ async function drawSW(c){
   c.innerHTML=head("Yazılım Yönetimi","ajanı olan bilgisayarlarda kurulu yazılımlar")+'<div class="empty">yükleniyor…</div>';
   [SWL,SWPC,AGS]=await Promise.all([fetch("/api/software").then(r=>r.json()).catch(()=>[]),fetch("/api/software/pcs").then(r=>r.json()).catch(()=>[]),fetch("/api/agents").then(r=>r.json()).catch(()=>[])]);
   if(view!=="sw")return;
-  c.innerHTML=head("Yazılım Yönetimi",`${SWL.length} farklı yazılım · ${AGS.length} bilgisayar`,(SWTAB==="scan"||SWTAB==="sec"?"":`<button class="btn" id="swcsv">CSV indir</button>`)+helpBtn("sw"))+
-   `<div class="tabs">${[["app","Yazılım bazında"],["pc","Bilgisayar bazında"],["scan","Yazılım taraması"],["sec","Uç nokta güvenliği"]].map(([k,t])=>`<a data-t="${k}" class="${SWTAB===k?"on":""}">${t}</a>`).join("")}</div><div id="swb"></div><div id="swrm" style="margin-top:16px"></div>`;
+  c.innerHTML=head("Yazılım Yönetimi",`${SWL.length} farklı yazılım · ${AGS.length} bilgisayar`,(SWTAB==="scan"||SWTAB==="sec"||SWTAB==="lic"?"":`<button class="btn" id="swcsv">CSV indir</button>`)+helpBtn("sw"))+
+   `<div class="tabs">${[["app","Yazılım bazında"],["pc","Bilgisayar bazında"],["scan","Yazılım taraması"],["sec","Uç nokta güvenliği"],["lic","Lisans Takibi"]].map(([k,t])=>`<a data-t="${k}" class="${SWTAB===k?"on":""}">${t}</a>`).join("")}</div><div id="swb"></div><div id="swrm" style="margin-top:16px"></div>`;
   $$(".tabs a[data-t]").forEach(a=>a.onclick=()=>{SWTAB=a.dataset.t;closePanel();drawSW(c)});
-  if(SWTAB==="app")swApp($("#swb"));else if(SWTAB==="pc")swPc($("#swb"));else if(SWTAB==="scan")swScan($("#swb"));else swSec($("#swb"));
+  if(SWTAB==="app")swApp($("#swb"));else if(SWTAB==="pc")swPc($("#swb"));else if(SWTAB==="scan")swScan($("#swb"));else if(SWTAB==="sec")swSec($("#swb"));else swLic($("#swb"));
   swRemoved();
 }
 async function swRemoved(){
@@ -1712,6 +1717,36 @@ function secPanel(x){
   $("#px").onclick=closePanel;
   if($("#spAv"))$("#spAv").onclick=async()=>{const r=await sendCmd([x.id],"av_update",{});$("#spm").textContent=r.ok?"Komut gönderildi":r.e;$("#spm").className="msg "+(r.ok?"ok":"er")};
   if($("#spFw"))$("#spFw").onclick=async()=>{const r=await sendCmd([x.id],"fw_enable",{});$("#spm").textContent=r.ok?"Komut gönderildi":r.e;$("#spm").className="msg "+(r.ok?"ok":"er")};
+}
+function swLicDaysTag(d){
+  if(d==null)return `<span class="tag">süresiz</span>`;
+  const cls=d<0?"r":d<=7?"r":d<=30?"sv2":"g";
+  return `<span class="tag ${cls}">${esc(d<0?`${-d} gün önce doldu`:`${d} gün`)}</span>`;
+}
+async function swLic(h){
+  h.innerHTML='<div class="empty">Yükleniyor…</div>';
+  const L=await fetch("/api/software/licenses").then(r=>r.json()).catch(()=>[]);
+  if(view!=="sw"||SWTAB!=="lic")return;
+  const over=L.filter(x=>x.over).length,exp=L.filter(x=>x.days_left!=null&&x.days_left<=30).length;
+  h.innerHTML=`<p class="sub2">Ürün adı, kurulu yazılım envanteriyle (ajanlardan toplanan) tam eşleşmelidir — büyük/küçük harf fark etmez. Kurulu kopya sayısı anlık hesaplanır. Bitiş tarihi yaklaşan/geçen ve koltuk sayısı aşılan lisanslar Uyarılar'a düşer.</p>
+  <div class="svc" style="grid-template-columns:repeat(3,1fr)">${[["Toplam kayıt",L.length,""],["Süresi yaklaşan/dolmuş",exp,"s2"],["Koltuk aşımı",over,"s3"]].map(([t,n,cls])=>`<div class="c ${cls}"><b>${n}</b><small>${t}</small></div>`).join("")}</div>
+  <div class="card" style="margin-top:12px"><h3>Lisans / sözleşme kayıtları</h3>
+  ${admin()?`<div id="lictgs"></div><button class="btn" id="licta">+ Lisans ekle</button><div class="sticky" style="margin-top:14px"><button class="btn pri" id="licsv">Kaydet</button> <span class="msg" id="licm"></span></div>`:`<div id="licro"></div>`}</div>`;
+  if(!admin()){
+    $("#licro").innerHTML=L.length?`<table><thead><tr><th>Ürün</th><th>Tedarikçi</th><th>Koltuk</th><th>Kurulu</th><th>Bitiş</th><th>Not</th></tr></thead><tbody>${L.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.vendor||"—")}</td><td>${x.seats||"sınırsız"}</td><td>${x.installed}${x.over?' <span class="tag r">aşım</span>':""}</td><td>${x.expiry?swLicDaysTag(x.days_left):"süresiz"}</td><td>${esc(x.note||"")}</td></tr>`).join("")}</tbody></table>`:'<div class="empty">Henüz lisans kaydı eklenmedi.</div>';
+    return;
+  }
+  const LG=L.map(x=>({id:x.id,name:x.name,vendor:x.vendor||"",seats:x.seats||0,expiry:x.expiry||"",note:x.note||"",installed:x.installed,over:x.over,days_left:x.days_left}));
+  const drawTgs=()=>{$("#lictgs").innerHTML=LG.length?LG.map((x,i)=>`<div class="fw" data-i="${i}"><div class="frm"><label>Ürün adı</label><input data-k="name" value="${esc(x.name)}" placeholder="ör. Adobe Acrobat Pro"><label>Tedarikçi</label><input data-k="vendor" value="${esc(x.vendor)}"><label>Koltuk sayısı</label><input type="number" data-k="seats" value="${x.seats}" style="width:90px" title="0 = sınırsız"><label>Bitiş tarihi</label><input type="date" data-k="expiry" value="${esc(x.expiry)}"><label>Not</label><input data-k="note" value="${esc(x.note)}"></div><div class="sub2" style="margin:4px 0 0">Kurulu: ${x.installed}${x.over?' <span class="tag r">koltuk aşımı</span>':""}${x.expiry?" · "+swLicDaysTag(x.days_left):""}</div><button class="btn dng fr">Kaldır</button></div>`).join(""):'<div class="empty" style="padding:14px">Henüz lisans kaydı eklenmedi.</div>';
+    $$("#lictgs .fw").forEach(el=>el.querySelectorAll("[data-k]").forEach(i=>i.oninput=()=>{const k=i.dataset.k;LG[+el.dataset.i][k]=k==="seats"?(+i.value||0):i.value}));
+    $$("#lictgs .fr").forEach(b=>b.onclick=()=>{LG.splice(+b.closest(".fw").dataset.i,1);drawTgs()})};
+  drawTgs();
+  $("#licta").onclick=()=>{LG.push({id:"",name:"",vendor:"",seats:0,expiry:"",note:""});drawTgs()};
+  $("#licsv").onclick=async()=>{
+    const x=await(await J("PUT","/api/software/licenses",{licenses:LG.filter(l=>l.name.trim()).map(l=>({id:l.id,name:l.name,vendor:l.vendor,seats:l.seats,expiry:l.expiry,note:l.note}))})).json();
+    if(!x.ok){$("#licm").textContent=(x.errors||[x.error]).join(" · ");$("#licm").className="msg er";return}
+    $("#licm").textContent="Kaydedildi";$("#licm").className="msg ok";loadAlN();await swLic(h);
+  };
 }
 function swPanel(x){
   const p=$("#panel");p.classList.add("open");
@@ -1973,7 +2008,7 @@ async function hdNewPanel(){
 let PATTAB="pc",PATSEL=new Set(),PATAG=null,PATQF=null;
 function patSevTag(s){const cls=(s==="Critical"||s==="Important")?"r":(s==="Moderate"||s==="Low")?"g":"";return `<span class="tag ${cls}">${esc(s||"bilinmiyor")}</span>`}
 const PATINST={pending:"başlatıldı",sent:"devam ediyor",done:"tamamlandı",failed:"başarısız",timeout:"zaman aşımı"};
-function patInstTxt(x){return PATINST[x.install_status]||(x.err?"hata":x.items.length?"güncellenmedi":"eksik yok")}
+function patInstTxt(x){if(x.install_held)return "pencere bekleniyor";return PATINST[x.install_status]||(x.err?"hata":x.items.length?"güncellenmedi":"eksik yok")}
 async function drawPatches(c){
   if(!admin()){c.innerHTML='<div class="empty">Bu bölüm yalnızca yöneticiler içindir.</div>';return}
   const tabs=[["pc","Bilgisayarlar"],["net","Ağ cihazları"],["hist","Geçmiş"]];
@@ -2003,6 +2038,7 @@ async function patPC(h){
   if(view!=="patches"||PATTAB!=="pc")return;
   if(!r){h.innerHTML='<div class="empty">Yüklenemedi.</div>';return}
   PATAG=r.agents;
+  const pw=await fetch("/api/patches/window").then(r=>r.json()).catch(()=>({}));
   h.innerHTML=`<div class="svc" id="patq" style="grid-template-columns:repeat(4,1fr)">
     <div class="c s3${PATQF==="crit"?" on":""}" data-q="crit"><b>${r.total_critical}</b><small>Kritik/Önemli eksik</small></div>
     <div class="c s1${PATQF==="n"?" on":""}" data-q="n"><b>${r.total_missing}</b><small>Toplam eksik güncelleme</small></div>
@@ -2011,10 +2047,17 @@ async function patPC(h){
   <div style="margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="msg" id="patm">${PATSEL.size} bilgisayar seçili</span>
     <button class="btn" id="patScan">Şimdi tara</button><button class="btn pri" id="patIns">Seçilenlere tüm yamaları yükle</button><span class="msg" id="patc"></span></div>
   <p class="hint">Kurulum gerekirse yeniden başlatma otomatik yapılmaz; yalnızca bildirim gösterilir. Yama taraması her gün otomatik de çalışır.</p>
+  <div class="card"><h3>Bakım penceresi</h3><p class="hint">Kurulumu yine siz başlatırsınız; açıksa komut yalnızca bu saat aralığında ajana gönderilir (dışındaysa bekler). Kapalıyken kurulum hemen gönderilir.</p>
+   <label class="text-ink"><input type="checkbox" id="pwOn"${pw.window_enabled?" checked":""}> Bakım penceresini kullan</label>
+   <div style="margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label>Başlangıç <input type="time" id="pwS" value="${esc(pw.window_start||"02:00")}" style="width:auto"></label><label>Bitiş <input type="time" id="pwE" value="${esc(pw.window_end||"05:00")}" style="width:auto"></label><button class="btn" id="pwSv">Kaydet</button><span class="msg" id="pwm"></span></div></div>
   <div class="card" style="padding:0"><div id="patg"></div></div>`;
   $$("#patq .c").forEach(el=>el.onclick=()=>{PATQF=el.dataset.q||null;patRenderTable();$$("#patq .c").forEach(x=>x.classList.toggle("on",x===el))});
   patRenderTable();
   patPollMaybe();
+  $("#pwSv").onclick=async()=>{
+    const r=await J("PUT","/api/patches/window",{window_enabled:$("#pwOn").checked,window_start:$("#pwS").value,window_end:$("#pwE").value});
+    const d=await r.json().catch(()=>({}));$("#pwm").textContent=r.ok?"Kaydedildi":(d.error||"Hata");$("#pwm").className="msg "+(r.ok?"ok":"er");
+  };
   $("#patScan").onclick=async()=>{
     const ids=[...PATSEL];if(!ids.length){$("#patc").textContent="Önce bilgisayar seçin";$("#patc").className="msg er";return}
     const r=await sendCmd(ids,"patch_scan",{});$("#patc").textContent=r.ok?`${r.n} bilgisayarda tarama başlatıldı`:r.e;$("#patc").className="msg "+(r.ok?"ok":"er");
@@ -2040,7 +2083,7 @@ function patRenderTable(){
     {k:"err",t:"Kurulum durumu",type:"sel",val:patInstTxt,cell:x=>{
       const t=patInstTxt(x);
       if(x.err&&!x.install_status)return `<span class="tag r" title="${esc(x.err)}">hata</span>`;
-      const cls={"başlatıldı":"wn","devam ediyor":"wn","tamamlandı":"g","başarısız":"r","zaman aşımı":"r","eksik yok":"g"}[t]||"";
+      const cls={"başlatıldı":"wn","devam ediyor":"wn","pencere bekleniyor":"wn","tamamlandı":"g","başarısız":"r","zaman aşımı":"r","eksik yok":"g"}[t]||"";
       return `<span class="tag ${cls}"${x.err?` title="${esc(x.err)}"`:""}>${esc(t)}</span>`;
     }}
   ],rows,{sort:"crit",dir:-1,sel:PATSEL,idf:x=>x.id,onSel:()=>{$("#patm").textContent=PATSEL.size+" bilgisayar seçili"},onRow:x=>patPanel(x),empty:"Henüz ajan yok."});
@@ -2098,18 +2141,20 @@ async function drawSettings(c){
     <tr class="urow" data-n="${esc(u.name)}" style="cursor:pointer"><td style="display:flex;align-items:center;gap:10px">${avatarImg(u.name,u.avatar,32)}<div><b>${esc(u.display_name||u.name)}${u.name===ME.user?' <small class="text-mut">(siz)</small>':""}</b><br><small class="text-mut">${esc(u.name)}</small></div></td>
     <td><span class="tag${u.role==="admin"?" g":u.role==="viewer"?" b":""}">${u.role==="admin"?"Yönetici":u.role==="teknisyen"?"Teknisyen":"İzleyici"}</span></td>
     <td>${esc(giris(u))}</td>
-    <td><span class="tag${u.totp?" g":""}" style="${u.totp?"":"background:var(--panel2);color:var(--mut)"}">${u.totp?"Açık":"Kapalı"}</span></td>
+    <td><span class="tag${u.totp?" g":u.totp_required?" r":""}" style="${u.totp||u.totp_required?"":"background:var(--panel2);color:var(--mut)"}">${u.totp?"Açık":u.totp_required?"Zorunlu · kurulmadı":"Kapalı"}</span></td>
     <td style="text-align:right"><button class="btn urx" data-n="${esc(u.name)}" style="padding:1px 10px">›</button></td></tr>
     <tr class="uedit" data-n="${esc(u.name)}" style="display:none"><td colspan="5"><div class="tools" style="margin:6px 0">
     <select data-u="${esc(u.name)}" class="ur"><option${u.role==="admin"?" selected":""} value="admin">admin</option><option${u.role==="teknisyen"?" selected":""} value="teknisyen">teknisyen</option><option${u.role==="viewer"?" selected":""} value="viewer">izleyici</option></select>
     <input type="password" placeholder="Yeni parola (isteğe bağlı)" data-p="${esc(u.name)}" autocomplete="new-password">
+    <label class="text-ink" style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" class="ut2" data-u="${esc(u.name)}"${u.totp_required?" checked":""}> 2FA zorunlu</label>
     <button class="btn pri ug" data-n="${esc(u.name)}">Güncelle</button><button class="btn ud" data-n="${esc(u.name)}">Sil</button>
-    ${u.totp?`<button class="btn t2" data-n="${esc(u.name)}">2FA sıfırla</button>`:""}</div></td></tr>`).join("")}</tbody></table>
+    ${u.totp?`<button class="btn t2" data-n="${esc(u.name)}">2FA sıfırla</button>`:""}</div>
+    ${u.totp_required&&!u.totp?'<p class="hint" style="margin:6px 0 0">Kullanıcı 2FA kurulumunu tamamlayana kadar hesabı, hesabını görüntülemek ve 2FA kurmak dışında kısıtlıdır.</p>':""}</td></tr>`).join("")}</tbody></table>
     <div style="padding:14px 16px"><h3 style="margin:0 0 8px">Yeni kullanıcı</h3><div class="tools"><input id="nu" placeholder="Kullanıcı adı" autocomplete="off"><input id="np" type="password" placeholder="Parola (en az 8)" autocomplete="new-password"><select id="nr"><option value="viewer">izleyici</option><option value="teknisyen">teknisyen</option><option value="admin">admin</option></select><button class="btn pri" id="na">Ekle</button></div><span class="msg" id="sm"></span>
     <div class="hint" style="color:var(--mut);margin-top:8px">İzleyici: yalnızca görüntüler. Teknisyen: BT Destek taleplerini yanıtlar/atar/durumunu değiştirir, başka bir yönetici işlemi yapamaz. Admin: ayarları değiştirir, tarama başlatır, cihaz düzenler.</div></div></div>`;
     const say=(t,ok)=>{$("#sm").textContent=t;$("#sm").className="msg "+(ok?"ok":"er")};
     $$(".urow").forEach(tr=>tr.onclick=()=>{const e=$(`.uedit[data-n="${CSS.escape(tr.dataset.n)}"]`),open=e.style.display!=="none";$$(".uedit").forEach(x=>x.style.display="none");$$(".urx").forEach(x=>x.textContent="›");if(!open){e.style.display="";tr.querySelector(".urx").textContent="⌄"}});
-    $$(".ug").forEach(b=>b.onclick=async e=>{e.stopPropagation();const n=b.dataset.n,r=await(await J("PUT","/api/users?name="+encodeURIComponent(n),{role:$(`.ur[data-u="${n}"]`).value,password:$(`[data-p="${n}"]`).value})).json();say(r.ok?"Güncellendi":r.error,r.ok);if(r.ok)drawSettings($("#content"))});
+    $$(".ug").forEach(b=>b.onclick=async e=>{e.stopPropagation();const n=b.dataset.n,r=await(await J("PUT","/api/users?name="+encodeURIComponent(n),{role:$(`.ur[data-u="${n}"]`).value,password:$(`[data-p="${n}"]`).value,totp_required:$(`.ut2[data-u="${CSS.escape(n)}"]`).checked})).json();say(r.ok?"Güncellendi":r.error,r.ok);if(r.ok)drawSettings($("#content"))});
     $$(".ud").forEach(b=>b.onclick=async e=>{e.stopPropagation();if(!confirm(b.dataset.n+" silinsin mi?"))return;const r=await(await J("DELETE","/api/users?name="+encodeURIComponent(b.dataset.n))).json();if(r.ok)drawSettings($("#content"));else say(r.error,0)});
     $$(".t2").forEach(b=>b.onclick=async e=>{e.stopPropagation();if(!confirm(b.dataset.n+" için iki adımlı doğrulama sıfırlansın mı?"))return;const r=await(await J("DELETE","/api/users/2fa?name="+encodeURIComponent(b.dataset.n))).json();if(r.ok)drawSettings($("#content"));else say(r.error,0)});
     $("#na").onclick=async()=>{const r=await(await J("POST","/api/users",{name:$("#nu").value.trim(),password:$("#np").value,role:$("#nr").value})).json();if(r.ok)drawSettings($("#content"));else say(r.error,0)};
@@ -2328,10 +2373,12 @@ function asList(b){
   b.innerHTML=`<div class="card" style="padding:10px 12px;margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
    ${admin()?`<button class="btn pri" id="anew">+ Yeni kayıt</button><span class="sub2" id="asn" style="margin:0 6px">0 seçili</span>`:""}
    ${A("zimmet","Zimmet tutanağı")}${A("iade","İade tutanağı")}${A("set","Toplu düzenle")}${A("scrap","Hurdaya ayır")}${A("archive","Arşivle")}${A("salv","Kurtarma listesine ekle")}${A("verify","Sayıldı işaretle")}
+   <button class="btn" id="aqr">QR etiketleri</button>
    <button class="btn" id="acsv" class="ml-auto">CSV indir</button></div><div class="card" style="padding:12px;overflow:auto"><div id="ast" class="nw"></div></div>`;
   const upd=()=>{const n=$("#asn");if(n)n.textContent=ASSEL.size+" seçili"};
   gridTable($("#ast"),"asl",asCols(),rows,{sort:"tag",dir:1,sel:ASSEL,idf:a=>a.id,onSel:upd,onRow:a=>asPanel(a.id),count:asSum,empty:admin()?'Henüz kayıt yok. "Ayarlar / İçe aktar" sekmesinden Excel dosyanızı yükleyebilir, "Envanterden aktar" ile tespit edilen cihazları ekleyebilir veya "+ Yeni kayıt" kullanabilirsiniz.':"Kayıt yok"});
   upd();
+  $("#aqr").onclick=()=>window.open("/api/assets/labels"+(ASSEL.size?"?ids="+[...ASSEL].join(","):""),"_blank");
   if(admin()){$("#anew").onclick=()=>asEdit(null);$$("[data-a]").forEach(x=>x.onclick=()=>asBulk(x.dataset.a,[...ASSEL]))}
   $("#acsv").onclick=()=>dlCSV("envanter-takibi-"+stamp()+".csv",asCsvHead,rows.map(asCsvRow));
 }
@@ -2371,7 +2418,7 @@ async function asPanel(id){
   const p=$("#panel");p.classList.add("open","wide");const ed=admin()&&a.state==="aktif";
   const hist=[...(a.hist||[])].reverse().map(h=>`<div style="border-top:1px solid var(--line);padding:6px 0"><b>Rev. ${h.rev}</b> · ${esc(fmtT(h.at))} · ${esc(h.by)}${h.note?` · <i>${esc(h.note)}</i>`:""}${(h.ch||[]).map(c=>`<div class="text-mut">${esc(c.f)}: ${esc(c.o||"—")} → <span class="text-ink">${esc(c.n||"—")}</span></div>`).join("")}</div>`).join("");
   const asg=(a.assigns||[]).slice().reverse().map(x=>`<tr><td>${esc(x.user)}</td><td>${esc(x.from)}</td><td>${esc(x.to||"devam ediyor")}</td><td>${x.doc?`<a style="cursor:pointer;color:var(--teal2)" class="adoc" data-no="${esc(x.doc)}">${esc(x.doc)}</a>`:"—"}</td></tr>`).join("");
-  p.innerHTML=`<div class="in"><button class="x" id="px">×</button><h4>${esc(a.tag)} · ${esc(a.model||a.type||a.cat)}</h4><div class="text-mut">${stTag(a.status)} ${a.state!=="aktif"?`<span class="tag">${a.state==="hurda"?"hurda":"arşiv"}</span>`:""} Rev. ${a.rev} · güncelleme ${esc(fmtT(a.updated))} (${esc(a.updated_by)})</div>
+  p.innerHTML=`<div class="in"><button class="x" id="px">×</button><h4>${esc(a.tag)} · ${esc(a.model||a.type||a.cat)} <button class="btn" id="pqr" style="font-weight:400;font-size:12px;padding:2px 9px;vertical-align:middle">QR etiketi</button></h4><div class="text-mut">${stTag(a.status)} ${a.state!=="aktif"?`<span class="tag">${a.state==="hurda"?"hurda":"arşiv"}</span>`:""} Rev. ${a.rev} · güncelleme ${esc(fmtT(a.updated))} (${esc(a.updated_by)})</div>
   ${a.scrap?`<div class="card" style="padding:8px 10px;margin-top:8px"><b>Hurda:</b> ${esc(a.scrap.reason)} · ${esc(a.scrap.date)}${a.scrap.note?" · "+esc(a.scrap.note):""}${a.scrap.doc?` · <a style="cursor:pointer;color:var(--teal2)" class="adoc" data-no="${esc(a.scrap.doc)}">${esc(a.scrap.doc)}</a>`:""}</div>`:""}
   <div class="f" style="display:grid;grid-template-columns:1fr 1fr;gap:0 10px">${ASF.map(([k,l,dl])=>`<div><label>${l}</label><input id="pf_${k}" value="${esc(k==="unit"?(a.unit||""):a[k]??"")}" ${dl?`list="dl-${dl}"`:""} ${ed?"":"disabled"}></div>`).join("")}
    <div><label>Kullanım durumu</label><select id="pf_status" ${ed?"":"disabled"}>${AS.statuses.map(s=>`<option${s===a.status?" selected":""}>${esc(s)}</option>`).join("")}</select></div><div></div>
@@ -2383,7 +2430,7 @@ async function asPanel(id){
   <h4 style="margin:12px 0 4px">BT Destek talepleri</h4>${hdT.length?`<table class="tb"><thead><tr><th>No</th><th>Konu</th><th>Durum</th><th>Güncelleme</th></tr></thead><tbody>${hdT.map(x=>`<tr class="hdlnk" data-id="${esc(x.id)}" style="cursor:pointer"><td>${esc(x.no_str)}</td><td>${esc(x.subject)}</td><td>${hdTag(x.status)}</td><td>${esc(fmtT(x.updated))}</td></tr>`).join("")}</tbody></table>`:'<div class="sub2">Bu demirbaşla ilişkili talep yok.</div>'}
   <h4 style="margin:12px 0 4px">Zimmet geçmişi</h4>${asg?`<table class="tb"><thead><tr><th>Kullanıcı</th><th>Başlangıç</th><th>Bitiş</th><th>Tutanak</th></tr></thead><tbody>${asg}</tbody></table>`:'<div class="sub2">Zimmet kaydı yok.</div>'}
   <h4 style="margin:12px 0 4px">Revizyon geçmişi</h4>${hist||'<div class="sub2">Kayıt yok.</div>'}</div>`;
-  $("#px").onclick=closePanel;$$(".adoc").forEach(x=>x.onclick=()=>openDoc(x.dataset.no));
+  $("#px").onclick=closePanel;$("#pqr").onclick=()=>window.open("/api/assets/item/"+id+"/label","_blank");$$(".adoc").forEach(x=>x.onclick=()=>openDoc(x.dataset.no));
   $$(".hdlnk").forEach(x=>x.onclick=()=>hdPanel({id:x.dataset.id}));
   if(ed){
     $("#psv").onclick=async()=>{const f={};ASF.forEach(([k])=>f[k]=$("#pf_"+k).value);f.status=$("#pf_status").value;f.notes=$("#pf_notes").value;
@@ -2827,13 +2874,41 @@ async function setAudit(T){
 }
 async function setAcc(T){
   const a=await fetch("/api/admin/access").then(r=>r.json()).catch(()=>({}));
+  const ig=await fetch("/api/settings/integration").then(r=>r.json()).catch(()=>({}));
   T.innerHTML=`<div class="card"><h3>Yedekleme</h3><p class="hint">Veri klasöründeki tüm dosyaları (ayarlar, cihazlar, trafik, ajanlar, uyarılar, <b>şifreleme anahtarı</b>) tek zip olarak indirir. Dosya parolaları ve anahtarı içerdiği için güvenli yerde saklayın.</p><a class="btn pri" href="/api/backup" download>Yedeği indir</a></div>
   <div class="card"><h3>HTTPS</h3><p class="hint">Şu an: <b>${a.https?"HTTPS":"HTTP"}</b>${a.config_https!==a.https?` · config.json'da ${a.config_https?"HTTPS":"HTTP"} olarak ayarlı, yeniden başlatma bekliyor`:""}. HTTPS açılınca otomatik üretilen (kendinden imzalı) sertifika kullanılır; tarayıcı bir kez uyarı verir.</p>
   <label class="text-ink"><input type="checkbox" id="hs"${a.config_https?" checked":""}> HTTPS kullan</label> <button class="btn" id="hsv">Kaydet</button> <button class="btn dng" id="hsr">Hizmeti yeniden başlat</button> <span class="msg" id="hsm"></span>
-  <p class="hint" style="margin-top:10px"><b>Dikkat:</b> HTTP ↔ HTTPS değişince adres şeması değişir. Kurulu ajanlar eski adrese bağlanmaya çalışır ve çevrimdışı görünür; ajanları yeni adresle yeniden kurmanız (Ajanlar › Kurulum bilgisi) gerekir. Yeniden başlatma birkaç saniye sürer; hizmet yalnızca Windows hizmeti olarak çalışıyorsa otomatik geri gelir.</p></div>`;
+  <p class="hint" style="margin-top:10px"><b>Dikkat:</b> HTTP ↔ HTTPS değişince adres şeması değişir. Kurulu ajanlar eski adrese bağlanmaya çalışır ve çevrimdışı görünür; ajanları yeni adresle yeniden kurmanız (Ajanlar › Kurulum bilgisi) gerekir. Yeniden başlatma birkaç saniye sürer; hizmet yalnızca Windows hizmeti olarak çalışıyorsa otomatik geri gelir.</p></div>
+  <div class="card"><h3>Entegrasyon API'si (salt okunur)</h3><p class="hint">Dış araçların (SIEM, pano, raporlama) cihaz envanteri, uyarı özeti ve uyumluluk skorunu <b>salt okunur</b> olarak çekmesi için bir anahtar üretir. Anahtar yalnızca oluşturulduğu an gösterilir; sunucu yalnızca özetini (hash) saklar. İstek başlığı: <code>X-API-Key: &lt;anahtar&gt;</code> (veya <code>Authorization: Bearer &lt;anahtar&gt;</code>).</p>
+  <div id="igSt"></div>
+  <div id="igKeyBox" style="display:none;margin-top:10px;padding:10px 12px;background:var(--bg);border:1px solid var(--teal2);border-radius:var(--r-sm)"><div class="text-mut" style="margin-bottom:4px">Yeni anahtar — bu değeri şimdi kopyalayın, bir daha gösterilmeyecek:</div><code id="igKeyVal" style="word-break:break-all;font-size:13px"></code></div>
+  <div style="margin-top:10px"><button class="btn pri" id="igNew">${ig.enabled?"Anahtarı yenile":"Anahtar oluştur"}</button> ${ig.enabled?'<button class="btn dng" id="igRev">İptal et</button>':""} <span class="msg" id="igm"></span></div>
+  <p class="hint" style="margin-top:10px">Uç noktalar: <code>GET /api/ext/status</code>, <code>/api/ext/devices</code>, <code>/api/ext/alerts</code>, <code>/api/ext/compliance</code>.</p></div>`;
   const say=(t,ok)=>{$("#hsm").textContent=t;$("#hsm").className="msg "+(ok?"ok":"er")};
   $("#hsv").onclick=async()=>{const r=await(await J("PUT","/api/admin/access",{https:$("#hs").checked})).json();say(r.ok?"Kaydedildi. Geçerli olması için hizmeti yeniden başlatın.":r.error,r.ok)};
   $("#hsr").onclick=async()=>{if(!confirm("Hizmet yeniden başlatılsın mı? Ajanlar ve tarayıcılar birkaç saniye bağlanamaz."))return;await J("POST","/api/admin/restart");say("Yeniden başlatılıyor… sayfa birkaç saniye sonra yenilenecek.",1);setTimeout(()=>location.reload(),9000)};
+  const sayIg=(t,ok)=>{$("#igm").textContent=t;$("#igm").className="msg "+(ok?"ok":"er")};
+  const paintIg=c=>{$("#igSt").innerHTML=c.enabled?`<span class="tag g">Aktif</span> <small class="text-mut">${esc(c.key_prefix)}… · oluşturuldu ${esc(fmtT(c.created))}${c.last_used?" · son kullanım "+esc(fmtT(c.last_used)):" · henüz kullanılmadı"}</small>`:'<span class="tag">Kapalı</span> <small class="text-mut">henüz anahtar oluşturulmadı</small>'};
+  paintIg(ig);
+  $("#igNew").onclick=async()=>{
+    if(ig.enabled&&!confirm("Yeni anahtar oluşturulursa eski anahtar hemen geçersiz olur. Devam edilsin mi?"))return;
+    const r=await(await J("POST","/api/settings/integration-key")).json();
+    if(!r.ok){sayIg(r.error,0);return}
+    ig={enabled:true,key_prefix:r.key.slice(0,12),created:new Date().toISOString(),last_used:""};
+    paintIg(ig);
+    $("#igKeyBox").style.display="";$("#igKeyVal").textContent=r.key;
+    sayIg("Anahtar oluşturuldu.",1);
+    if(!$("#igRev")){const b=document.createElement("button");b.className="btn dng";b.id="igRev";b.textContent="İptal et";b.onclick=revoke;$("#igNew").after(b)}
+  };
+  async function revoke(){
+    if(!confirm("Entegrasyon anahtarı iptal edilsin mi? Dış araçların erişimi hemen kesilir."))return;
+    const r=await(await J("DELETE","/api/settings/integration-key")).json();
+    if(!r.ok){sayIg(r.error,0);return}
+    ig={enabled:false};paintIg(ig);$("#igKeyBox").style.display="none";sayIg("İptal edildi.",1);
+    if($("#igNew"))$("#igNew").textContent="Anahtar oluştur";
+    if($("#igRev"))$("#igRev").remove();
+  }
+  if($("#igRev"))$("#igRev").onclick=revoke;
 }
 
 /* ---------- Active Directory ---------- */
@@ -3160,8 +3235,19 @@ function showLicBanner(l){
   b.innerHTML=`<b>Deneme süresi doldu.</b> Veriler görüntülenmeye devam eder; yeni işlem yapmak için bir lisans anahtarı yükleyin. ${ME.role==="admin"?'<a id="licBtn">Lisans sayfasına git</a>':""}`;
   const a=$("#licBtn");if(a)a.onclick=()=>{setView("settings");STAB="lic";render()};
 }
+function totpGate(){
+  document.body.innerHTML=`<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg)"><div class="card" style="max-width:420px;width:92%;padding:24px"><h3 style="margin-top:0">İki adımlı doğrulama gerekli</h3><p class="hint">Yönetici, hesabınız için iki adımlı doğrulamayı (2FA) zorunlu kıldı. Devam etmeden önce kurulumu tamamlamanız gerekir.</p><div id="tfg"></div><div style="margin-top:14px;text-align:right"><button class="btn" id="tfgOut">Çıkış yap</button></div></div></div>`;
+  $("#tfgOut").onclick=async()=>{await J("POST","/logout");location.href="/login"};
+  const h=$("#tfg");
+  h.innerHTML=`<p style="color:var(--mut);font-size:12.5px">Google Authenticator, Microsoft Authenticator veya benzeri bir uygulama ile ikinci bir doğrulama kodu isteyin.</p><button class="btn pri" id="ts">Kurulumu başlat</button> <span class="msg" id="tm"></span>`;
+  $("#ts").onclick=async()=>{const r=await(await J("POST","/api/2fa/setup")).json();if(!r.secret){$("#tm").textContent=r.error;$("#tm").className="msg er";return}
+    h.innerHTML=`<p style="color:var(--mut);font-size:12.5px">Uygulamada <b>Anahtar gir / Elle ekle</b> (zaman tabanlı) seçeneğini seçin ve aşağıdaki anahtarı yazın:</p><div style="font:600 15px monospace;letter-spacing:.06em;word-break:break-all;background:#14171b;border:1px solid var(--line);padding:10px;border-radius:4px;user-select:all">${esc(r.secret.replace(/(.{4})/g,"$1 ").trim())}</div>
+    <div class="f"><label>Uygulamadaki 6 haneli kod</label><input id="tc" inputmode="numeric" maxlength="8"></div><div style="margin-top:10px"><button class="btn pri" id="te">Doğrula ve aç</button> <span class="msg" id="tm"></span></div>`;
+    $("#te").onclick=async()=>{const r=await(await J("POST","/api/2fa/enable",{code:$("#tc").value})).json();if(r.ok)location.reload();else{$("#tm").textContent=r.error;$("#tm").className="msg er"}}};
+}
 async function init(){
   ME=await fetch("/api/me").then(r=>r.json());
+  if(ME.totp_required&&!ME.totp){totpGate();return}
   $("#cMe").innerHTML=`${avatarImg(ME.user,ME.avatar,22)} <span>${esc(ME.display_name||ME.user)}<small>${ME.role==="admin"?"yönetici":"izleyici"}</small></span>`;
   $("#cMe").style.cursor="pointer";$("#cMe").style.display="flex";$("#cMe").style.alignItems="center";$("#cMe").style.gap="7px";$("#cMe").title="Hesabım";$("#cMe").onclick=myPanel;
   showLicBanner(ME.license);
@@ -3177,9 +3263,11 @@ async function init(){
   const v=location.hash.slice(1);if(["dash","map","list","traffic","settings","sw","agents","schema","vpn","ports","alerts","ad","sess","assets","phish","patches","wiki","hd"].includes(v))view=v;
   try{PCAT=await fetch("/api/ports/catalog").then(r=>r.json());Object.entries(PCAT.ports).forEach(([p,i])=>{PORTN[p]=i.n;if(i.r)PORTR[p]=[i.r,i.t||""]})}catch(e){}
   await loadAll();loadAlN();drawNav();render();poll();
+  if(location.pathname.startsWith("/a/")){const aid=location.pathname.slice(3);history.replaceState(null,"","/#assets");view="assets";drawNav();render();if(!AS)await loadAssets();asPanel(aid)}
   const d=await fetch("/api/dashboard").then(r=>r.json());$("#cSrv").innerHTML=`<i></i>Sunucu ${esc(d.server.ip)} · Çevrim içi`;
   $("#cSrv").style.cursor="pointer";$("#cSrv").title="Sunucu detayları";$("#cSrv").onclick=serverPanel;
   setInterval(async()=>{if(document.hidden)return;if(["map","list","traffic"].includes(view)&&!SCAN.running){try{await loadAll();if(view==="traffic")drawTraffic($("#content"));else if(view==="list"&&!$("#fq")?.matches(":focus"))drawList($("#content"))}catch(e){}}else if(view==="dash")drawDash($("#content"));poll.was=poll.was},30000);
 }
 init();
+if("serviceWorker" in navigator){window.addEventListener("load",()=>{navigator.serviceWorker.register("/sw.js").catch(()=>{})})}
 </script></body></html>

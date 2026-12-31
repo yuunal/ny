@@ -324,6 +324,9 @@ func (s *Server) agentCheckin(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if c.Status == "pending" || resend {
+			if c.Type == "patch_install" && s.app.patchInstallHeld() {
+				continue // bakım penceresi dışında: "pending" kalır, pencere açılınca gönderilir
+			}
 			c.Status, c.Sent = "sent", nowISO()
 			resp.Commands = append(resp.Commands, proto.Command{ID: c.ID, Type: c.Type, Params: c.Params})
 		}

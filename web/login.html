@@ -47,6 +47,6 @@ $("#f").onsubmit=async e=>{e.preventDefault();$("#e").textContent="";$("#b").dis
   try{const body={username:u,password:p};if($("#cw").style.display==="")body.code=$("#c").value.trim();
     const r=await post(setup?"/api/setup":"/login",body);const j=await r.json().catch(()=>({}));
     if(r.ok&&j.need_code){$("#cw").style.display="";$("#s").textContent="İki adımlı doğrulama: telefonunuzdaki uygulamadaki kodu girin.";$("#c").focus();$("#b").disabled=false;return}
-    if(r.ok)location.href="/";else{$("#e").textContent=j.error||"Giriş başarısız";$("#b").disabled=false}
+    if(r.ok){const ret=new URLSearchParams(location.search).get("return");location.href=(ret&&/^\/a\/[A-Za-z0-9_-]+$/.test(ret))?ret:"/"}else{$("#e").textContent=j.error||"Giriş başarısız";$("#b").disabled=false}
   }catch(x){$("#e").textContent="Sunucuya ulaşılamadı";$("#b").disabled=false}};
 </script></body></html>

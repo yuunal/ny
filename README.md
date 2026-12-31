@@ -41,6 +41,14 @@ Kaldırma: `NetworkYonetimiAjan.exe /uninstall /S`. Elle deneme: `/CONSOLE` (hiz
 - Ajan verisi: `%ProgramData%\NetworkYonetimiAjan` (agent.json, agent.log).
 
 
+## 1.25.0 (Entegrasyon API'si, PWA, QR etiketler, yama bakım penceresi, lisans takibi, kullanıcı bazında 2FA)
+- **Dışa açık entegrasyon API'si:** Ayarlar › Erişim ve yedek'ten salt-okunur bir API anahtarı oluşturulabiliyor (SIEM/pano/raporlama araçları için). `GET /api/ext/status`, `/devices`, `/alerts`, `/compliance` uçları `X-API-Key` (veya `Authorization: Bearer`) ile çalışır; anahtar yalnızca oluşturulduğu an gösterilir, sunucuda özeti (hash) saklanır.
+- **Ana ekrana ekleme (PWA):** Uygulama artık telefon/bilgisayarda ana ekrana eklenebilen bir uygulama gibi kurulabiliyor (manifest + servis çalışanı). Servis çalışanı yalnızca uygulama kabuğunu önbelleğe alıyor; API ve kişisel veri uçlarına hiç dokunmuyor.
+- **Envanter Takibi için QR/barkod etiketleri:** her zimmet kaydı için tek tıkla yazdırılabilir QR etiket (tek kayıt veya toplu) üretiliyor; etiketi telefonla okutmak doğrudan ilgili kaydın detay panelini açıyor (oturum açık değilse önce girişe yönlendirip sonra kayda dönüyor).
+- **Yama Yönetimi'nde bakım penceresi:** yönetici isterse bir saat aralığı tanımlayarak, elle onayladığı kurulum komutlarının yalnızca bu saatler içinde (ör. geceleri) bilgisayarlara gönderilmesini sağlayabiliyor; kurulum hâlâ yalnızca yönetici tarafından elle başlatılıyor, otomatik/kendiliğinden kurulum yok.
+- **Yazılım lisans/sözleşme takibi:** Yazılım Yönetimi'ne yeni bir "Lisans Takibi" sekmesi eklendi — ürün başına koltuk (seat) sayısı ve bitiş tarihi girilebiliyor; kurulu kopya sayısı envanterden anlık hesaplanıyor, koltuk aşımı ve süresi yaklaşan/dolan lisanslar diğer uyarılar gibi Uyarılar'a düşüyor.
+- **Kullanıcı bazında 2FA zorunluluğu:** yönetici, Ayarlar › Kullanıcılar'dan belirli bir kullanıcı için iki adımlı doğrulamayı zorunlu kılabiliyor. Zorunlu kılınan ve henüz kurmamış bir kullanıcı giriş yaptığında, kurulumu tamamlayana kadar hesabı kısıtlı bir ekranla karşılaşıyor (yalnızca 2FA kurulumu ve çıkış yapabiliyor).
+
 ## 1.24.0 (Kenar çubuğu daraltma, mobil uyumluluk ve görsel ince ayarlar)
 - Kenar çubuğu artık daraltılabiliyor: başlık çubuğundaki ok düğmesiyle yalnızca simgeler kalacak şekilde küçültülüp genişletilebiliyor, tercih tarayıcıda hatırlanıyor.
 - Boş durum (`Henüz ... yok` gibi) ekranlarına küçük bir simge eklendi; 93 farklı boş-durum görünümünün tamamını kapsıyor.
