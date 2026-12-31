@@ -2837,7 +2837,10 @@ async function drawAD(c){
   const pct=n=>act.length?Math.round(n*100/act.length)+"%":"0%",never=act.filter(x=>!x.last_logon).length,s90=act.filter(x=>x.stale_days>=90).length,dis=L.length-act.length;
   $("#adb").innerHTML=`<div class="kpis"><div class="kpi"><small>AD bilgisayar hesabı</small><b>${L.length}</b><em>son çekim: ${esc(fmtT(r.at))}</em></div><div class="kpi"><small>Envanterde bulunmayan</small><b>${un}</b><em>AD'de var, ağda görülmedi</em></div><div class="kpi"><small>Eski hesap (${r.stale_days}+ gün)</small><b>${st}</b><em>temizlik adayı</em></div><div class="kpi"><small>AD dışı Windows cihaz</small><b>${r.not_in_ad||0}</b><em>çevrimiçi, AD'de adı yok</em></div></div>
   <div class="kpis" style="margin-top:10px"><div class="kpi"><small>Ajan kurulu (etkin hesaplar)</small><b>${withAg.length}</b><em>${pct(withAg.length)} · ${agOn} çevrimiçi, ${agOff} çevrimdışı</em></div><div class="kpi"><small>Ajan yok</small><b>${agNo}</b><em>${pct(agNo)} · kurulum gerekiyor</em></div><div class="kpi"><small>Eski ajan sürümü</small><b>${agOld}</b><em>en yeni: v${esc(lat)}</em></div><div class="kpi"><small>Devre dışı hesap</small><b>${dis}</b><em>${never} etkin hesap hiç oturum açmamış</em></div></div>
-  <div class="kpis" style="margin-top:10px"><div class="kpi"><small>İşletim sistemi dağılımı (etkin)</small><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${Object.entries(oc).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<span class="tag ${k==="Eski Windows"?"r":k==="Windows 11"?"g":"b"}" style="font-size:13px;padding:3px 9px">${esc(k)} · ${v} (${pct(v)})</span>`).join("")}</div></div><div class="kpi"><small>90+ gündür oturum açmayan (etkin)</small><b>${s90}</b><em>${st} hesap ${r.stale_days}+ gün</em></div></div>${r.err?`<div class="cnt" style="color:var(--amber);margin-bottom:8px">${esc(r.err)}</div>`:""}<div class="card" style="padding:12px"><div id="adt"></div></div>`;
+  <div class="kpis" style="margin-top:10px"><div class="kpi"><small>İşletim sistemi dağılımı (etkin)</small><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${Object.entries(oc).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<span class="tag ${k==="Eski Windows"?"r":k==="Windows 11"?"g":"b"}" style="font-size:13px;padding:3px 9px">${esc(k)} · ${v} (${pct(v)})</span>`).join("")}</div></div><div class="kpi"><small>90+ gündür oturum açmayan (etkin)</small><b>${s90}</b><em>${st} hesap ${r.stale_days}+ gün</em></div></div>${r.err?`<div class="cnt" style="color:var(--amber);margin-bottom:8px">${esc(r.err)}</div>`:""}
+  ${admin()&&agNo>0?`<div class="card" style="padding:10px 12px;margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="sub2" style="margin:0">Ajanı olmayan ${agNo} etkin bilgisayar var.</span><button class="btn pri" id="wrOpen" style="margin-left:auto">WinRM ile ajan kur</button></div>`:""}
+  <div class="card" style="padding:12px;margin-top:10px"><div id="adt"></div></div>`;
+  if($("#wrOpen"))$("#wrOpen").onclick=()=>winrmModal(act.filter(x=>!x.ag));
   gridTable($("#adt"),"adc",[
     {k:"n",t:"Bilgisayar",val:x=>x.name},{k:"os",t:"İşletim sistemi",type:"sel",val:x=>x.os||"—",cell:x=>esc(x.os||"—")+(x.os_ver?` <small style="color:var(--mut)">${esc(x.os_ver)}</small>`:"")},
     {k:"ou",t:"OU",type:"sel",val:x=>x.ou||"—"},
@@ -2847,6 +2850,40 @@ async function drawAD(c){
     {k:"m",t:"Envanter",type:"sel",val:x=>x.matched?(x.online?"çevrimiçi":"çevrimdışı"):"yok",cell:x=>x.matched?`<span class="tag ${x.online?"g":""}">${x.online?"çevrimiçi":"çevrimdışı"}</span> ${esc(x.ip)}`:'<span class="tag r">yok</span>'},
     {k:"ds",t:"Durum",type:"sel",val:x=>x.disabled?"devre dışı":"etkin"},{k:"de",t:"Açıklama",val:x=>x.desc||""}
   ],L,{sort:"ll",dir:1,empty:"Kayıt yok",count:x=>x.length+" bilgisayar",onRow:x=>adPanel(x)});
+}
+
+function winrmModal(targets){
+  const list=targets.map(x=>({name:x.name,host:x.matched&&x.ip?x.ip:x.name}));
+  if(!list.length){alert("Ajanı olmayan, etkin AD bilgisayarı yok.");return}
+  const body=`<div style="max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:6px 10px;margin-bottom:10px">
+   <label style="display:block;margin-bottom:4px"><input type="checkbox" id="wrAll" checked> Tümü (${list.length})</label>
+   ${list.map((x,i)=>`<label style="display:block;padding:2px 0"><input type="checkbox" class="wrc" data-i="${i}" checked> ${esc(x.name)} <small style="color:var(--mut)">${esc(x.host)}</small></label>`).join("")}
+  </div><div class="f">${minp("wru","Kullanıcı adı")}${minp("wrp","Parola","","","password")}${minp("wrd","Etki alanı (boşsa yerel hesap)")}
+   <label style="color:var(--ink)"><input type="checkbox" id="wrh"> WinRM için HTTPS (5986) kullan</label>
+   <label style="color:var(--ink)"><input type="checkbox" id="wri"> Hedefin WinRM sertifikasını doğrulama (yalnızca HTTPS)</label></div>
+  <p class="sub2">Parola hiçbir yerde saklanmaz; yalnızca bu işlem süresince kullanılır. Hedefte WinRM açık ve girilen hesap hedefte yerel yönetici olmalı (yalnızca NTLM desteklenir).</p>`;
+  const o=modal("WinRM ile uzaktan ajan kurulumu",body,"Kur",async o=>{
+    const idxs=[...o.querySelectorAll(".wrc:checked")].map(c=>+c.dataset.i),sel=idxs.map(i=>list[i]);
+    if(!sel.length)return "En az bir bilgisayar seçin";
+    if(!mv(o,"wru"))return "Kullanıcı adı girin";
+    const pw=o.querySelector("#wrp").value;if(!pw)return "Parola girin";
+    const m=o.querySelector("#mm");m.textContent=`${sel.length} bilgisayara bağlanılıyor… (birkaç dakika sürebilir)`;m.className="msg";
+    o.querySelector("#mok").disabled=true;o.querySelector("#mcn").disabled=true;const oc0=o.onclick;o.onclick=null;
+    let d;try{
+      const resp=await J("POST","/api/agents/winrm-install",{targets:sel.map(x=>({id:x.name,host:x.host})),username:mv(o,"wru"),password:pw,domain:mv(o,"wrd"),https:o.querySelector("#wrh").checked,insecure:o.querySelector("#wri").checked});
+      d=await resp.json().catch(()=>({}));
+      if(!resp.ok){o.querySelector("#mok").disabled=false;o.querySelector("#mcn").disabled=false;o.onclick=oc0;return d.error||"İstek başarısız"}
+    }catch(e){o.querySelector("#mok").disabled=false;o.querySelector("#mcn").disabled=false;o.onclick=oc0;return "Bağlantı hatası"}
+    winrmResultModal(d.results||[]);
+    return true;
+  },true);
+  o.querySelector("#wrAll").onchange=e=>{o.querySelectorAll(".wrc").forEach(c=>c.checked=e.target.checked)};
+}
+function winrmResultModal(results){
+  const ok=results.filter(r=>r.ok&&!r.already).length,already=results.filter(r=>r.already).length,fail=results.filter(r=>!r.ok).length;
+  const body=`<p class="sub2">${ok} kuruldu · ${already} zaten kuruluydu · ${fail} başarısız. Yeni kurulan ajanlar birkaç dakika içinde listede görünür.</p>
+  <table><thead><tr><th>Bilgisayar</th><th>Durum</th><th>Mesaj</th></tr></thead><tbody>${results.map(r=>`<tr><td>${esc(r.host)}</td><td><span class="tag ${r.already?"":r.ok?"g":"r"}">${r.already?"zaten kurulu":r.ok?"kuruldu":"başarısız"}</span></td><td style="max-width:360px;white-space:normal">${esc(r.msg||"")}</td></tr>`).join("")}</tbody></table>`;
+  modal("WinRM kurulum sonucu",body,"Kapat",async()=>{if(view==="ad")drawAD($("#content"));return true},true);
 }
 
 let ADT="gen";

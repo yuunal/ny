@@ -41,6 +41,11 @@ Kaldırma: `NetworkYonetimiAjan.exe /uninstall /S`. Elle deneme: `/CONSOLE` (hiz
 - Ajan verisi: `%ProgramData%\NetworkYonetimiAjan` (agent.json, agent.log).
 
 
+## 1.22.0 (WinRM ile uzaktan ajan kurulumu)
+- AD bilgisayarları sayfasında, ajanı olmayan etkin AD hesapları seçilip **"WinRM ile ajan kur"** düğmesiyle toplu uzaktan kurulum yapılabiliyor: yönetici bir kullanıcı adı/parola girer, sunucu her hedefe WinRM (NTLM) ile bağlanıp ajan paketini indirir, SHA-256'sını doğrular ve sessiz kurar.
+- Parola hiçbir yerde saklanmaz; yalnızca istek süresince bellekte tutulur. Denetim kaydına yalnızca hedef listesi ve sonuç özeti yazılır.
+- Yalnızca NTLM desteklenir (Kerberos/CredSSP yok); hedefte WinRM açık ve girilen hesap yerel yönetici olmalı.
+
 ## 1.21.9 (Küçük düzeltmeler: isim çakışması, yanıltıcı durum etiketi, eksik Wiki içeriği)
 - Açık tarama'daki yeni sekme "Yedekleme" iken, Ayarlar › Erişim ve yedek'teki sunucunun kendi yapılandırma yedeği indirme bölümü de aynı adı taşıyordu; karışmaması için sekme ve ilgili uyarı türü "Yedekleme durumu" olarak yeniden adlandırıldı.
 - Yama Yönetimi'nde eksik güncellemesi olmayan bir bilgisayar, kurulum hiç tetiklenmediği için yanıltıcı biçimde turuncu "güncellenmedi" etiketiyle görünüyordu; artık bu durumda yeşil "eksik yok" gösteriliyor (sütun adı da netlik için "Kurulum durumu" oldu).

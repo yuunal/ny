@@ -247,6 +247,7 @@ func (s *Server) Routes() http.Handler {
 	m.HandleFunc("GET /api/commands", s.auth(false, s.commandsList))
 	m.HandleFunc("GET /api/audit", s.auth(true, s.auditList))
 	m.HandleFunc("GET /api/agents/enroll-info", s.auth(true, s.enrollInfo))
+	m.HandleFunc("POST /api/agents/winrm-install", s.auth(true, s.winrmInstall))
 	m.HandleFunc("POST /api/agents/enroll-info", s.auth(true, s.enrollInfo))
 	m.HandleFunc("PUT /api/devices/bulk", s.auth(true, s.devBulk))
 	m.HandleFunc("GET /api/update", s.auth(true, s.updateGet))

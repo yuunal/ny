@@ -357,6 +357,14 @@ Trafik izlemeyi açma/kapama ve saklama süresi için: [[settings:traf|Ayarlar �
 ## Kullanım
 Oltalama Simülasyonu'nda hedef kullanıcı seçerken ve raporlarda bilgisayar/kullanıcı eşleştirmesi için kullanılır.
 
+## Uzaktan ajan kurulumu (WinRM)
+Ajanı olmayan, etkin AD bilgisayar hesapları listede seçilip **"WinRM ile ajan kur"** düğmesiyle toplu kurulum yapılabilir. Yönetici bir kullanıcı adı/parola (yerel veya etki alanı hesabı) girer; sunucu her hedefe WinRM (NTLM) ile bağlanıp ajan paketini indirir, SHA-256'sını doğrular ve "/S /SERVER=... /KEY=..." ile sessiz kurar. Birkaç önemli nokta:
+- Hedef bilgisayarda WinRM açık olmalı (çoğu kurumsal ortamda GPO ile zaten açıktır; değilse hedefte elle "Enable-PSRemoting -Force" çalıştırılır) ve girilen hesabın hedefte **yerel yönetici** yetkisi olmalı.
+- Yalnızca NTLM desteklenir; Kerberos/CredSSP yoktur — bu nedenle etki alanı hesabıyla da bağlanılsa kimlik doğrulama NTLM üzerinden yürür.
+- Girilen parola hiçbir yerde (diskte, günlükte, denetim kaydında) saklanmaz; yalnızca o istek süresince bellekte tutulur ve atılır. Denetim kaydına yalnızca hedef listesi ve sonuç özeti ("3 bilgisayar: 2 başarılı, 1 başarısız") yazılır.
+- Hedefte ajan zaten kuruluysa dokunulmadan "zaten kurulu" olarak işaretlenir.
+- Gerçek Windows ortamında henüz doğrulanmamıştır (bkz. CLAUDE.md "Gerçek Windows'ta denenmemiş alanlar").
+
 ## İlgili ekranlar
 AD senkronizasyon ayarları (sunucu adresi, senkronizasyon aralığı) için: [[settings:ad|Ayarlar › Active Directory sayfasına git]]`)
 
