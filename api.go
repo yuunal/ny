@@ -342,6 +342,7 @@ func (s *Server) Routes() http.Handler {
 	m.HandleFunc("PUT /api/certs", s.auth(true, s.certsPut))
 	m.HandleFunc("POST /api/certs/check-now", s.auth(true, s.certsCheckNow))
 	m.HandleFunc("GET /api/helpdesk/technicians", s.authRoles(hdRoles, s.hdTechnicians))
+	m.HandleFunc("GET /api/helpdesk/templates", s.authRoles(hdRoles, s.hdTemplates))
 	m.HandleFunc("GET /api/helpdesk/settings", s.auth(true, s.hdSettingsGet))
 	m.HandleFunc("PUT /api/helpdesk/settings", s.auth(true, s.hdSettingsPut))
 	m.HandleFunc("POST /api/helpdesk/test-imap", s.auth(true, s.hdTestIMAP))

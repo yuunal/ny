@@ -1967,6 +1967,7 @@ async function hdPanel(row){
   <div style="margin-top:8px"><button class="btn" id="hp_sv">Güncelle</button> <span class="msg" id="hp_sm"></span></div>`:`<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">${hdTag(t.status)}<span class="hd-chip">${esc(t.category)}</span>${hdPriTag(t.priority)}${t.assignee?`<span class="hd-chip">👤 ${esc(t.assignee)}</span>`:""}</div>${assetLine}`}
   <div class="hd-thread">${(t.messages||[]).map(hdMsgDiv).join("")}</div>
   ${canHD()?`<div class="hd-compose">
+  <div class="bar" style="margin-bottom:6px"><label style="font-size:12px;color:var(--mut)">Hazır şablon</label><select id="hp_tpl" style="max-width:260px"><option value="">(seçiniz)</option></select></div>
   <textarea id="hp_body" rows="4" placeholder="Yanıtınızı yazın…"></textarea>
   <div class="bar"><button class="btn pri" id="hp_send">↩ Yanıtla (e-posta gider)</button><button class="btn" id="hp_note">📝 İç not ekle</button><button class="btn" id="hp_wiki">📎 Wiki bağlantısı ekle</button><span class="msg" id="hp_m"></span></div>
   </div>`:""}
@@ -1998,6 +1999,21 @@ async function hdPanel(row){
         ta.value=ta.value?ta.value.replace(/\s*$/,"")+" "+link+" ":link+" ";ta.focus();
         return true});
     };
+    (async()=>{
+      const x=await fetch("/api/helpdesk/templates").then(r=>r.json()).catch(()=>({templates:[]}));
+      const L=x.templates||[];
+      if(!L.length)return;
+      const sel=$("#hp_tpl");
+      sel.insertAdjacentHTML("beforeend",L.map((tp,i)=>`<option value="${i}">${esc(tp.name)}</option>`).join(""));
+      sel.onchange=()=>{
+        if(sel.value==="")return;
+        const tp=L[+sel.value];if(!tp)return;
+        const name=t.from_name||t.from_mail||"";
+        const body=tp.body.replaceAll("{isim}",name).replaceAll("{no}",t.no_str||"");
+        if($("#hp_body").value.trim()&&!confirm("Yanıt alanındaki metnin üzerine yazılsın mı?")){sel.value="";return}
+        $("#hp_body").value=body;sel.value="";$("#hp_body").focus();
+      };
+    })();
   }
 }
 async function hdAssetDatalist(){
@@ -2958,6 +2974,7 @@ async function setHD(T){
   const SLA={};HD_PRIS.forEach(p=>SLA[p]={first_hours:0,resolve_hours:0,...(c.sla||{})[p]});
   const CATS=(c.categories||[]).map(x=>({name:x.name||"",keywords:(x.keywords||[]).join(", "),default_assignee:x.default_assignee||""}));
   const TECHS=(c.technicians||[]).map(x=>({name:x.name||"",email:x.email||""}));
+  const TPLS=(c.templates||[]).map(x=>({name:x.name||"",body:x.body||""}));
   const ck=(id,v,t)=>`<label class="text-ink"><input type="checkbox" id="${id}"${v?" checked":""}> ${t}</label>`;
   T.innerHTML=`<div class="card"><h3>BT Destek — e-posta ile talep</h3><p class="hint">Çalışanların bir destek kutusuna (ör. destek@firma.com) gönderdiği e-postalardan otomatik talep oluşturur. Kutu IMAP ile düzenli aralıklarla kontrol edilir.</p>
   <div class="frm"><label>Açık</label>${ck("hd_e",c.enabled,"E-posta ile talep almayı etkinleştir")}
@@ -2982,6 +2999,7 @@ async function setHD(T){
   <div class="frm" style="margin-bottom:10px"><label>AD teknisyen grubu (ops.)</label><input id="hd_adtech" value="${esc(c.ad_tech_group||"")}" placeholder="BT-Teknisyenler"></div>
   <div style="margin-bottom:10px"><button class="btn" id="hdas">AD'den senkronla</button> <span class="msg" id="hdasm"></span></div>
   <div id="hdtechs"></div><button class="btn" id="hdta">+ Teknisyen ekle</button></div>
+  <div class="card"><h3>Hazır yanıt şablonları</h3><p class="hint">Talep yanıt ekranında seçilebilen hazır metinler. <code>{isim}</code> talep sahibinin adıyla, <code>{no}</code> talep numarasıyla (ör. TKT-000123) otomatik değiştirilir.</p><div id="hdtpls"></div><button class="btn" id="hdtpa">+ Şablon ekle</button></div>
   <div class="hint" style="margin:4px 0 0">${c.last_poll?`Son kontrol: ${esc(fmtT(c.last_poll))}${c.last_err?" — hata: "+esc(c.last_err):(c.last_new?` — ${c.last_new} yeni talep`:" — sorun yok")}`:"Henüz kontrol edilmedi."}</div>
   <div class="sticky"><button class="btn pri" id="hdsv">Kaydet</button> <button class="btn" id="hdtt">Bağlantıyı test et</button> <button class="btn" id="hdpn">Şimdi kontrol et</button> <span class="msg" id="hdm"></span></div>`;
   $("#hd_tls").value=c.imap_tls===false?"0":"1";
@@ -2994,9 +3012,13 @@ async function setHD(T){
   const drawTechs=()=>{$("#hdtechs").innerHTML=TECHS.map((x,i)=>`<div class="fw" data-i="${i}"><div class="frm"><label>Ad</label><input data-k="name" value="${esc(x.name)}"><label>E-posta</label><input data-k="email" value="${esc(x.email)}" placeholder="(ops.)"></div><button class="btn dng fr">Kaldır</button></div>`).join("")||'<div class="empty" style="padding:14px">Henüz teknisyen eklenmedi.</div>';
     $$("#hdtechs .fw").forEach(el=>el.querySelectorAll("[data-k]").forEach(i=>i.oninput=()=>{TECHS[+el.dataset.i][i.dataset.k]=i.value}));
     $$("#hdtechs .fr").forEach(b=>b.onclick=()=>{TECHS.splice(+b.closest(".fw").dataset.i,1);drawTechs()})};
-  drawCats();drawTechs();
+  const drawTpls=()=>{$("#hdtpls").innerHTML=TPLS.map((x,i)=>`<div class="fw" data-i="${i}"><div class="frm"><label>Şablon adı</label><input data-k="name" value="${esc(x.name)}" placeholder="Ek bilgi rica"><label>Metin</label><textarea data-k="body" rows="3" style="grid-column:1/3">${esc(x.body)}</textarea></div><button class="btn dng fr">Kaldır</button></div>`).join("")||'<div class="empty" style="padding:14px">Henüz şablon eklenmedi.</div>';
+    $$("#hdtpls .fw").forEach(el=>el.querySelectorAll("[data-k]").forEach(i=>i.oninput=()=>{TPLS[+el.dataset.i][i.dataset.k]=i.value}));
+    $$("#hdtpls .fr").forEach(b=>b.onclick=()=>{TPLS.splice(+b.closest(".fw").dataset.i,1);drawTpls()})};
+  drawCats();drawTechs();drawTpls();
   $("#hdca").onclick=()=>{CATS.push({name:"",keywords:"",default_assignee:""});drawCats()};
   $("#hdta").onclick=()=>{TECHS.push({name:"",email:""});drawTechs()};
+  $("#hdtpa").onclick=()=>{TPLS.push({name:"",body:""});drawTpls()};
   const say=(t,ok)=>{$("#hdm").textContent=t;$("#hdm").className="msg "+(ok?"ok":"er")};
   const sayAs=(t,ok)=>{$("#hdasm").textContent=t;$("#hdasm").className="msg "+(ok?"ok":"er")};
   $("#hdas").onclick=async()=>{
@@ -3014,7 +3036,8 @@ async function setHD(T){
     sla:Object.fromEntries(HD_PRIS.map(p=>[p,{first_hours:+$(`[data-slap="${p}"][data-slak="first_hours"]`).value||0,resolve_hours:+$(`[data-slap="${p}"][data-slak="resolve_hours"]`).value||0}])),
     ad_tech_group:$("#hd_adtech").value.trim(),
     categories:CATS.map(x=>({name:x.name.trim(),keywords:unl(x.keywords),default_assignee:x.default_assignee.trim()})).filter(x=>x.name),
-    technicians:TECHS.map(x=>({name:x.name.trim(),email:x.email.trim()})).filter(x=>x.name)},imap_pass:$("#hd_w").value,oauth_secret:$("#hd_csec").value});
+    technicians:TECHS.map(x=>({name:x.name.trim(),email:x.email.trim()})).filter(x=>x.name),
+    templates:TPLS.map(x=>({name:x.name.trim(),body:x.body.trim()})).filter(x=>x.name&&x.body)},imap_pass:$("#hd_w").value,oauth_secret:$("#hd_csec").value});
   const save=async()=>{const x=await(await J("PUT","/api/helpdesk/settings",body())).json();if(!x.ok){say((x.errors||[x.error]).join(" · "),0);return false}$("#hd_w").value="";$("#hd_csec").value="";return true};
   $("#hdsv").onclick=async()=>{if(await save())say("Kaydedildi",1)};
   $("#hdtt").onclick=async()=>{say("deneniyor…",1);const x=await(await J("POST","/api/helpdesk/test-imap",{host:$("#hd_h").value.trim(),port:+$("#hd_p").value,user:$("#hd_u").value.trim(),pass:$("#hd_w").value,tls:$("#hd_tls").value==="1",

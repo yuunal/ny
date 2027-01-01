@@ -73,6 +73,13 @@ type HDTech struct {
 	Email string `json:"email,omitempty"`
 }
 
+// HDTemplate: talep yanıt ekranında seçilebilen hazır yanıt şablonu. Body içindeki {isim}/{no}
+// yer tutucuları arayüzde (talep sahibinin adı / talep numarasıyla) istemci tarafında doldurulur.
+type HDTemplate struct {
+	Name string `json:"name"`
+	Body string `json:"body"`
+}
+
 // HDSLA: bir önceliğe (düşük/normal/yüksek/acil) ait hedef süreler (saat). 0: o hedef kapalı.
 type HDSLA struct {
 	FirstHours   int `json:"first_hours"`   // talep açıldıktan sonra ilk (giden) yanıta kadar hedef süre
@@ -181,6 +188,7 @@ type HDCfg struct {
 	ADTechGroup   string           `json:"ad_tech_group,omitempty"` // dolu ise teknisyen listesi bu AD grubundan senkronlanır
 	Categories    []HDCategory     `json:"categories"`
 	Technicians   []HDTech         `json:"technicians"`
+	Templates     []HDTemplate     `json:"templates,omitempty"` // talep yanıt ekranında seçilebilen hazır yanıtlar
 	LastPoll      string           `json:"last_poll,omitempty"`
 	LastErr       string           `json:"last_err,omitempty"`
 	LastNew       int              `json:"last_new,omitempty"`
@@ -197,6 +205,11 @@ func defaultHDCfg() HDCfg {
 			{Name: "Hesap / Yetki", Keywords: []string{"şifre", "parola", "hesap", "yetki", "giriş yapamıyorum", "e-posta şifresi"}},
 		},
 		Technicians: []HDTech{},
+		Templates: []HDTemplate{
+			{Name: "Ek bilgi rica", Body: "Merhaba {isim},\n\nTalebinizi ({no}) inceleyebilmemiz için sorunu biraz daha detaylandırır mısınız? Mümkünse ekran görüntüsü de ekleyebilirsiniz.\n\nTeşekkürler."},
+			{Name: "Şifre sıfırlandı", Body: "Merhaba {isim},\n\nHesabınızın şifresi sıfırlandı; bir sonraki girişte yeni bir şifre belirlemeniz istenecek. Sorun devam ederse bize tekrar ulaşabilirsiniz.\n\nTeşekkürler."},
+			{Name: "Çözüldü, kapatılıyor", Body: "Merhaba {isim},\n\nTalebiniz ({no}) çözüldüğü için kapatıyoruz. Sorun tekrar ederse bu talebe yanıt vererek bize ulaşabilirsiniz.\n\nTeşekkürler."},
+		},
 	}
 }
 
@@ -1066,6 +1079,12 @@ func (s *Server) hdTechnicians(w http.ResponseWriter, r *http.Request, _ *User) 
 	jsonOut(w, 200, map[string]any{"technicians": out, "source": "manual"})
 }
 
+// hdTemplates: GET /api/helpdesk/templates — yanıt ekranındaki hazır şablon seçimi için
+// (teknisyen rolü de erişebilir; tam ayarlar yalnızca yöneticiye açıktır).
+func (s *Server) hdTemplates(w http.ResponseWriter, r *http.Request, _ *User) {
+	jsonOut(w, 200, map[string]any{"templates": s.app.st.D.Settings.Helpdesk.Templates})
+}
+
 func (s *Server) hdSettingsPut(w http.ResponseWriter, r *http.Request, u *User) {
 	var in struct {
 		Cfg         HDCfg  `json:"cfg"`
@@ -1150,6 +1169,22 @@ func (s *Server) hdSettingsPut(w http.ResponseWriter, r *http.Request, u *User) 
 	for i := range c.Technicians {
 		c.Technicians[i].Name = cleanStr(c.Technicians[i].Name, 120)
 		c.Technicians[i].Email = cleanStr(c.Technicians[i].Email, 160)
+	}
+	if len(c.Templates) > 60 {
+		errs = append(errs, "en çok 60 şablon olabilir")
+	}
+	for i := range c.Templates {
+		c.Templates[i].Name = cleanStr(c.Templates[i].Name, 80)
+		c.Templates[i].Body = cleanStr(c.Templates[i].Body, 4000)
+	}
+	{
+		kept := make([]HDTemplate, 0, len(c.Templates))
+		for _, t := range c.Templates {
+			if t.Name != "" && t.Body != "" {
+				kept = append(kept, t)
+			}
+		}
+		c.Templates = kept
 	}
 	if len(in.Pass) > 400 {
 		errs = append(errs, "IMAP parolası çok uzun")

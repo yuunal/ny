@@ -41,6 +41,9 @@ Kaldırma: `NetworkYonetimiAjan.exe /uninstall /S`. Elle deneme: `/CONSOLE` (hiz
 - Ajan verisi: `%ProgramData%\NetworkYonetimiAjan` (agent.json, agent.log).
 
 
+## 1.27.1 (BT Destek: hazır yanıt şablonları)
+- **Hazır yanıt şablonları:** Ayarlar › BT Destek'e eklenen yeni bölümden isim+metin çiftleri olarak tanımlanıyor; talep yanıt ekranında açılır listeden seçilince yanıt kutusuna otomatik doluyor. Metin içindeki `{isim}` talep sahibinin adıyla, `{no}` talep numarasıyla (ör. TKT-000123) değiştiriliyor.
+
 ## 1.27.0 (Yönetici özet e-postası, lokasyon sağlık skoru, tutanak bütünlük doğrulama, otomatik tema)
 - **Envanter yaşam döngüsü uyarısı:** amortisman süresi dolmuş aktif demirbaşlar için "yenileme zamanı" uyarısı düşüyor; aynı zamanda sık BT Destek talebi alan (son N günde en az X talep) ve amortismanı dolmuş/dolmaya yakın cihazlar için ayrıca "değiştirmeyi düşünün" uyarısı oluşuyor. Eşikler Ayarlar › Uyarılar'dan ayarlanabiliyor.
 - **Haftalık/aylık yönetici özet e-postası:** Ayarlar › Uyarılar'a eklenen yeni bölümden açılabiliyor; açık uyarı sayıları, gölge BT bulguları, bekleyen ikinci onaylar ve yama durumunun kısa bir özetini seçilen gün/saatte otomatik e-posta ile gönderiyor ("şimdi gönder" ile anında da denenebiliyor).
