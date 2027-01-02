@@ -41,6 +41,10 @@ Kaldırma: `NetworkYonetimiAjan.exe /uninstall /S`. Elle deneme: `/CONSOLE` (hiz
 - Ajan verisi: `%ProgramData%\NetworkYonetimiAjan` (agent.json, agent.log).
 
 
+## 1.27.2 (AD bilgisayarları: seçmeli WinRM kurulumu, uç nokta güvenliği detayı)
+- **AD bilgisayarları — WinRM ile seçmeli ajan kurulumu:** listeye seçim kutuları eklendi; bir veya birkaç bilgisayar seçilirse "WinRM ile ajan kur" yalnızca seçilenlere kurulum açar (seçim yoksa eski toplu davranış — ajanı olmayan tüm etkin bilgisayarlar — korunur).
+- **Uç nokta güvenliği detayı ve listesi iyileştirildi:** Yazılım Yönetimi › "Uç nokta güvenliği" sekmesindeki bilgisayar detayı artık AD bilgisayarları'ndaki kadar ayrıntılı (her antivirüs/EDR ürünü ayrı kart, imza/gerçek zamanlı koruma durumu, eşleşen yazılım kaydı). Listeleme ızgarası da birden fazla ürün/hizmet kayıtlıysa "+N diğer" rozetiyle bunu gösteriyor.
+
 ## 1.27.1 (BT Destek: hazır yanıt şablonları)
 - **Hazır yanıt şablonları:** Ayarlar › BT Destek'e eklenen yeni bölümden isim+metin çiftleri olarak tanımlanıyor; talep yanıt ekranında açılır listeden seçilince yanıt kutusuna otomatik doluyor. Metin içindeki `{isim}` talep sahibinin adıyla, `{no}` talep numarasıyla (ör. TKT-000123) değiştiriliyor.
 

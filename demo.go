@@ -133,6 +133,7 @@ func seedDemo(a *App) {
 	a.ad.Comps = []ADComp{
 		{Name: "PC-MUHASEBE1", DNS: "pc-muhasebe1.leventkimya.com", OS: "Windows 11 Pro", OSVer: "10.0 (22631)", OU: "Bilgisayarlar/Muhasebe", LastLogon: nowISO(), Created: "2023-02-10T09:00:00", Desc: "Muhasebe"},
 		{Name: "PC-URETIM2", DNS: "pc-uretim2.leventkimya.com", OS: "Windows 10 Pro", OSVer: "10.0 (19045)", OU: "Bilgisayarlar/Üretim", LastLogon: nowISO(), Created: "2022-05-01T09:00:00"},
+		{Name: "PC-DEPO5", DNS: "pc-depo5.leventkimya.com", OS: "Windows 10 Pro", OSVer: "10.0 (19045)", OU: "Bilgisayarlar/Depo", LastLogon: nowISO(), Created: "2021-09-01T09:00:00", Desc: "Depo — ajan henüz kurulmadı (WinRM ile kurulum demosu için)"},
 		{Name: "ESKI-PC-07", DNS: "eski-pc-07.leventkimya.com", OS: "Windows 7 Professional", OU: "Bilgisayarlar/Eski", LastLogon: "2025-03-01T10:00:00", Created: "2016-01-01T09:00:00", Disabled: true},
 	}
 	// Not: sam adları seedDemoSess (sessions.go) içindeki oturum demo verisiyle eşleşsin diye

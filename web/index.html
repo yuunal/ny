@@ -386,6 +386,22 @@ function epSum(a){
   return P.some(x=>x.on)?{k:"ok",t:"etkin"}:{k:"off",t:"devre dışı"};
 }
 const EPTAG={ok:"g",off:"r",none:"r",unk:"","-":""};
+// epDetailHTML: bir ajanın tüm uç nokta güvenliği ürünlerinin (Defender/AV/hizmet) tam dökümü.
+// AD bilgisayarları > detay > "Uç nokta güvenliği" sekmesi ve Yazılım Yönetimi > "Uç nokta güvenliği"
+// sekmesindeki bilgisayar detay panelinde (secPanel) ortak kullanılır.
+async function epDetailHTML(ag){
+  const sw=(await fetch("/api/agents/software?id="+encodeURIComponent(ag.id)).then(r=>r.json()).catch(()=>({software:[]}))).software||[];
+  const e=epSum(ag),P=(ag.sec&&ag.sec.prods)||[];
+  if(!ag.sec)return `<p class="sub2">Bu bilgisayardan henüz uç nokta güvenliği bilgisi gelmedi. Ajan 1.12.0 veya üstü bu bilgiyi açılıştan yaklaşık 2 dakika sonra gönderir, sonra saatte bir yeniler. (Ajan sürümü: ${esc(ag.inv.agent_version||"?")})</p>`;
+  const GEN=new Set(["microsoft","windows","defender","antivirus","service","agent","endpoint","protection","security","networks","cyber","hizmeti"]);
+  const find=n=>{const w=(n||"").toLowerCase().split(/[^a-z0-9ğüşıöç]+/).filter(x=>x.length>=3&&!GEN.has(x));if(!w.length)return null;let best=null,bs=0;sw.forEach(z=>{const zn=z.name.toLowerCase();const sc=w.filter(x=>zn.includes(x)).length;if(sc>bs){bs=sc;best=z}});return bs?best:null};
+  const dt=t=>{if(!t)return "—";const d=new Date(t);if(isNaN(d))return esc(t);const age=(Date.now()-d)/864e5;return esc(fmtT(t))+` <small style="color:${age>3?"var(--amber)":"var(--mut)"}">(${age<1?Math.max(0,Math.round(age*24))+" saat":Math.round(age)+" gün"} önce)</small>`};
+  const msgs={ok:["Uç nokta güvenliği etkin","g"],off:["Ürün kurulu ama devre dışı görünüyor","r"],none:["Uç nokta güvenliği ürünü bulunamadı","r"],unk:["Durum bilinmiyor","" ]}[e.k];
+  return `<div class="card" style="padding:10px 12px;margin-bottom:10px"><span class="tag ${msgs[1]}">${msgs[0]}</span> <span class="sub2">son okuma ${esc(fmtT(ag.sec.at))}</span></div>
+  ${P.length?P.map(p=>{const z=find(p.name),ver=p.ver||(z&&z.version)||"";return `<div class="card" style="padding:10px 12px;margin-bottom:8px"><b>${esc(p.name)}</b> <span class="tag ${p.on?"g":"r"}">${p.kind==="service"?(p.on?"hizmet çalışıyor":"hizmet durdu"):(p.on?"etkin":"devre dışı")}</span>${p.kind==="defender"?` <span class="tag ${p.rt?"g":"r"}">gerçek zamanlı koruma ${p.rt?"açık":"kapalı"}</span>`:""}
+  <dl class="dl" style="margin-top:6px"><dt>Tür</dt><dd>${{defender:"Windows yerleşik antivirüs",av:"Güvenlik Merkezi'ne kayıtlı antivirüs",service:"Uç nokta / antivirüs hizmeti"}[p.kind]}</dd><dt>Sürüm</dt><dd>${esc(ver||"—")}</dd>${p.sig?`<dt>İmza sürümü</dt><dd>${esc(p.sig)}</dd>`:""}${p.kind==="defender"?`<dt>İmza güncelleme</dt><dd>${dt(p.sig_at)}</dd>`:""}${p.kind==="av"?`<dt>İmza durumu</dt><dd>${p.upd===1?'<span class="tag g">güncel</span>':'<span class="tag r">eski</span>'}</dd>`:""}${p.kind==="defender"&&p.upd>=0?`<dt>İmza durumu</dt><dd>${p.upd===1?'<span class="tag g">güncel</span>':'<span class="tag r">3 günden eski</span>'}</dd>`:""}${z?`<dt>Yazılım kaydı</dt><dd>${esc(z.name)}${z.version?" · "+esc(z.version):""}${z.install_date?" · kurulum "+esc(z.install_date):""}</dd>`:""}</dl></div>`}).join(""):'<p class="sub2">Windows Güvenlik Merkezi\'nde kayıtlı antivirüs ve bilinen EDR hizmeti bulunamadı.</p>'}
+  <p class="sub2">Kaynak: Microsoft Defender durumu, Windows Güvenlik Merkezi kayıtları ve bilinen uç nokta ürünü hizmetleri (Cortex/Traps, CrowdStrike, SentinelOne, Sophos, ESET, Kaspersky, Symantec, Trend Micro, Bitdefender, McAfee, Acronis vb.). Sunucu işletim sistemlerinde Güvenlik Merkezi kaydı olmayabilir; bu durumda hizmet listesi esas alınır.</p>`;
+}
 let LDV=null,LDK="";
 function LDEV(){ // envanter listesi: ağ taramasındaki cihazlar + ağ taramasında görülmeyen ajanlı bilgisayarlar
   const key=DEV.length+":"+AGS.length+":"+(DEV[0]?.id||"")+AGS.map(a=>a.online?1:0).join("");
@@ -1711,7 +1727,7 @@ async function swSec(h){
     const list=SECDATA.filter(x=>SECQF==="noav"?(!x.av_name||!x.av_on):SECQF==="oldsig"?x.av_upd===0:SECQF==="fwoff"?fwAnyOff(x):true);
     gridTable($("#sect"),"sec",[
       {k:"host",t:"Bilgisayar",val:x=>x.host,cell:x=>`<span class="dot ${x.online?"":"off"}"></span>${esc(x.host)}`},
-      {k:"av",t:"AV/EDR ürünü",val:x=>x.av_name||"—"},
+      {k:"av",t:"AV/EDR ürünü",val:x=>x.av_name||"—",cell:x=>esc(x.av_name||"—")+(x.av_prods>1?` <span class="tag" title="Toplam ${x.av_prods} uç nokta güvenliği ürünü/hizmeti kayıtlı">+${x.av_prods-1} diğer</span>`:"")},
       {k:"ver",t:"Sürüm",val:x=>x.av_ver||"—"},
       {k:"on",t:"Durum",type:"sel",val:x=>x.av_name?(x.av_on?"etkin":"devre dışı"):"kurulu değil",cell:x=>x.av_name?`<span class="tag ${x.av_on?"g":"r"}">${x.av_on?"etkin":"devre dışı"}</span>`:'<span class="tag r">kurulu değil</span>'},
       {k:"upd",t:"İmza durumu",type:"sel",val:x=>x.av_upd===1?"güncel":x.av_upd===0?"eski":"bilinmiyor",cell:x=>x.av_upd===1?'<span class="tag g">güncel</span>':x.av_upd===0?'<span class="tag r">eski</span>':'<span class="tag">bilinmiyor</span>'},
@@ -1732,13 +1748,15 @@ async function swSec(h){
 function secPanel(x){
   const p=$("#panel");p.classList.add("open");
   p.innerHTML=`<div class="in"><button class="x" id="px">×</button><h4>${esc(x.host)}</h4><div style="color:var(--mut);font-size:12px"><span class="dot ${x.online?"":"off"}"></span>${x.online?"Çevrimiçi":"Çevrimdışı"}${x.at?" · son okuma "+esc(fmtT(x.at)):""}</div>
-  <dl class="dl" style="margin-top:10px"><dt>AV/EDR ürünü</dt><dd>${esc(x.av_name||"—")}${x.av_ver?" · "+esc(x.av_ver):""}</dd><dt>Durum</dt><dd>${x.av_name?(x.av_on?'<span class="tag g">etkin</span>':'<span class="tag r">devre dışı</span>'):'<span class="tag r">kurulu değil</span>'}${x.av_kind==="defender"?` <span class="tag ${x.av_rt?"g":"r"}">gerçek zamanlı ${x.av_rt?"açık":"kapalı"}</span>`:""}</dd>
-  <dt>İmza durumu</dt><dd>${x.av_upd===1?'<span class="tag g">güncel</span>':x.av_upd===0?'<span class="tag r">eski</span>':"bilinmiyor"}</dd>
-  <dt>Güvenlik duvarı</dt><dd>Etki alanı: ${esc(fwTxt(x.fw_domain))} · Özel: ${esc(fwTxt(x.fw_private))} · Genel: ${esc(fwTxt(x.fw_public))}</dd>
+  <dl class="dl" style="margin-top:10px"><dt>Güvenlik duvarı</dt><dd>Etki alanı: ${esc(fwTxt(x.fw_domain))} · Özel: ${esc(fwTxt(x.fw_private))} · Genel: ${esc(fwTxt(x.fw_public))}</dd>
   ${avSt(x)?`<dt>Son AV güncelleme komutu</dt><dd>${esc(avSt(x))}${x.av_cmd_at?" ("+esc(fmtT(x.av_cmd_at))+")":""}${x.av_cmd_out?"<br><small>"+esc(x.av_cmd_out)+"</small>":""}</dd>`:""}
   ${fwSt(x)?`<dt>Son güvenlik duvarı komutu</dt><dd>${esc(fwSt(x))}${x.fw_cmd_at?" ("+esc(fmtT(x.fw_cmd_at))+")":""}${x.fw_cmd_out?"<br><small>"+esc(x.fw_cmd_out)+"</small>":""}</dd>`:""}</dl>
+  <h4 style="font-size:13px;margin:12px 0 4px">Uç nokta güvenliği ürünleri</h4><div id="spEp"><div class="empty">yükleniyor…</div></div>
   ${admin()?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" id="spAv">AV imzasını güncelle</button><button class="btn" id="spFw">Güvenlik duvarını etkinleştir</button></div><span class="msg" id="spm"></span>`:""}</div>`;
   $("#px").onclick=closePanel;
+  const ag=AGS.find(a=>a.id===x.id);
+  if(ag){(async()=>{const html=await epDetailHTML(ag);const h=$("#spEp");if(h)h.innerHTML=html})()}
+  else{const h=$("#spEp");if(h)h.innerHTML='<p class="sub2">Bu bilgisayar için ajan kaydı bulunamadı.</p>'}
   if($("#spAv"))$("#spAv").onclick=async()=>{const r=await sendCmd([x.id],"av_update",{});$("#spm").textContent=r.ok?"Komut gönderildi":r.e;$("#spm").className="msg "+(r.ok?"ok":"er")};
   if($("#spFw"))$("#spFw").onclick=async()=>{const r=await sendCmd([x.id],"fw_enable",{});$("#spm").textContent=r.ok?"Komut gönderildi":r.e;$("#spm").className="msg "+(r.ok?"ok":"er")};
 }
@@ -3149,6 +3167,7 @@ async function setAD(T){
   $("#adts").onclick=async()=>{if(!await save())return;say("deneniyor…",1);const x=await(await J("POST","/api/ad/test")).json();say(x.ok?x.msg:x.error,x.ok)};
   $("#adsy").onclick=async()=>{if(!await save())return;say("çekiliyor…",1);const x=await(await J("POST","/api/ad/sync")).json();say(x.ok?x.n+" bilgisayar alındı":x.error,x.ok)};
 }
+let ADSEL=new Set();
 async function drawAD(c){
   c.innerHTML=head("AD bilgisayarları","Active Directory bilgisayar hesapları",helpBtn("ad"))+'<div id="adb"><div class="empty">yükleniyor…</div></div>';
   const r=await fetch("/api/ad/computers").then(r=>r.json()).catch(()=>({comps:[]}));if(view!=="ad")return;
@@ -3163,9 +3182,21 @@ async function drawAD(c){
   $("#adb").innerHTML=`<div class="kpis"><div class="kpi"><small>AD bilgisayar hesabı</small><b>${L.length}</b><em>son çekim: ${esc(fmtT(r.at))}</em></div><div class="kpi"><small>Envanterde bulunmayan</small><b>${un}</b><em>AD'de var, ağda görülmedi</em></div><div class="kpi"><small>Eski hesap (${r.stale_days}+ gün)</small><b>${st}</b><em>temizlik adayı</em></div><div class="kpi"><small>AD dışı Windows cihaz</small><b>${r.not_in_ad||0}</b><em>çevrimiçi, AD'de adı yok</em></div></div>
   <div class="kpis" style="margin-top:10px"><div class="kpi"><small>Ajan kurulu (etkin hesaplar)</small><b>${withAg.length}</b><em>${pct(withAg.length)} · ${agOn} çevrimiçi, ${agOff} çevrimdışı</em></div><div class="kpi"><small>Ajan yok</small><b>${agNo}</b><em>${pct(agNo)} · kurulum gerekiyor</em></div><div class="kpi"><small>Eski ajan sürümü</small><b>${agOld}</b><em>en yeni: v${esc(lat)}</em></div><div class="kpi"><small>Devre dışı hesap</small><b>${dis}</b><em>${never} etkin hesap hiç oturum açmamış</em></div></div>
   <div class="kpis" style="margin-top:10px"><div class="kpi"><small>İşletim sistemi dağılımı (etkin)</small><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${Object.entries(oc).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<span class="tag ${k==="Eski Windows"?"r":k==="Windows 11"?"g":"b"}" style="font-size:13px;padding:3px 9px">${esc(k)} · ${v} (${pct(v)})</span>`).join("")}</div></div><div class="kpi"><small>90+ gündür oturum açmayan (etkin)</small><b>${s90}</b><em>${st} hesap ${r.stale_days}+ gün</em></div></div>${r.err?`<div class="cnt" style="color:var(--amber);margin-bottom:8px">${esc(r.err)}</div>`:""}
-  ${admin()&&agNo>0?`<div class="card" style="padding:10px 12px;margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="sub2" style="margin:0">Ajanı olmayan ${agNo} etkin bilgisayar var.</span><button class="btn pri" id="wrOpen" class="ml-auto">WinRM ile ajan kur</button></div>`:""}
+  ${admin()&&agNo>0?`<div class="card" style="padding:10px 12px;margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap" id="adWr"></div>`:""}
   <div class="card" style="padding:12px;margin-top:10px"><div id="adt"></div></div>`;
-  if($("#wrOpen"))$("#wrOpen").onclick=()=>winrmModal(act.filter(x=>!x.ag));
+  const agless=act.filter(x=>!x.ag);
+  const drawWr=()=>{
+    const w=$("#adWr");if(!w)return;
+    const selAgless=agless.filter(x=>ADSEL.has(x.name));
+    const selHasAgent=[...ADSEL].length-selAgless.length;
+    if(selAgless.length){
+      w.innerHTML=`<span class="sub2" style="margin:0">Seçili ${selAgless.length} bilgisayara kurulacak${selHasAgent?` (${selHasAgent} seçili zaten ajanlı, atlanacak)`:""}.</span><button class="btn pri" id="wrOpen">Seçilenlere WinRM ile ajan kur</button>`;
+    }else{
+      w.innerHTML=`<span class="sub2" style="margin:0">Ajanı olmayan ${agNo} etkin bilgisayar var.</span><button class="btn pri" id="wrOpen">WinRM ile ajan kur</button>`;
+    }
+    $("#wrOpen").onclick=()=>winrmModal(selAgless.length?selAgless:agless);
+  };
+  drawWr();
   gridTable($("#adt"),"adc",[
     {k:"n",t:"Bilgisayar",val:x=>x.name},{k:"os",t:"İşletim sistemi",type:"sel",val:x=>x.os||"—",cell:x=>esc(x.os||"—")+(x.os_ver?` <small class="text-mut">${esc(x.os_ver)}</small>`:"")},
     {k:"ou",t:"OU",type:"sel",val:x=>x.ou||"—"},
@@ -3174,7 +3205,7 @@ async function drawAD(c){
     {k:"ag",t:"Ajan",type:"sel",val:x=>agSt(x.ag),cell:x=>agCell(x.ag)},{k:"agv",t:"Ajan sürümü",type:"sel",val:x=>x.ag?(x.ag.inv.agent_version?"v"+x.ag.inv.agent_version:"—"):"—",cell:x=>agVerCell(x.ag)},
     {k:"m",t:"Envanter",type:"sel",val:x=>x.matched?(x.online?"çevrimiçi":"çevrimdışı"):"yok",cell:x=>x.matched?`<span class="tag ${x.online?"g":""}">${x.online?"çevrimiçi":"çevrimdışı"}</span> ${esc(x.ip)}`:'<span class="tag r">yok</span>'},
     {k:"ds",t:"Durum",type:"sel",val:x=>x.disabled?"devre dışı":"etkin"},{k:"de",t:"Açıklama",val:x=>x.desc||""}
-  ],L,{sort:"ll",dir:1,empty:"Kayıt yok",count:x=>x.length+" bilgisayar",onRow:x=>adPanel(x)});
+  ],L,{sort:"ll",dir:1,empty:"Kayıt yok",count:x=>x.length+" bilgisayar",sel:admin()?ADSEL:null,idf:x=>x.name,onSel:drawWr,onRow:x=>adPanel(x)});
 }
 
 function winrmModal(targets){
@@ -3261,17 +3292,8 @@ async function adPanel(x,tab){
     }else if(ADT==="ep"){
       if(!ag){b.innerHTML=noAg;return}
       b.innerHTML='<div class="empty">yükleniyor…</div>';
-      const sw=(await fetch("/api/agents/software?id="+encodeURIComponent(ag.id)).then(r=>r.json()).catch(()=>({software:[]}))).software||[];if(ADT!=="ep")return;
-      const e=epSum(ag),P=(ag.sec&&ag.sec.prods)||[];
-      if(!ag.sec){b.innerHTML=`<p class="sub2">Bu bilgisayardan henüz uç nokta güvenliği bilgisi gelmedi. Ajan 1.12.0 veya üstü bu bilgiyi açılıştan yaklaşık 2 dakika sonra gönderir, sonra saatte bir yeniler. (Ajan sürümü: ${esc(ag.inv.agent_version||"?")})</p>`;return}
-      const GEN=new Set(["microsoft","windows","defender","antivirus","service","agent","endpoint","protection","security","networks","cyber","hizmeti"]);
-      const find=n=>{const w=(n||"").toLowerCase().split(/[^a-z0-9ğüşıöç]+/).filter(x=>x.length>=3&&!GEN.has(x));if(!w.length)return null;let best=null,bs=0;sw.forEach(z=>{const zn=z.name.toLowerCase();const sc=w.filter(x=>zn.includes(x)).length;if(sc>bs){bs=sc;best=z}});return bs?best:null};
-      const dt=t=>{if(!t)return "—";const d=new Date(t);if(isNaN(d))return esc(t);const age=(Date.now()-d)/864e5;return esc(fmtT(t))+` <small style="color:${age>3?"var(--amber)":"var(--mut)"}">(${age<1?Math.max(0,Math.round(age*24))+" saat":Math.round(age)+" gün"} önce)</small>`};
-      const msgs={ok:["Uç nokta güvenliği etkin","g"],off:["Ürün kurulu ama devre dışı görünüyor","r"],none:["Uç nokta güvenliği ürünü bulunamadı","r"],unk:["Durum bilinmiyor","" ]}[e.k];
-      b.innerHTML=`<div class="card" style="padding:10px 12px;margin-bottom:10px"><span class="tag ${msgs[1]}">${msgs[0]}</span> <span class="sub2">son okuma ${esc(fmtT(ag.sec.at))}</span></div>
-      ${P.length?P.map(p=>{const z=find(p.name),ver=p.ver||(z&&z.version)||"";return `<div class="card" style="padding:10px 12px;margin-bottom:8px"><b>${esc(p.name)}</b> <span class="tag ${p.on?"g":"r"}">${p.kind==="service"?(p.on?"hizmet çalışıyor":"hizmet durdu"):(p.on?"etkin":"devre dışı")}</span>${p.kind==="defender"?` <span class="tag ${p.rt?"g":"r"}">gerçek zamanlı koruma ${p.rt?"açık":"kapalı"}</span>`:""}
-      <dl class="dl" style="margin-top:6px"><dt>Tür</dt><dd>${{defender:"Windows yerleşik antivirüs",av:"Güvenlik Merkezi'ne kayıtlı antivirüs",service:"Uç nokta / antivirüs hizmeti"}[p.kind]}</dd><dt>Sürüm</dt><dd>${esc(ver||"—")}</dd>${p.sig?`<dt>İmza sürümü</dt><dd>${esc(p.sig)}</dd>`:""}${p.kind==="defender"?`<dt>İmza güncelleme</dt><dd>${dt(p.sig_at)}</dd>`:""}${p.kind==="av"?`<dt>İmza durumu</dt><dd>${p.upd===1?'<span class="tag g">güncel</span>':'<span class="tag r">eski</span>'}</dd>`:""}${p.kind==="defender"&&p.upd>=0?`<dt>İmza durumu</dt><dd>${p.upd===1?'<span class="tag g">güncel</span>':'<span class="tag r">3 günden eski</span>'}</dd>`:""}${z?`<dt>Yazılım kaydı</dt><dd>${esc(z.name)}${z.version?" · "+esc(z.version):""}${z.install_date?" · kurulum "+esc(z.install_date):""}</dd>`:""}</dl></div>`}).join(""):'<p class="sub2">Windows Güvenlik Merkezi\'nde kayıtlı antivirüs ve bilinen EDR hizmeti bulunamadı.</p>'}
-      <p class="sub2">Kaynak: Microsoft Defender durumu, Windows Güvenlik Merkezi kayıtları ve bilinen uç nokta ürünü hizmetleri (Cortex/Traps, CrowdStrike, SentinelOne, Sophos, ESET, Kaspersky, Symantec, Trend Micro, Bitdefender, McAfee, Acronis vb.). Sunucu işletim sistemlerinde Güvenlik Merkezi kaydı olmayabilir; bu durumda hizmet listesi esas alınır.</p>`;
+      const html=await epDetailHTML(ag);if(ADT!=="ep")return;
+      b.innerHTML=html;
     }else if(ADT==="tr"){
       if(!ip){b.innerHTML='<p class="sub2">Bu bilgisayarın IP adresi bilinmiyor.</p>';return}
       const t=trafOf(ip);
