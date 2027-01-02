@@ -1,6 +1,6 @@
 {
-  "version": "1.27.1",
-  "url": "https://github.com/yuunal/ny/releases/download/v1.27.1/NetworkYonetimi-Setup-1.27.1.exe",
-  "sha256": "ab0e0eff1a16ac1b6773dd1946564aa58d5ad05d0dc1449860b92db2c67240ee",
-  "notes": "- **Hazır yanıt şablonları:** Ayarlar › BT Destek'e eklenen yeni bölümden isim+metin çiftleri olarak tanımlanıyor; talep yanıt ekranında açılır listeden seçilince yanıt kutusuna otomatik doluyor. Metin içindeki `{isim}` talep sahibinin adıyla, `{no}` talep numarasıyla (ör. TKT-000123) değiştiriliyor."
+  "version": "1.27.2",
+  "url": "https://github.com/yuunal/ny/releases/download/v1.27.2/NetworkYonetimi-Setup-1.27.2.exe",
+  "sha256": "13077516033cd95d37c59bf08b2c03a1ef58f363344b9aaab4787bc2e808e84b",
+  "notes": "- **AD bilgisayarları — WinRM ile seçmeli ajan kurulumu:** listeye seçim kutuları eklendi; bir veya birkaç bilgisayar seçilirse \"WinRM ile ajan kur\" yalnızca seçilenlere kurulum açar (seçim yoksa eski toplu davranış — ajanı olmayan tüm etkin bilgisayarlar — korunur).\n- **Uç nokta güvenliği detayı ve listesi iyileştirildi:** Yazılım Yönetimi › \"Uç nokta güvenliği\" sekmesindeki bilgisayar detayı artık AD bilgisayarları'ndaki kadar ayrıntılı (her antivirüs/EDR ürünü ayrı kart, imza/gerçek zamanlı koruma durumu, eşleşen yazılım kaydı). Listeleme ızgarası da birden fazla ürün/hizmet kayıtlıysa \"+N diğer\" rozetiyle bunu gösteriyor."
 }
